@@ -32,6 +32,7 @@ from modules import audit_module
 from modules import vocabulary_module
 from modules import tax_workbench_module
 from modules import basic_accounting_module
+from modules import event_center_module
 from modules import solo_workbench_module
 from modules.loading_dialog import ApproxProgressDialog
 from finance_store import FinanceDataStore
@@ -515,6 +516,10 @@ class MainWindow(tk.Tk):
                                bg=GRAY, fg="#444", relief="flat", pady=10,
                                cursor="hand2",
                                command=lambda: self._switch_module("tax"))
+        self.b_event = tk.Button(mode_bar, text="  事件中心  ", font=FONT_B,
+                                 bg=GRAY, fg="#444", relief="flat", pady=10,
+                                 cursor="hand2",
+                                 command=lambda: self._switch_module("event"))
 
         self.b_home.pack(side="left", padx=2)
         self.b_batch.pack(side="left", padx=2)
@@ -523,6 +528,7 @@ class MainWindow(tk.Tk):
         self.b_vocab.pack(side="left", padx=2)
         self.b_basic.pack(side="left", padx=2)
         self.b_tax.pack(side="left", padx=2)
+        self.b_event.pack(side="left", padx=2)
 
         # 工具栏
         tool_bar = tk.Frame(self, bg=BG, pady=8)
@@ -591,6 +597,10 @@ class MainWindow(tk.Tk):
             self.content_frame, self.config, self.finance_store, self.authenticated,
             self._on_basic_data_changed,
         )
+        # v2 事件中心（事件录入 + 追溯；账本 = <数据目录>/v2_ledger.db）
+        self.event_module = event_center_module.EventCenterModule(
+            self.content_frame, self.config, self.authenticated, self.finance_store,
+        )
 
         # 默认显示一人公司月度工作台
         self._switch_module("home")
@@ -611,6 +621,7 @@ class MainWindow(tk.Tk):
         self.vocab_module.pack_forget()
         self.basic_module.pack_forget()
         self.tax_module.pack_forget()
+        self.event_module.pack_forget()
 
         # 更新按钮状态
         modules = {
@@ -621,6 +632,7 @@ class MainWindow(tk.Tk):
             "vocab": self.b_vocab,
             "basic": self.b_basic,
             "tax": self.b_tax,
+            "event": self.b_event,
         }
 
         for name, btn in modules.items():
@@ -655,6 +667,11 @@ class MainWindow(tk.Tk):
         elif module_name == "tax":
             self.tax_module.pack(fill="both", expand=True)
             self._status_update("财税工作台 | 期间复核、税费测算与Excel导出")
+        elif module_name == "event":
+            self.event_module.pack(fill="both", expand=True)
+            if hasattr(self.event_module, "_connect"):
+                self.event_module._connect()
+            self._status_update("事件中心 | 94 类事件录入 · 一分钱可追溯")
 
     def _change_password(self):
         changed = show_change_password_dialog(

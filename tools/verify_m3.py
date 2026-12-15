@@ -13,6 +13,7 @@
   7 非 GUI 覆盖率 ≥ MIN_COVERAGE
   8 v2 新模块（events/ledger/money/migrate/v2_projection/reporting）≥ MIN_V2
   9 事件引擎冒烟：94 类全部渲染 + 过账
+ 10 事件中心已接入主界面：event_entry.py + modules/event_center_module.py + main.py 挂载
 """
 
 from __future__ import annotations
@@ -25,13 +26,13 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 PY = sys.executable
-MIN_TESTS = 481
+MIN_TESTS = 516
 MIN_COVERAGE = 85.0
 MIN_V2 = 90.0
 OMIT = ("modules/*,main.py,management_dialogs.py,text_context_menu.py,tests/*,"
         "installer/*,scripts/*,tools/*,ocr_service.py,model_runner.py")
 V2_MODULES = ("events.py,ledger.py,money.py,migrate_v1_v2.py,"
-              "v2_projection.py,reporting.py,tax_rules.py")
+              "v2_projection.py,reporting.py,tax_rules.py,event_entry.py")
 
 RESULTS: list[tuple[bool, str, str]] = []
 
@@ -103,6 +104,31 @@ def main() -> int:
     # 9 事件引擎冒烟
     code_s, out_s, err_s = run([PY, "tools/_m2_smoke.py"])
     check("事件引擎冒烟 94 类全过账", code_s == 0, last_line(out_s + err_s))
+
+    # 10 事件中心接入主界面（录入面板 + 追溯面板）
+    if str(REPO) not in sys.path:
+        sys.path.insert(0, str(REPO))
+    from event_entry import EventEntryController
+    from ledger import Ledger as _Ledger
+    main_src = (REPO / "main.py").read_text(encoding="utf-8")
+    panel = REPO / "modules/event_center_module.py"
+    wired = ("event_center_module" in main_src and "self.b_event" in main_src
+             and '"event": self.b_event' in main_src and panel.exists())
+    detail = ""
+    if wired:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            led = _Ledger(Path(tmp) / "gui_gate.db", device="gate")
+            try:
+                ctl = EventEntryController(led)
+                n_types = len(ctl.catalog())
+                n_groups = len(ctl.groups())
+                n_fields = len(ctl.field_specs("BANK_RECEIPT"))
+                detail = f"类型={n_types} 分组={n_groups} 表单字段={n_fields}"
+                wired = (n_types == 94 and n_groups == 17 and n_fields == 4)
+            finally:
+                led.close()
+    check("事件中心已接入主界面", wired, detail or "缺 main.py 挂载或面板文件")
 
     width = max(len(name) for _ok, name, _d in RESULTS)
     for ok, name, detail in RESULTS:
