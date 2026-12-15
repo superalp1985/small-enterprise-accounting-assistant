@@ -245,7 +245,9 @@ class Ledger:
     def add_posting(self, voucher_no: str, line_no: int, account_code: str, side: str,
                     amount_minor: int, event_id: str, *, alloc_id: Optional[str] = None,
                     memo: Optional[str] = None, tax_period_key: Optional[str] = None,
-                    cf_category: Optional[str] = None) -> str:
+                    cf_category: Optional[str] = None,
+                    subject_label: Optional[str] = None,
+                    origin_id: Optional[str] = None) -> str:
         _guard_int(amount_minor, "分录金额")
         if amount_minor <= 0:
             raise LedgerError(f"分录金额必须为正：{amount_minor}")
@@ -257,10 +259,12 @@ class Ledger:
         posting_id = "post-" + ulid()[:16]
         self.db.execute(
             """INSERT INTO postings(posting_id, voucher_no, line_no, account_code, side,
-                    amount_minor, event_id, alloc_id, memo, tax_period_key, cf_category)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                    amount_minor, event_id, alloc_id, memo, tax_period_key, cf_category,
+                    subject_label, origin_id)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (posting_id, voucher_no, line_no, account_code, side, amount_minor,
-             event_id, alloc_id, memo, tax_period_key, cf_category))
+             event_id, alloc_id, memo, tax_period_key, cf_category, subject_label,
+             origin_id))
         self.db.commit()
         return posting_id
 

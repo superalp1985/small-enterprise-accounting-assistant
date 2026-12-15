@@ -148,8 +148,16 @@ class MigrationTests(unittest.TestCase):
     def test_documents_have_invoice_keys(self):
         migrate(self.v1_dir, self.led_path, device="dev-mig")
         with Ledger(self.led_path) as led:
-            keys = [r["doc_key"] for r in led.db.execute("SELECT doc_key FROM documents")]
+            keys = [r["doc_key"] for r in led.db.execute(
+                "SELECT doc_key FROM documents WHERE doc_type='INVOICE'")]
+            side = {r["doc_type"]: r["n"] for r in led.db.execute(
+                "SELECT doc_type, COUNT(*) n FROM documents "
+                "WHERE doc_type<>'INVOICE' GROUP BY doc_type")}
         self.assertEqual(keys, ["INV-0001"])
+        # 侧表（期初/税期/设置…）也要进 documents，否则投影丢数据
+        self.assertEqual(side.get("OPENING_BALANCE_ROW"), 2)
+        self.assertIn("SETTINGS", side)
+        self.assertGreaterEqual(side.get("SETTINGS", 0), 5)
 
 
 class MigrationEdgeTests(unittest.TestCase):

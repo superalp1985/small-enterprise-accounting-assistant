@@ -81,6 +81,39 @@ def run_acceptance() -> tuple[Path, dict]:
     return wb_path, report
 
 
+def run_acceptance_v2() -> tuple[Path, dict]:
+    """全周期 → v2 账本 → 投影 → 30 表。
+
+    M3 起快照的**权威产出路径**是 v2：事件 → 凭证 → 分录 → 余额 → 投影 → 报表。
+    v1 全周期只负责造账套数据，快照本身由 v2 账本算出。
+    """
+    from lifecycle_acceptance import run_full_cycle_acceptance
+    from ledger import Ledger
+    from migrate_v1_v2 import migrate
+    from finance_exporter import export_finance_workbook
+    from v2_projection import build_store
+
+    root = Path(tempfile.mkdtemp(prefix="golden-v2-"))
+    report = run_full_cycle_acceptance(root, version="golden-v2")
+    v1_dir = next((p for p in sorted(root.rglob("small_enterprise")) if p.is_dir()), None)
+    if v1_dir is None:
+        raise RuntimeError("全周期验收没有产出 v1 数据目录")
+    db = root / "v2.db"
+    stats = migrate(v1_dir, db, device="golden-v2")
+    led = Ledger(db, device="golden-v2")
+    try:
+        store = build_store(led, root / "projected")
+        wb_path = root / "v2-30表.xlsx"
+        export_finance_workbook(store, wb_path, "2026-12")
+    finally:
+        led.close()
+    report["v2"] = {
+        "migration": {k: v for k, v in stats.items() if k != "violations"},
+        "violations": stats["violations"],
+    }
+    return wb_path, report
+
+
 def diff_snap(a: dict, b: dict, limit: int = 40):
     diffs = []
     for sheet in sorted(set(a) | set(b)):
@@ -106,16 +139,22 @@ def main():
     ap.add_argument("--save", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--report", action="store_true", help="只打印验收报告统计")
+    ap.add_argument("--via-v2", action="store_true",
+                    help="快照由 v2 账本产出（M3 起的权威路径）")
     args = ap.parse_args()
     if not (args.save or args.check or args.report):
         ap.print_help()
         return 2
 
     sys.path.insert(0, str(REPO))
-    wb_path, report = run_acceptance()
+    runner = run_acceptance_v2 if args.via_v2 else run_acceptance
+    wb_path, report = runner()
+    v2 = report.get("v2") or {}
     print(f"全周期验收：ok={report.get('ok')} months={report.get('months_processed')} "
           f"covered_accounts={report.get('covered_account_count')}/{report.get('account_catalog_count')} "
-          f"sheets={len(snapshot_workbook(wb_path))}")
+          f"sheets={len(snapshot_workbook(wb_path))}"
+          + (f" | v2 路径：violations={len(v2.get('violations') or [])} "
+             f"postings={v2.get('migration', {}).get('postings')}" if v2 else ""))
     if args.report:
         print(json.dumps({k: report[k] for k in ("ok", "months_processed", "bank_match_counts",
                                                   "tax_accrual_periods", "archived_periods") if k in report},

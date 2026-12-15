@@ -87,7 +87,8 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
     invoices = _read_json(v1_dir / "invoices.json")
 
     stats = {"voucher_lines": len(lines), "events": 0, "vouchers": 0, "postings": 0,
-             "opening_events": 0, "documents": 0, "skipped_unposted": 0,
+             "opening_events": 0, "documents": 0, "side_documents": 0,
+        "rules_seeded": 0, "skipped_unposted": 0,
              "amount_minor_total": 0, "source_types": {}}
     now = datetime.now().isoformat(timespec="seconds")
 
@@ -153,7 +154,11 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
             amount = money_minor(r.get("debit") or r.get("credit"))
             side = "D" if (r.get("debit") or 0) else "C"
             ledger.add_posting(vno, int(r.get("line_no") or 1), str(r.get("subject_code")),
-                               side, amount, eid, memo=r.get("description"))
+                               side, amount, eid, memo=r.get("description"),
+                               subject_label=str(r.get("subject") or "") or None,
+                               tax_period_key=str(r.get("tax_period_key") or "") or None,
+                               cf_category=str(r.get("cash_flow_category") or "") or None,
+                               origin_id=str(r.get("id") or "") or None)
             stats["postings"] += 1
             stats["amount_minor_total"] += amount
         key = str(recs[0].get("source") or "")
@@ -163,7 +168,7 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
         ledger.link_events(eid, eid, "MIGRATED_FROM_V1", created_by="migrate_v1_v2")
 
     # 3 发票 → documents
-    for inv in invoices if isinstance(invoices, list) else []:
+    for inv_idx, inv in enumerate(invoices if isinstance(invoices, list) else []):
         doc_id = "doc-" + ulid()[:16]
         doc_key = str(inv.get("invoice_no") or inv.get("id") or doc_id)
         ledger.db.execute(
@@ -174,9 +179,76 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
              str(inv.get("issuer") or inv.get("buyer_name") or ""),
              str(inv.get("receiver") or inv.get("seller_name") or ""),
              str(inv.get("invoice_date") or inv.get("date") or "")[:10] or None,
-             "v1-import", json.dumps(inv, ensure_ascii=False, sort_keys=True)))
+             "v1-import", json.dumps({**inv, "origin_index": inv_idx},
+                                     ensure_ascii=False, sort_keys=True)))
         stats["documents"] += 1
+
+    # 3b 其余 v1 侧表 → documents（保住全部事实，供 v2_projection 还原 v1 数据目录）
+    SIDE_LISTS = {
+        "payroll.json": ("PAYROLL_ROW", "id"),
+        "fixed_assets.json": ("FIXED_ASSET", "id"),
+        "bank_transactions.json": ("BANK_TXN", "id"),
+        "stamp_duty.json": ("STAMP_DUTY", "id"),
+        "tax_adjustments.json": ("TAX_ADJUSTMENT", "id"),
+        "opening_balances.json": ("OPENING_BALANCE_ROW", "id"),
+        "drafts.json": ("DRAFT", "id"),
+    }
+    for fname, (doctype, keyfield) in SIDE_LISTS.items():
+        path = v1_dir / fname
+        if not path.exists():
+            continue
+        rows = _read_json(path)
+        if not isinstance(rows, list):
+            continue
+        for row_idx, row in enumerate(rows):
+            doc_id = "doc-" + ulid()[:16]
+            doc_key = str(row.get(keyfield) or doc_id)
+            facts = dict(row)
+            facts["origin_index"] = row_idx
+            if doctype == "BANK_TXN":
+                facts.pop("fingerprint", None)
+            ledger.db.execute(
+                """INSERT OR REPLACE INTO documents(doc_id, artifact_sha256, doc_type, doc_key,
+                        issuer, receiver, business_date, parser_version, facts_json)
+                   VALUES(?,?,?,?,?,?,?,?,?)""",
+                (doc_id, None, doctype, doc_key,
+                 str(row.get("employee_name") or row.get("asset_name")
+                     or row.get("counterparty") or row.get("item") or ""),
+                 "", str(row.get("pay_date") or row.get("purchase_date")
+                         or row.get("date") or "")[:10] or None,
+                 "v1-import", json.dumps(facts, ensure_ascii=False, sort_keys=True)))
+            stats["side_documents"] += 1
+    for fname, doctype in (("tax_periods.json", "TAX_PERIOD"),
+                           ("settings.json", "SETTINGS")):
+        path = v1_dir / fname
+        if not path.exists():
+            continue
+        blob = _read_json(path)
+        items = blob.items() if isinstance(blob, dict) else []
+        for doc_idx, (doc_key, facts) in enumerate(items):
+            if isinstance(facts, dict):
+                facts = {**facts, "origin_index": doc_idx}
+            else:
+                facts = {"_scalar": facts, "origin_index": doc_idx}
+            ledger.db.execute(
+                """INSERT OR REPLACE INTO documents(doc_id, artifact_sha256, doc_type, doc_key,
+                        issuer, receiver, business_date, parser_version, facts_json)
+                   VALUES(?,?,?,?,?,?,?,?,?)""",
+                ("doc-" + ulid()[:16], None, doctype, str(doc_key), "", "", None,
+                 "v1-import", json.dumps(facts, ensure_ascii=False, sort_keys=True)))
+            stats["side_documents"] += 1
     ledger.db.commit()
+
+    # 4 税规则播种：把 v1 settings 里的税率/阈值/频率写成 rules 表（幂等）
+    settings_path = v1_dir / "settings.json"
+    if settings_path.exists():
+        try:
+            from tax_rules import seed_builtin_rules
+            seed_builtin_rules(ledger, _read_json(settings_path))
+            stats["rules_seeded"] = ledger.db.execute(
+                "SELECT COUNT(*) FROM rules WHERE status='ACTIVE'").fetchone()[0]
+        except Exception as exc:                      # 播种失败不阻断迁移
+            stats["rules_error"] = str(exc)
 
     ledger.rebuild_balances()
     violations = ledger.invariants()

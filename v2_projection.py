@@ -1,0 +1,310 @@
+"""v2_projection.py — 从 v2 账本还原 v1 数据目录（报表层取数桥）。
+
+v2 是唯一的真相源：事件 → 凭证 → 分录 → 余额。30 张导出表原本吃 v1 的
+`data/small_enterprise/*.json`，本模块把 v2 账本投影回同一套文档，
+于是 `finance_exporter.export_finance_workbook` 无需改动即可从 v2 出数。
+
+投影是**只读派生**：不写回账本，不改事件，可重复运行得到同一结果。
+丢失的信息（v1 的行 id、指纹）用确定性哈希重建，保证字节级可复现。
+
+    python v2_projection.py <ledger.db> <out_dir>
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any, Dict, List
+
+REPO = Path(__file__).resolve().parent
+ACCOUNT_CATALOG = REPO / "account_catalog_small_enterprise.json"
+
+# documents.doc_type → v1 文件名（列表型）
+LIST_DOCS = {
+    "PAYROLL_ROW": "payroll.json",
+    "FIXED_ASSET": "fixed_assets.json",
+    "BANK_TXN": "bank_transactions.json",
+    "STAMP_DUTY": "stamp_duty.json",
+    "TAX_ADJUSTMENT": "tax_adjustments.json",
+    "OPENING_BALANCE_ROW": "opening_balances.json",
+    "DRAFT": "drafts.json",
+}
+# documents.doc_type → v1 文件名（字典型，doc_key 为键）
+DICT_DOCS = {
+    "TAX_PERIOD": "tax_periods.json",
+    "SETTINGS": "settings.json",
+}
+INVOICE_DOC_TYPE = "INVOICE"
+
+# 事件类型 → v1 凭证 source（报表按来源分列）
+SOURCE_BY_EVENT = {
+    "PAYROLL_ACCRUAL": "payroll",
+    "PAYROLL_PAYMENT": "payroll",
+    "SOCIAL_INSURANCE": "payroll",
+    "HOUSING_FUND": "payroll",
+    "IIT_WITHHOLD": "payroll",
+    "FA_DEPRECIATION": "depreciation",
+    "FA_AMORTIZATION": "depreciation",
+    "PERIOD_CLOSE": "period_close",
+    "YEAR_CLOSE": "period_close",
+    "VAT_ACCRUAL": "tax_accrual",
+    "VAT_PAYMENT": "tax_accrual",
+    "SURTAX_ACCRUAL": "tax_accrual",
+    "SURTAX_PAYMENT": "tax_accrual",
+    "CIT_PROVISION": "tax_accrual",
+    "CIT_PAYMENT": "tax_accrual",
+    "CIT_ANNUAL": "tax_accrual",
+    "STAMP_DUTY_ACCRUAL": "tax_accrual",
+    "STAMP_DUTY_PAYMENT": "tax_accrual",
+}
+DEFAULT_SOURCE = "manual"
+V1_SOURCES = {"manual", "payroll", "period_close", "depreciation", "tax_accrual",
+              "invoice", "bank", "cash", "opening", "adjustment"}
+
+_V1_LINE_KEYS = [
+    "id", "voucher_no", "line_no", "date", "period", "description",
+    "subject", "subject_code", "debit", "credit", "amount", "direction",
+    "status", "source", "invoice_no", "invoice_code", "counterparty",
+    "tax_amount", "tax_period_key", "attachment", "cash_flow_category",
+    "created_at",
+]
+
+
+def _stable_id(*parts: Any) -> str:
+    """确定性 id（替代 v1 的随机 md5），同样的输入永远得到同样的输出。"""
+    return hashlib.md5("|".join(str(p) for p in parts).encode("utf-8")).hexdigest()
+
+
+def _minor_to_yuan(minor: int) -> float:
+    return round(minor / 100.0, 2)
+
+
+def load_catalog() -> Dict[str, str]:
+    """科目编码 → "编码 名称"（v1 的 subject 字段形状）。"""
+    data = json.loads(ACCOUNT_CATALOG.read_text(encoding="utf-8"))
+    rows = data if isinstance(data, list) else data.get("accounts", [])
+    return {str(r.get("code")): f"{r.get('code')} {r.get('name')}" for r in rows}
+
+
+def _docs_by_type(db: sqlite3.Connection, doc_type: str) -> List[Dict]:
+    """按 doc_type 取 facts（带 `_doc_key`，顺序按 doc_key，保证可复现）。
+
+    标量 facts（如 settings.updated_at）包成 `{"_scalar": value}`，
+    由调用方还原，避免在这里丢形状。
+    """
+    rows = db.execute(
+        "SELECT doc_key, facts_json FROM documents WHERE doc_type=? ORDER BY doc_key",
+        (doc_type,)).fetchall()
+    out = []
+    for r in rows:
+        try:
+            facts = json.loads(r["facts_json"])
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(facts, dict):
+            facts = {"_scalar": facts}
+        facts.setdefault("_doc_key", r["doc_key"])
+        out.append(facts)
+    return out
+
+
+def _payload(row: sqlite3.Row) -> Dict:
+    try:
+        value = json.loads(row["payload_json"])
+        return value if isinstance(value, dict) else {}
+    except (json.JSONDecodeError, TypeError):
+        return {}
+
+
+def _opening_rows_from_events(db: sqlite3.Connection, catalog: Dict[str, str]) -> List[Dict]:
+    """没有 v1 期初文档时（v2 原生账套），从 OPENING_BALANCE 事件派生期初行。"""
+    out: List[Dict] = []
+    for e in db.execute("SELECT * FROM events WHERE type='OPENING_BALANCE' "
+                        "ORDER BY occurred_at, seq").fetchall():
+        payload = _payload(e)
+        period = str(e["occurred_at"])[:7]
+        legs = payload.get("legs")
+        if isinstance(legs, list) and legs:
+            # 事件载荷里的 legs 已经是整数分，最精确
+            line_items = [{"sub": l.get("sub"), "side": l.get("side"),
+                           "_minor": int(l.get("minor") or 0)} for l in legs
+                          if isinstance(l, dict)]
+        else:
+            raw = (payload.get("params") or {}).get("lines") or payload.get("lines") or []
+            line_items = [{"sub": l.get("sub") or l.get("account"),
+                           "side": l.get("side") or "D",
+                           "_minor": int(float(l.get("amount") or 0) * 100),
+                           "note": l.get("note") or ""}
+                          for l in raw if isinstance(l, dict)]
+        for line in line_items:
+            code = str(line.get("sub") or line.get("account") or "")
+            minor = line.get("_minor")
+            if minor is None:
+                minor = int(float(line.get("amount") or 0) * 100)
+            side = str(line.get("side") or "D").upper()
+            debit = _minor_to_yuan(minor) if side == "D" else 0.0
+            credit = _minor_to_yuan(minor) if side == "C" else 0.0
+            out.append({
+                "id": _stable_id("opening", e["event_id"], code, side),
+                "period": period,
+                "subject": catalog.get(code, code),
+                "subject_code": code,
+                "debit_balance": debit,
+                "credit_balance": credit,
+                "note": str(line.get("note") or ""),
+                "updated_at": str(e["recorded_at"] or ""),
+            })
+    return out
+
+
+def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
+    """把 v2 账本投影成 v1 数据目录。返回统计。"""
+    data_dir = Path(data_dir)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    db: sqlite3.Connection = ledger.db
+    catalog = load_catalog()
+    stats: Dict[str, Any] = {
+        "voucher_lines": 0, "invoices": 0, "payroll": 0, "fixed_assets": 0,
+        "bank_txns": 0, "stamp_duty": 0, "tax_adjustments": 0,
+        "opening_balances": 0, "tax_periods": 0, "settings": 0, "drafts": 0,
+        "opening_lines_excluded": 0,
+    }
+
+    # 1 凭证分录 → ledger.json
+    vouchers = {r["voucher_no"]: r for r in
+                db.execute("SELECT * FROM vouchers").fetchall()}
+    lines: List[Dict] = []
+    for p in db.execute(
+            """SELECT p.*, e.type AS event_type, e.occurred_at, e.payload_json
+                 FROM postings p JOIN vouchers v ON v.voucher_no = p.voucher_no
+                 JOIN events e ON e.event_id = p.event_id
+                ORDER BY p.voucher_no, p.line_no""").fetchall():
+        v = vouchers.get(p["voucher_no"], {})
+        payload = _payload(p)
+        event_type = p["event_type"]
+        source = SOURCE_BY_EVENT.get(event_type)
+        if not source:
+            v1_source = str(v["source"]) if v and v["source"] else ""
+            source = v1_source if v1_source in V1_SOURCES else DEFAULT_SOURCE
+        code = str(p["account_code"])
+        amount = _minor_to_yuan(p["amount_minor"])
+        debit = amount if p["side"] == "D" else 0.0
+        credit = amount if p["side"] == "C" else 0.0
+        if event_type == "OPENING_BALANCE":
+            # v1 把期初放在 opening_balances.json，不进行情分录；
+            # 否则 1002/3001 的期初会被重复计入本期发生额。
+            stats["opening_lines_excluded"] += 1
+            continue
+        memo = str(p["memo"] or "")
+        counterparty = str(payload.get("counterparty")
+                           or payload.get("vendor") or payload.get("customer")
+                           or payload.get("employee_name") or "")
+        invoice_no = str(payload.get("invoice_no") or "")
+        invoice_code = str(payload.get("invoice_code") or "")
+        tax_amount = _minor_to_yuan(int(payload.get("tax_amount_minor") or 0))
+        posted = bool(v) and str(v["status"]).upper() == "POSTED"
+        lines.append({
+            "id": str(p["origin_id"] or "") or _stable_id("line", p["voucher_no"], p["line_no"]),
+            "voucher_no": p["voucher_no"],
+            "line_no": int(p["line_no"]),
+            "date": str((v["voucher_date"] if v else "") or p["occurred_at"] or "")[:10],
+            "period": str((v["period"] if v else "") or str(p["occurred_at"])[:7]),
+            "description": memo or event_type,
+            "subject": str(p["subject_label"] or "") or catalog.get(code, code),
+            "subject_code": code,
+            "debit": debit,
+            "credit": credit,
+            "amount": debit or credit,
+            "direction": "借方" if p["side"] == "D" else "贷方",
+            "status": "已记账" if posted else "未记账",
+            "source": source,
+            "invoice_no": invoice_no,
+            "invoice_code": invoice_code,
+            "counterparty": counterparty,
+            "tax_amount": tax_amount,
+            "tax_period_key": str(p["tax_period_key"] or ""),
+            "attachment": str(payload.get("attachment") or ""),
+            "cash_flow_category": str(p["cf_category"] or ""),
+            "created_at": str((v["created_at"] if v else "") or p["recorded_at"] or ""),
+        })
+    stats["voucher_lines"] = len(lines)
+    _write(data_dir / "ledger.json", lines)
+
+    # 2 发票 → invoices.json（按发票号排序，保证可复现）
+    invoices = _docs_by_type(db, INVOICE_DOC_TYPE)
+    invoices.sort(key=lambda r: (int(r.get("origin_index", 0)), str(r.get("invoice_no") or "")))
+    for row in invoices:
+        row.pop("_doc_key", None)
+        row.pop("origin_index", None)
+    stats["invoices"] = len(invoices)
+    _write(data_dir / "invoices.json", invoices)
+
+    # 3 侧表 → 各自 JSON
+    for doc_type, fname in LIST_DOCS.items():
+        rows = _docs_by_type(db, doc_type)
+        for row in rows:
+            row.pop("_doc_key", None)
+        rows.sort(key=lambda r: int(r.get("origin_index", 0)))
+        for row in rows:
+            row.pop("origin_index", None)
+        if doc_type == "OPENING_BALANCE_ROW" and not rows:
+            rows = _opening_rows_from_events(db, catalog)
+            rows.sort(key=lambda r: (str(r.get("period") or ""),
+                                     str(r.get("subject_code") or "")))
+        key = {"PAYROLL_ROW": "payroll", "FIXED_ASSET": "fixed_assets",
+               "BANK_TXN": "bank_txns", "STAMP_DUTY": "stamp_duty",
+               "TAX_ADJUSTMENT": "tax_adjustments",
+               "OPENING_BALANCE_ROW": "opening_balances", "DRAFT": "drafts"}[doc_type]
+        stats[key] = len(rows)
+        _write(data_dir / fname, rows)
+    for doc_type, fname in DICT_DOCS.items():
+        rows = _docs_by_type(db, doc_type)
+        blob = {}
+        rows.sort(key=lambda r: int(r.get("origin_index", 0)))
+        for row in rows:
+            key = str(row.get("_doc_key") or row.get("period") or "")
+            scalar = row.pop("_scalar", None)
+            row.pop("_doc_key", None)
+            row.pop("origin_index", None)
+            if key:
+                blob[key] = scalar if scalar is not None else row
+        stats["tax_periods" if doc_type == "TAX_PERIOD" else "settings"] = len(blob)
+        _write(data_dir / fname, blob)
+    _write(data_dir / "operation_log.json", [])
+    return stats
+
+
+def _write(path: Path, payload: Any) -> None:
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def build_store(ledger, data_dir: Path, profile_key: str = "enterprise",
+                profile_label: str = "小企业会计",
+                accounting_standard: str = "小企业会计准则"):
+    """投影 + 打开 v1 FinanceDataStore（报表层入口）。
+
+    profile/standard 必须与账套一致，否则导出器会走事业单位分支、
+    丢掉会小企 01/02/03 与总账明细账。
+    """
+    from finance_store import FinanceDataStore
+    project_v1_docs(ledger, data_dir)
+    return FinanceDataStore(data_dir, profile_key, profile_label, accounting_standard)
+
+
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("ledger_db")
+    ap.add_argument("out_dir")
+    args = ap.parse_args(argv)
+    from ledger import Ledger
+    led = Ledger(Path(args.ledger_db), device="projection")
+    stats = project_v1_docs(led, Path(args.out_dir))
+    led.close()
+    print(json.dumps(stats, ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

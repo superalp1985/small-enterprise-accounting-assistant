@@ -10,7 +10,7 @@
 | M0 | 规范 01–08 + 基线 + 黄金快照 | ✅ 完成（4/4 PASS） |
 | M1 | 数据层 v2（整数分 / 新 schema / 迁移 / 哈希链） | ✅ 完成（6/6 PASS） |
 | M2 | 事件中心 + 强追溯（94 类 + 自定义） | ✅ 完成（7/7 PASS） |
-| M3 | 报表与税务（30 表改接 + 三税规则化） | 🟡 进行中 |
+| M3 | 报表与税务（30 表改接 + 三税规则化） | 🟡 账已接好，界面待做 |
 | M4 | 政策包（候选 → 人工确认 → 签名生效/回滚） | ⬜ |
 | M5 | 迁移包与离线工作流（双向合并） | ⬜ |
 | M6 | 在线同步 + 云端政策候选 | ⬜ |
@@ -49,12 +49,25 @@
 - [x] M2.8 测试 **393 用例全绿**（新增 221：静态正负 176 + 引擎 29 + 覆盖 16）
 - [x] M2.9 `tools/verify_m2.py`（7/7 PASS）+ `docs/reports/M2-事件与追溯.md` + 本地提交
 
-## M3 步骤（当前）
+## M3 步骤（进行中：账已接好，界面待做）
 
-- [ ] M3.1 报表层接 v2 账本：30 表从 `postings/balances` 出数（替换 `finance_exporter` 的 v1 取数）
-- [ ] M3.2 取数底稿层：每张报表单元格 → 底稿行 → 分录 → 事件（追溯闭环）
-- [ ] M3.3 录入面板：94 类事件表单（按模板参数动态生成字段）+ 自定义事件管理
-- [ ] M3.4 追溯面板：点一分钱看全程（事件 → 分摊 → 分录 → 凭证 → 报表单元格）
-- [ ] M3.5 黄金快照迁移：30 表快照改为 v2 账本产出（旧快照存档对照）
-- [ ] M3.6 测试 ≥ 60 新增（报表逐表 + 追溯闭环 + 面板交互）
-- [ ] M3.7 `tools/verify_m3.py`（非 GUI ≥ 85%、v2 新模块 ≥ 90%）+ `docs/reports/M3-报表与界面.md` + 提交
+- [x] M3.1 报表层接 v2 账本：`v2_projection.py` 投影桥（v2 → v1 文档）+
+      `schema/m03_posting_label.sql`（`subject_label` / `origin_id` 保真字段）；
+      实测 **v1 → v2 → v1' → 30 表与黄金快照 0 差异**
+- [x] M3.2 取数追溯层：`reporting.py`（`ReportTracer`：account_trace / trace_rows /
+      trace_event / one_cent_trace + `export_trace_workbook` 两张表）+
+      `tools/_m3_trace_check.py`（312 条分录 100% 可追溯，159 个科目×期间余额自洽）
+- [x] M3.3 三税规则化：`tax_rules.py`（`rules` 表版本化、候选 PENDING → 人工确认 ACTIVE、
+      旧版关窗口、按生效日取值、`tax_preview` 与税务引擎对账）；迁移自动播种 4 条规则
+- [x] M3.4 黄金快照改由 v2 产出：`tools/golden.py --via-v2`（0 差异 PASS）
+- [ ] M3.5 录入面板：94 类事件表单（按模板参数动态生成字段）+ 自定义事件管理
+- [ ] M3.6 追溯面板：点一分钱看全程（事件 → 分摊 → 分录 → 凭证 → 报表单元格）
+- [x] M3.7 测试 424 → **481**（+57：projection 19 / reporting 19 / tax_rules 19）
+- [x] M3.8 `tools/verify_m3.py` **9/9 PASS** + `docs/reports/M3-报表与税务.md` + 提交
+
+## M4 步骤（政策包）
+
+- [ ] M4.1 政策包规范落地：`policy_packs` / `policy_candidates` 表驱动
+- [ ] M4.2 云端候选 → 人工确认 → 签名生效 / 回滚（与 `tax_rules.propose/activate` 打通）
+- [ ] M4.3 政策依据表接政策包 id
+- [ ] M4.4 测试 + `verify_m4.py` + 报告
