@@ -1,0 +1,754 @@
+[
+ {
+  "code": "OPENING_BALANCE",
+  "name": "期初建账",
+  "group": "建账",
+  "scene": "建账日录入各科目期初余额",
+  "legs": "各科目 / 对应科目（可空）",
+  "fields": "余额、日期、科目"
+ },
+ {
+  "code": "BANK_RECEIPT",
+  "name": "银行收款",
+  "group": "资金",
+  "scene": "银行到账：客户回款、其他收款",
+  "legs": "银行存款 / 应收账款 或 其他应付款 等",
+  "fields": "金额、日期、对方、用途"
+ },
+ {
+  "code": "BANK_PAYMENT",
+  "name": "银行付款",
+  "group": "资金",
+  "scene": "银行付款：费用、采购、税款、工资等",
+  "legs": "应付/费用/应交税费 / 银行存款",
+  "fields": "金额、日期、对方、用途"
+ },
+ {
+  "code": "BANK_TRANSFER",
+  "name": "内部划转",
+  "group": "资金",
+  "scene": "基本户↔一般户、银行↔现金存取、第三方支付提现",
+  "legs": "转入账户 / 转出账户",
+  "fields": "金额、日期、转出/转入账户"
+ },
+ {
+  "code": "BANK_FEE",
+  "name": "银行手续费",
+  "group": "资金",
+  "scene": "账户管理费、转账手续费、网银费",
+  "legs": "财务费用-手续费 / 银行存款",
+  "fields": "金额、日期、费率说明"
+ },
+ {
+  "code": "BANK_INTEREST",
+  "name": "存款利息",
+  "group": "资金",
+  "scene": "活期/定期利息入账",
+  "legs": "银行存款 / 财务费用-利息收入",
+  "fields": "金额、日期"
+ },
+ {
+  "code": "CASH_RECEIPT",
+  "name": "现金收款",
+  "group": "资金",
+  "scene": "收到现金（零售、零星）",
+  "legs": "库存现金 / 主营业务收入 等",
+  "fields": "金额、日期、摘要"
+ },
+ {
+  "code": "CASH_PAYMENT",
+  "name": "现金付款",
+  "group": "资金",
+  "scene": "现金支付零星费用",
+  "legs": "XX 费用 / 库存现金",
+  "fields": "金额、日期、摘要"
+ },
+ {
+  "code": "PETTY_CASH",
+  "name": "备用金",
+  "group": "资金",
+  "scene": "借支备用金 / 报销冲账 / 归还",
+  "legs": "其他应收款-备用金 ↔ 费用、库存现金",
+  "fields": "金额、日期、经办人"
+ },
+ {
+  "code": "THIRD_PARTY_RECEIPT",
+  "name": "第三方支付收款",
+  "group": "资金",
+  "scene": "支付宝/微信/收款码到账",
+  "legs": "其他货币资金 / 应收账款",
+  "fields": "金额、日期、平台、手续费"
+ },
+ {
+  "code": "THIRD_PARTY_PAYMENT",
+  "name": "第三方支付付款",
+  "group": "资金",
+  "scene": "支付宝/微信对外付款",
+  "legs": "费用/应付 / 其他货币资金",
+  "fields": "金额、日期、平台"
+ },
+ {
+  "code": "PLATFORM_SETTLEMENT",
+  "name": "平台结算入账",
+  "group": "资金",
+  "scene": "抖店/快手/视频号/小红书/淘宝直播结算单（净额拆分）",
+  "legs": "其他货币资金(净额) + 销售费用-佣金/手续费 / 主营业务收入、应交税费",
+  "fields": "结算单号、货款、佣金、手续费、扣保证金、退款、税额"
+ },
+ {
+  "code": "PLATFORM_FEE",
+  "name": "平台投流/推广费",
+  "group": "资金",
+  "scene": "投流、千川、推广、达人坑位费",
+  "legs": "销售费用-广告宣传/平台费 / 银行存款/其他货币资金",
+  "fields": "金额、日期、平台、项目"
+ },
+ {
+  "code": "DEPOSIT_RECEIVED",
+  "name": "收押金/保证金",
+  "group": "资金",
+  "scene": "收客户押金、保证金",
+  "legs": "银行存款 / 其他应付款",
+  "fields": "金额、日期、对方"
+ },
+ {
+  "code": "DEPOSIT_REFUND",
+  "name": "退押金/保证金",
+  "group": "资金",
+  "scene": "退还客户押金、扣款转收入",
+  "legs": "其他应付款 / 银行存款（扣款部分转其他业务收入）",
+  "fields": "金额、日期、对方、扣款原因"
+ },
+ {
+  "code": "SALE_INVOICED",
+  "name": "开票销售",
+  "group": "销售",
+  "scene": "销项发票（普票/专票/数电票/带清单）",
+  "legs": "应收账款 或 银行存款 / 主营业务收入 + 应交税费-应交增值税",
+  "fields": "发票号、金额、税额、税率、购方"
+ },
+ {
+  "code": "SALE_UNINVOICED",
+  "name": "未开票收入",
+  "group": "销售",
+  "scene": "已收款或已发货未开票",
+  "legs": "应收账款/银行存款 / 主营业务收入 + 应交税费",
+  "fields": "金额、日期、对方"
+ },
+ {
+  "code": "SALE_RETURN",
+  "name": "销售退回",
+  "group": "销售",
+  "scene": "退货退款、销项红字发票",
+  "legs": "主营业务收入 + 应交税费（红字） / 应收账款/银行存款",
+  "fields": "原发票号、退货金额、日期"
+ },
+ {
+  "code": "SALE_DISCOUNT",
+  "name": "销售折让/折扣",
+  "group": "销售",
+  "scene": "价格折让、折扣",
+  "legs": "主营业务收入（红字） / 应收账款",
+  "fields": "原单号、折让金额"
+ },
+ {
+  "code": "SALE_RECEIPT",
+  "name": "销售收款核销",
+  "group": "销售",
+  "scene": "收到货款并核销应收账款",
+  "legs": "银行存款/其他货币资金 / 应收账款",
+  "fields": "金额、日期、核销单号"
+ },
+ {
+  "code": "ADVANCE_RECEIPT",
+  "name": "预收款",
+  "group": "销售",
+  "scene": "发货前收定金/预付款",
+  "legs": "银行存款 / 预收账款",
+  "fields": "金额、日期、合同号"
+ },
+ {
+  "code": "ADVANCE_RECOGNIZE",
+  "name": "预收确认收入",
+  "group": "销售",
+  "scene": "发货/服务完成确认收入并冲预收",
+  "legs": "预收账款 / 主营业务收入 + 应交税费",
+  "fields": "合同号、确认金额、日期"
+ },
+ {
+  "code": "SALE_SERVICE_CONFIRM",
+  "name": "服务收入确认",
+  "group": "销售",
+  "scene": "按完工进度或一次性确认服务收入",
+  "legs": "应收账款 / 主营业务收入 + 应交税费",
+  "fields": "合同号、进度、金额"
+ },
+ {
+  "code": "OTHER_BUSINESS_INCOME",
+  "name": "其他业务收入",
+  "group": "销售",
+  "scene": "租金、材料销售、废料收入等",
+  "legs": "银行存款/应收账款 / 其他业务收入 + 其他业务成本",
+  "fields": "金额、项目、对应成本"
+ },
+ {
+  "code": "PURCHASE_INVOICED",
+  "name": "采购发票入库",
+  "group": "采购",
+  "scene": "进项发票采购入库（小规模不抵扣，价税合计入成本）",
+  "legs": "库存商品/原材料 / 应付账款",
+  "fields": "发票号、金额、税额、税率、销方"
+ },
+ {
+  "code": "PURCHASE_ESTIMATE",
+  "name": "暂估入库",
+  "group": "采购",
+  "scene": "货到票未到，月末暂估",
+  "legs": "原材料/库存商品 / 应付账款-暂估",
+  "fields": "金额、日期、供货方"
+ },
+ {
+  "code": "PURCHASE_PAYMENT",
+  "name": "采购付款",
+  "group": "采购",
+  "scene": "支付供应商货款",
+  "legs": "应付账款/预付账款 / 银行存款",
+  "fields": "金额、日期、核销单号"
+ },
+ {
+  "code": "PURCHASE_RETURN",
+  "name": "采购退货",
+  "group": "采购",
+  "scene": "退货退款，进项红字",
+  "legs": "应付账款/其他应收款 / 原材料/库存商品",
+  "fields": "原发票号、退货金额、日期"
+ },
+ {
+  "code": "PREPAYMENT",
+  "name": "预付款",
+  "group": "采购",
+  "scene": "预付供应商定金/订金",
+  "legs": "预付账款 / 银行存款",
+  "fields": "金额、日期、合同号"
+ },
+ {
+  "code": "PREPAYMENT_OFFSET",
+  "name": "预付核销",
+  "group": "采购",
+  "scene": "发票到达冲预付",
+  "legs": "库存商品/原材料 / 预付账款",
+  "fields": "合同号、金额"
+ },
+ {
+  "code": "INVENTORY_IN",
+  "name": "存货入库",
+  "group": "存货",
+  "scene": "采购/生产/其他入库",
+  "legs": "原材料/库存商品 / 生产成本/应付账款",
+  "fields": "数量、单价、金额、日期"
+ },
+ {
+  "code": "INVENTORY_OUT",
+  "name": "存货出库/结转成本",
+  "group": "存货",
+  "scene": "销售出库结转成本",
+  "legs": "主营业务成本 / 库存商品",
+  "fields": "出库单号、数量、成本"
+ },
+ {
+  "code": "INVENTORY_COUNT",
+  "name": "盘点盈亏",
+  "group": "存货",
+  "scene": "盘盈盘亏（先入待处理财产损溢）",
+  "legs": "原材料/库存商品 ↔ 待处理财产损溢",
+  "fields": "盘点单号、盈亏数量金额"
+ },
+ {
+  "code": "INVENTORY_LOSS",
+  "name": "存货毁损报废",
+  "group": "存货",
+  "scene": "毁损、报废、变质",
+  "legs": "待处理财产损溢 / 原材料/库存商品",
+  "fields": "损失金额、原因"
+ },
+ {
+  "code": "CONSIGN_PROCESSING",
+  "name": "委托加工物资",
+  "group": "存货",
+  "scene": "发出材料委托加工、收回",
+  "legs": "委托加工物资 ↔ 原材料（加工费进成本）",
+  "fields": "合同号、发出/收回金额"
+ },
+ {
+  "code": "PRODUCTION_ISSUE",
+  "name": "生产领料",
+  "group": "成本",
+  "scene": "生产领用原材料、人工、制造费用归集",
+  "legs": "生产成本 / 原材料、应付职工薪酬、制造费用",
+  "fields": "领料单、成本要素"
+ },
+ {
+  "code": "PRODUCTION_COMPLETE",
+  "name": "完工入库",
+  "group": "成本",
+  "scene": "生产成本转库存商品",
+  "legs": "库存商品 / 生产成本",
+  "fields": "完工单、数量、成本"
+ },
+ {
+  "code": "MANUFACTURING_OVERHEAD",
+  "name": "制造费用归集/分配",
+  "group": "成本",
+  "scene": "车间水电、折旧、机物料、分配",
+  "legs": "制造费用 / 原材料、累计折旧；分配转生产成本",
+  "fields": "费用项目、金额、分配依据"
+ },
+ {
+  "code": "RND_EXPENSE",
+  "name": "研发支出",
+  "group": "成本",
+  "scene": "研发领料、人工、费用化或资本化",
+  "legs": "研发支出-费用化/资本化 / 原材料、应付职工薪酬；转管理费用或无形资产",
+  "fields": "项目、金额、阶段"
+ },
+ {
+  "code": "CONSTRUCTION_COST",
+  "name": "工程施工成本",
+  "group": "成本",
+  "scene": "建筑业：合同成本归集与结算",
+  "legs": "工程施工 / 原材料、应付职工薪酬、机械作业",
+  "fields": "项目、合同号、金额"
+ },
+ {
+  "code": "BIOLOGICAL_ASSET",
+  "name": "生物资产",
+  "group": "资产",
+  "scene": "消耗性/生产性生物资产购置、饲养、折旧",
+  "legs": "消耗性/生产性生物资产 / 银行存款；生物资产累计折旧",
+  "fields": "类别、数量、金额"
+ },
+ {
+  "code": "NOTE_RECEIVED",
+  "name": "收到应收票据",
+  "group": "票据",
+  "scene": "收到商业汇票（银行/商业承兑）",
+  "legs": "应收票据 / 应收账款",
+  "fields": "票号、金额、到期日"
+ },
+ {
+  "code": "NOTE_ENDORSED",
+  "name": "票据背书转让",
+  "group": "票据",
+  "scene": "背书支付货款",
+  "legs": "应付账款/原材料 / 应收票据",
+  "fields": "票号、金额、被背书人"
+ },
+ {
+  "code": "NOTE_DISCOUNTED",
+  "name": "票据贴现",
+  "group": "票据",
+  "scene": "贴现、贴现息",
+  "legs": "银行存款、财务费用 / 应收票据",
+  "fields": "票号、票面、贴现息"
+ },
+ {
+  "code": "NOTE_HONORED",
+  "name": "票据到期兑付",
+  "group": "票据",
+  "scene": "到期承付/拒付",
+  "legs": "银行存款（或应收账款） / 应收票据",
+  "fields": "票号、金额、结果"
+ },
+ {
+  "code": "NOTE_PAYABLE_ISSUED",
+  "name": "开出应付票据",
+  "group": "票据",
+  "scene": "开出商业汇票",
+  "legs": "原材料/应付账款 / 应付票据",
+  "fields": "票号、金额、到期日"
+ },
+ {
+  "code": "NOTE_PAYABLE_PAID",
+  "name": "应付票据到期付款",
+  "group": "票据",
+  "scene": "票据到期划款",
+  "legs": "应付票据 / 银行存款",
+  "fields": "票号、金额"
+ },
+ {
+  "code": "EXPENSE",
+  "name": "费用报销",
+  "group": "费用",
+  "scene": "管理/销售/研发/财务费用报销（按明细科目）",
+  "legs": "销售费用/管理费用/研发支出/财务费用 / 银行存款/其他应收款",
+  "fields": "金额、日期、明细科目、部门、发票号"
+ },
+ {
+  "code": "EXPENSE_ACCRUAL",
+  "name": "计提费用",
+  "group": "费用",
+  "scene": "月末计提水电、租金、服务费等",
+  "legs": "管理费用/销售费用 / 其他应付款 或 预付账款",
+  "fields": "期间、金额、项目"
+ },
+ {
+  "code": "PREPAID_EXPENSE",
+  "name": "预付待摊费用",
+  "group": "费用",
+  "scene": "预付一年房租、保险费等",
+  "legs": "预付账款/长期待摊费用 / 银行存款",
+  "fields": "金额、期间、受益期"
+ },
+ {
+  "code": "AMORTIZATION",
+  "name": "摊销",
+  "group": "费用",
+  "scene": "长期待摊费用、预付租金、装修费按月摊销",
+  "legs": "管理费用/销售费用 / 长期待摊费用 或 预付账款",
+  "fields": "期间、摊销金额、剩余期"
+ },
+ {
+  "code": "TRAVEL",
+  "name": "差旅费",
+  "group": "费用",
+  "scene": "差旅报销（交通、住宿、补贴）",
+  "legs": "管理费用-差旅费 / 银行存款/库存现金",
+  "fields": "日期、行程、票据、金额"
+ },
+ {
+  "code": "ENTERTAINMENT",
+  "name": "业务招待",
+  "group": "费用",
+  "scene": "招待客户餐饮住宿礼品",
+  "legs": "管理费用-业务招待费 / 银行存款/库存现金",
+  "fields": "日期、人数、事由、金额"
+ },
+ {
+  "code": "PAYROLL_ACCRUAL",
+  "name": "计提工资",
+  "group": "人工",
+  "scene": "月末计提应付工资（含社保个人/企业部分）",
+  "legs": "管理费用/销售费用/生产成本 / 应付职工薪酬",
+  "fields": "月份、人员、应发、企业社保"
+ },
+ {
+  "code": "PAYROLL_PAYMENT",
+  "name": "发放工资",
+  "group": "人工",
+  "scene": "发放上月工资、代扣个税与社保",
+  "legs": "应付职工薪酬 / 银行存款、应交税费-个税、其他应付款",
+  "fields": "发放月份、实发、代扣"
+ },
+ {
+  "code": "SOCIAL_INSURANCE",
+  "name": "社保公积金",
+  "group": "人工",
+  "scene": "缴纳社保、公积金（企业部分 + 代扣个人部分）",
+  "legs": "应付职工薪酬/其他应付款 / 银行存款",
+  "fields": "月份、企业部分、个人部分"
+ },
+ {
+  "code": "IIT_WITHHOLD",
+  "name": "代扣代缴个税",
+  "group": "人工",
+  "scene": "工资薪金代扣个税",
+  "legs": "应付职工薪酬 / 应交税费-应交个人所得税",
+  "fields": "月份、税额、人数"
+ },
+ {
+  "code": "EMPLOYEE_ADVANCE",
+  "name": "员工借支",
+  "group": "人工",
+  "scene": "员工借款、报销冲账、还款",
+  "legs": "其他应收款 / 库存现金、银行存款",
+  "fields": "经办人、金额、用途"
+ },
+ {
+  "code": "SEVERANCE",
+  "name": "辞退福利",
+  "group": "人工",
+  "scene": "解除劳动关系补偿",
+  "legs": "管理费用 / 应付职工薪酬",
+  "fields": "人员、金额、日期"
+ },
+ {
+  "code": "FA_PURCHASE",
+  "name": "固定资产购置",
+  "group": "资产",
+  "scene": "购入机器、车辆、设备（含不需要安装）",
+  "legs": "固定资产 / 银行存款/应付账款",
+  "fields": "资产名称、原值、税额、日期、使用年限"
+ },
+ {
+  "code": "FA_DEPRECIATION",
+  "name": "计提折旧",
+  "group": "资产",
+  "scene": "按月计提折旧",
+  "legs": "管理费用/制造费用/销售费用 / 累计折旧",
+  "fields": "期间、资产、折旧额"
+ },
+ {
+  "code": "FA_DISPOSAL",
+  "name": "固定资产处置",
+  "group": "资产",
+  "scene": "出售、转让固定资产",
+  "legs": "固定资产清理、累计折旧 / 固定资产；净额转营业外收支",
+  "fields": "资产、原值、已提折旧、处置价"
+ },
+ {
+  "code": "FA_SCRAP",
+  "name": "固定资产报废毁损",
+  "group": "资产",
+  "scene": "报废、毁损、丢失",
+  "legs": "固定资产清理、累计折旧 / 固定资产；损失转营业外支出",
+  "fields": "资产、原因、残值"
+ },
+ {
+  "code": "CIP_START",
+  "name": "在建工程投入",
+  "group": "资产",
+  "scene": "工程物资、工程款、安装费投入",
+  "legs": "在建工程 / 银行存款、工程物资",
+  "fields": "项目、金额、进度"
+ },
+ {
+  "code": "CIP_COMPLETE",
+  "name": "在建工程转固",
+  "group": "资产",
+  "scene": "完工验收转固定资产",
+  "legs": "固定资产 / 在建工程",
+  "fields": "项目、转固金额、日期"
+ },
+ {
+  "code": "IA_PURCHASE",
+  "name": "无形资产购置",
+  "group": "资产",
+  "scene": "软件、专利、商标、土地使用权",
+  "legs": "无形资产 / 银行存款",
+  "fields": "名称、原值、摊销年限"
+ },
+ {
+  "code": "IA_AMORTIZATION",
+  "name": "无形资产摊销",
+  "group": "资产",
+  "scene": "按月摊销",
+  "legs": "管理费用 / 累计摊销",
+  "fields": "期间、金额"
+ },
+ {
+  "code": "LOW_VALUE",
+  "name": "周转材料/低值易耗品",
+  "group": "资产",
+  "scene": "领用低值易耗品、周转材料摊销",
+  "legs": "管理费用/制造费用 / 周转材料",
+  "fields": "品名、数量、金额"
+ },
+ {
+  "code": "FINANCIAL_ASSET",
+  "name": "投资业务",
+  "group": "资产",
+  "scene": "短期投资、长期债券/股权投资（取得、股息、处置）",
+  "legs": "短期投资/长期股权投资/应收股利 / 银行存款",
+  "fields": "标的、金额、类型"
+ },
+ {
+  "code": "VAT_ACCRUAL",
+  "name": "增值税计提",
+  "group": "税",
+  "scene": "小规模：销售计提 1%/3% 应交增值税；免税销售额不计提",
+  "legs": "应收账款 / 主营业务收入、应交税费-应交增值税",
+  "fields": "期间、销售额、征收率、免税标识"
+ },
+ {
+  "code": "VAT_PAYMENT",
+  "name": "缴纳增值税",
+  "group": "税",
+  "scene": "季末/月末缴纳增值税",
+  "legs": "应交税费-应交增值税 / 银行存款",
+  "fields": "期间、金额、完税凭证"
+ },
+ {
+  "code": "SURCHARGE",
+  "name": "附加税费",
+  "group": "税",
+  "scene": "城建税、教育费附加、地方教育附加（可能减免）",
+  "legs": "营业税金及附加 / 应交税费",
+  "fields": "期间、计税基数、税（费）率"
+ },
+ {
+  "code": "STAMP_DUTY",
+  "name": "印花税",
+  "group": "税",
+  "scene": "购销合同、账簿、实收资本印花税",
+  "legs": "营业税金及附加 / 应交税费-印花税",
+  "fields": "税目、计税依据、税率"
+ },
+ {
+  "code": "CIT_PROVISION",
+  "name": "企业所得税预缴",
+  "group": "税",
+  "scene": "季度/月度预缴计算与缴纳",
+  "legs": "所得税费用 / 应交税费-应交企业所得税",
+  "fields": "期间、利润总额、小型微利判定、减免"
+ },
+ {
+  "code": "CIT_ANNUAL",
+  "name": "企业所得税汇算",
+  "group": "税",
+  "scene": "年度汇算清缴补税/退税",
+  "legs": "所得税费用（或以前年度损益调整口径）/ 应交税费",
+  "fields": "年度、申报税额、已预缴"
+ },
+ {
+  "code": "IIT_BUSINESS",
+  "name": "经营所得个税",
+  "group": "税",
+  "scene": "个体户/个人独资企业季度预缴与汇算",
+  "legs": "所得税费用 / 应交税费-应交个人所得税",
+  "fields": "期间、所得额、税额"
+ },
+ {
+  "code": "OTHER_TAX",
+  "name": "其他税费",
+  "group": "税",
+  "scene": "残保金、工会经费、房产税、城镇土地使用税、车船税等",
+  "legs": "管理费用/营业税金及附加 / 应交税费",
+  "fields": "税种、计税依据、期间"
+ },
+ {
+  "code": "CAPITAL_CONTRIBUTION",
+  "name": "投入资本",
+  "group": "权益",
+  "scene": "股东实缴出资、增资、股本溢价",
+  "legs": "银行存款/固定资产 / 实收资本、资本公积",
+  "fields": "股东、金额、出资方式、日期"
+ },
+ {
+  "code": "CAPITAL_REDUCTION",
+  "name": "减资/退股",
+  "group": "权益",
+  "scene": "股东减资、股权转让退资",
+  "legs": "实收资本/资本公积 / 银行存款",
+  "fields": "股东、金额、决议日期"
+ },
+ {
+  "code": "SHAREHOLDER_LOAN",
+  "name": "股东借款",
+  "group": "权益",
+  "scene": "向股东借款、归还股东借款",
+  "legs": "银行存款 / 其他应付款-股东；归还相反",
+  "fields": "股东、金额、日期"
+ },
+ {
+  "code": "LOAN_DRAWDOWN",
+  "name": "取得借款",
+  "group": "筹资",
+  "scene": "银行短期/长期借款到账",
+  "legs": "银行存款 / 短期借款、长期借款",
+  "fields": "银行、金额、期限、利率"
+ },
+ {
+  "code": "LOAN_REPAYMENT",
+  "name": "偿还借款",
+  "group": "筹资",
+  "scene": "归还本金",
+  "legs": "短期借款/长期借款 / 银行存款",
+  "fields": "金额、日期、合同"
+ },
+ {
+  "code": "LOAN_INTEREST",
+  "name": "借款利息",
+  "group": "筹资",
+  "scene": "计提或支付利息",
+  "legs": "财务费用-利息支出（或应付利息）/ 银行存款、应付利息",
+  "fields": "期间、金额、利率"
+ },
+ {
+  "code": "OTHER_RECEIVABLE_PAYABLE",
+  "name": "其他应收付",
+  "group": "往来",
+  "scene": "押金、代垫款、代收代付",
+  "legs": "其他应收款/其他应付款 / 银行存款",
+  "fields": "对方、金额、事由"
+ },
+ {
+  "code": "PROFIT_APPROPRIATION",
+  "name": "利润分配",
+  "group": "权益",
+  "scene": "提取盈余公积、分配股利、转未分配利润",
+  "legs": "利润分配 / 盈余公积、应付利润",
+  "fields": "年度、比例、金额"
+ },
+ {
+  "code": "OTHER_INCOME",
+  "name": "营业外收入",
+  "group": "损益",
+  "scene": "罚款收入、赔偿、其他收入",
+  "legs": "银行存款/其他应收款 / 营业外收入",
+  "fields": "金额、事由"
+ },
+ {
+  "code": "OTHER_EXPENSE",
+  "name": "营业外支出",
+  "group": "损益",
+  "scene": "罚款、滞纳金、公益捐赠、非常损失",
+  "legs": "营业外支出 / 银行存款/其他应付款",
+  "fields": "金额、事由"
+ },
+ {
+  "code": "GOVERNMENT_GRANT",
+  "name": "政府补助",
+  "group": "损益",
+  "scene": "收到稳岗补贴、税收返还、项目补助",
+  "legs": "银行存款 / 递延收益 或 营业外收入",
+  "fields": "项目、金额、文件号、是否递延"
+ },
+ {
+  "code": "BAD_DEBT",
+  "name": "坏账损失",
+  "group": "损益",
+  "scene": "确实无法收回的应收款项（小企业准则计入营业外支出）",
+  "legs": "营业外支出 / 应收账款、其他应收款",
+  "fields": "对方、金额、核销依据"
+ },
+ {
+  "code": "PERIOD_CLOSE",
+  "name": "期末结转损益",
+  "group": "期间",
+  "scene": "月末结转损益类科目到本年利润",
+  "legs": "主营业务收入等 / 本年利润；本年利润 / 各费用",
+  "fields": "期间"
+ },
+ {
+  "code": "YEAR_CLOSE",
+  "name": "年度结转",
+  "group": "期间",
+  "scene": "年末本年利润→利润分配",
+  "legs": "本年利润 / 利润分配-未分配利润",
+  "fields": "年度"
+ },
+ {
+  "code": "ADJUSTMENT",
+  "name": "调账分录",
+  "group": "兜底",
+  "scene": "前期差错、审计调整、税务稽查调整等",
+  "legs": "用户指定（借/贷科目、金额）",
+  "fields": "摘要、借贷行、金额"
+ },
+ {
+  "code": "REVERSAL",
+  "name": "红冲/冲销",
+  "group": "兜底",
+  "scene": "整单冲销或部分冲销原凭证",
+  "legs": "与原凭证反向",
+  "fields": "原凭证号、冲销金额、原因"
+ },
+ {
+  "code": "CUSTOM",
+  "name": "自定义事件",
+  "group": "兜底",
+  "scene": "用户自建模板（语法与内置一致）",
+  "legs": "用户在模板中定义",
+  "fields": "模板 ID、入参、摘要"
+ }
+]
