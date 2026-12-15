@@ -312,5 +312,93 @@ class ExportBridgeTests(unittest.TestCase):
         self.assertIn("科目余额表", snap)
 
 
+class PolicyBasisProjectionTests(unittest.TestCase):
+    """政策包依据并进 settings.policy_sources（M4.3 → 「政策依据」表）。"""
+
+    PACK_DOC = "财政部 税务总局公告2023年第19号"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.led = Ledger(self.root / "policy-proj.db", device="proj-policy")
+        # settings.json 在 v2 里是"每个键一条 SETTINGS 文档"（与 migrate 同构）
+        for doc_id, doc_key, facts in (
+                ("doc-company", "company",
+                 {"name": "投影测试公司", "origin_index": 0}),
+                ("doc-policy", "policy_sources",
+                 {"_scalar": [{"doc_no": "内置默认依据", "date": "2024-01-01"}],
+                  "origin_index": 1})):
+            self.led.db.execute(
+                """INSERT INTO documents(doc_id, artifact_sha256, doc_type, doc_key,
+                       issuer, receiver, business_date, parser_version, facts_json)
+                   VALUES(?,?,?,?,?,?,?,?,?)""",
+                (doc_id, None, "SETTINGS", doc_key, "", "", None, "v1-import",
+                 json.dumps(facts, ensure_ascii=False, sort_keys=True)))
+        self.led.db.commit()
+        self.out = self.root / "out"
+        self.out.mkdir()
+
+    def tearDown(self):
+        self.led.close()
+        self.tmp.cleanup()
+
+    def _settings(self) -> dict:
+        project_v1_docs(self.led, self.out)
+        return json.loads((self.out / "settings.json").read_text(encoding="utf-8"))
+
+    def _confirm_pack(self, pack_id="pack-2027-q1", doc_no=PACK_DOC):
+        from policy_pack import PolicyPackStore
+        from tax_rules import seed_builtin_rules
+        seed_builtin_rules(self.led, {"tax": {"vat_rate": 0.03, "surcharge_rate": 0.06,
+                                              "cit_rate": 0.05},
+                                      "accounting": {"opening_date": "2026-01-01"}})
+        store = PolicyPackStore(self.led)
+        cand = store.propose({
+            "pack_id": pack_id, "version": "2027.1", "issued_at": "2026-12-01",
+            "effective_from": "2027-01-01",
+            "basis": [{"doc_no": doc_no, "title": "小规模纳税人减免增值税",
+                       "date": "2023-08-02", "expires": "2027-12-31"}],
+            "rules": [{"rule_id": "vat-levy", "kind": "TAX_RATE",
+                       "body": {"rate": "1/100"}}]})
+        store.confirm(cand["id"], by="王秉钦")
+        return store
+
+    def test_without_packs_unchanged(self):
+        blob = self._settings()
+        self.assertEqual([s["doc_no"] for s in blob["policy_sources"]], ["内置默认依据"])
+        self.assertEqual(blob["company"]["name"], "投影测试公司")
+
+    def test_pack_basis_merged(self):
+        self._confirm_pack()
+        blob = self._settings()
+        doc_nos = [s["doc_no"] for s in blob["policy_sources"]]
+        self.assertIn("内置默认依据", doc_nos)
+        self.assertIn(self.PACK_DOC, doc_nos)
+        item = [s for s in blob["policy_sources"] if s.get("pack_id")][0]
+        self.assertEqual(item["pack_id"], "pack-2027-q1")
+        self.assertEqual(item["status"], "ACTIVE")
+        self.assertEqual(item["effective_from"], "2027-01-01")
+        self.assertEqual(item["title"], "小规模纳税人减免增值税")
+
+    def test_same_doc_no_deduped(self):
+        self._confirm_pack("pack-a")
+        self._confirm_pack("pack-b")
+        blob = self._settings()
+        nos = [s["doc_no"] for s in blob["policy_sources"]]
+        self.assertEqual(nos.count(self.PACK_DOC), 1)
+        self.assertEqual(len(nos), 2)          # 内置 + 该文号
+
+    def test_retired_pack_still_listed(self):
+        self._confirm_pack("pack-a")
+        store = self._confirm_pack("pack-b", doc_no="另一个文号")
+        store.rollback("pack-a", by="王秉钦")
+        blob = self._settings()
+        statuses = {s["doc_no"]: s.get("status") for s in blob["policy_sources"]
+                    if s.get("pack_id")}
+        # 回滚后：被回滚到的包 ACTIVE，另一个 RETIRED —— 两者都留在依据表里
+        self.assertEqual(statuses["财政部 税务总局公告2023年第19号"], "ACTIVE")
+        self.assertEqual(statuses["另一个文号"], "RETIRED")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -269,10 +269,54 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
             row.pop("origin_index", None)
             if key:
                 blob[key] = scalar if scalar is not None else row
+        if doc_type == "SETTINGS" and blob:
+            # 政策包的依据（文号/日期/有效期）并进 settings.policy_sources，
+            # 让导出的「政策依据」表显示真实生效过的政策，而不只是内置默认清单。
+            sources = _policy_sources(db)
+            if sources:
+                existing = blob.get("policy_sources")
+                if isinstance(existing, list):
+                    seen = {str(s.get("doc_no") or "") for s in existing
+                            if isinstance(s, dict)}
+                    for item in sources:
+                        if item["doc_no"] not in seen:
+                            seen.add(item["doc_no"])
+                            existing.append(item)
+                    blob["policy_sources"] = existing
+                else:
+                    blob["policy_sources"] = sources
         stats["tax_periods" if doc_type == "TAX_PERIOD" else "settings"] = len(blob)
         _write(data_dir / fname, blob)
     _write(data_dir / "operation_log.json", [])
     return stats
+
+
+def _policy_sources(db) -> list:
+    """政策包依据 → policy_sources 条目（按 pack_id 排序，去重由调用方做）。"""
+    try:
+        rows = db.execute(
+            "SELECT pack_id, version, effective_from, status, basis_json "
+            "FROM policy_packs ORDER BY pack_id").fetchall()
+    except Exception:
+        return []
+    out = []
+    for row in rows:
+        for item in json.loads(row["basis_json"] or "[]"):
+            if not isinstance(item, dict):
+                continue
+            doc_no = str(item.get("doc_no") or "").strip()
+            if not doc_no:
+                continue
+            out.append({"doc_no": doc_no,
+                        "title": str(item.get("title") or ""),
+                        "date": str(item.get("date") or ""),
+                        "expires": str(item.get("expires") or ""),
+                        "url": str(item.get("url") or ""),
+                        "pack_id": row["pack_id"],
+                        "version": row["version"],
+                        "effective_from": row["effective_from"] or "",
+                        "status": row["status"]})
+    return out
 
 
 def _write(path: Path, payload: Any) -> None:

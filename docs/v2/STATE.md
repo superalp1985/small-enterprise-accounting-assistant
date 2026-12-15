@@ -11,7 +11,7 @@
 | M1 | 数据层 v2（整数分 / 新 schema / 迁移 / 哈希链） | ✅ 完成（6/6 PASS） |
 | M2 | 事件中心 + 强追溯（94 类 + 自定义） | ✅ 完成（7/7 PASS） |
 | M3 | 报表与税务（30 表改接 + 三税规则化 + 事件中心） | ✅ `3b13fd9`+界面提交 |
-| M4 | 政策包（候选 → 人工确认 → 签名生效/回滚） | ⬜ |
+| M4 | 政策包（候选 → 人工确认 → 签名生效/回滚） | ✅ |
 | M5 | 迁移包与离线工作流（双向合并） | ⬜ |
 | M6 | 在线同步 + 云端政策候选 | ⬜ |
 | M7 | 词库 v2 四层扩充 | ⬜ |
@@ -69,9 +69,21 @@
       event_entry 35）
 - [x] M3.8 `tools/verify_m3.py` **10/10 PASS** + `docs/reports/M3-报表与税务.md` + 提交
 
-## M4 步骤（政策包）
+## M4 步骤（已完成）
 
-- [ ] M4.1 政策包规范落地：`policy_packs` / `policy_candidates` 表驱动
-- [ ] M4.2 云端候选 → 人工确认 → 签名生效 / 回滚（与 `tax_rules.propose/activate` 打通）
-- [ ] M4.3 政策依据表接政策包 id
-- [ ] M4.4 测试 + `verify_m4.py` + 报告
+- [x] M4.1 `schema/m04_policy.sql`：`policy_packs` 补包体列、`policy_candidates` 补候选列、
+      新增 `policy_audit`（哈希链审计表）
+- [x] M4.2 `policy_pack.py`：校验器（规范 §4 六项）→ 候选 PENDING → 人工 `confirm` →
+      `import_pack` + `apply`（旧包 RETIRED、规则写 `rules` 表）→ `rollback` →
+      `rule_for(date)` 回放 → `verify_chain()`；与 `tax_rules` 打通
+- [x] M4.3 `v2_projection._policy_sources`：包依据并进 `settings.policy_sources`，
+      「政策依据」表零改动吃到真实政策（按文号去重、无包则不变）
+- [x] M4.4 测试 516 → **562**（policy_pack 42 + projection 4）；
+      `tools/verify_m4.py` **9/9 PASS** + `docs/reports/M4-政策包.md` + 提交
+
+## M5 步骤（迁移包与离线工作流）
+
+- [ ] M5.1 迁移包规范：`pack-*.json` 导出/导入（事件日志追加合并，`device_id`+`seq`）
+- [ ] M5.2 双向同步：冲突落事件层，凭证/余额/报表全部派生
+- [ ] M5.3 离线一键迁出/迁回（U 盘），两台设备同包 sha256 一致
+- [ ] M5.4 测试 + `verify_m5.py` + 报告
