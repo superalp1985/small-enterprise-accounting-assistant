@@ -1,28 +1,20 @@
 # License summary (English, non-binding)
 
-This repository is source-available under the custom **Small Enterprise
-Accounting Noncommercial Reciprocal License 1.0**. It is not licensed under an
-OSI-approved open-source license. The Chinese text in `LICENSE` is the only
-legally controlling version.
+This repository is licensed under the **Apache License, Version 2.0**
+(SPDX: `Apache-2.0`). The legally controlling text is in `LICENSE`; see also
+`NOTICE` for attribution and the statement about the pending patent application.
 
-You may use the software for personal learning, research, noncommercial work,
-and bookkeeping or tax-preparation work for your own sole-owner or small
-business. You may also study and modify the source code.
+You may use, reproduce, modify, distribute, sublicense and commercially use the
+software, including as a hosted or SaaS offering, provided you keep the
+copyright, license and notice files, state what you changed, and include any
+`NOTICE` contents in redistributions.
 
-You may not sell the software, use it in a closed-source or paid product,
-provide paid bookkeeping or consulting services with it, offer it as SaaS,
-monetize it through ads or subscriptions, or otherwise profit from the software.
+Versions 1.7.7 and earlier were published under the previous custom
+noncommercial reciprocal license; recipients of those versions keep their rights
+under that license.
 
-If you distribute or make a modified version available to third parties, you
-must provide the complete corresponding source code at no charge, keep all
-copyright, license, patent, notice, and third-party notices, identify your
-changes, and license the entire modified version under the same license.
-
-The semantic accounting alignment technology is the subject of a pending
-Chinese invention patent application. The limited patent permission in the
-license applies only to uses already permitted by that license. See
-`PATENTS.md` for the verified status and exact wording.
+Third-party components (Qwen models, llama.cpp, RapidOCR weights, CPython
+runtime, etc.) remain under their own licenses; see `THIRD_PARTY_NOTICES.md`.
 
 The software is an accounting and tax-preparation aid only. It does not provide
 accounting, tax, audit, legal, or filing advice, and it comes without warranty.
-

@@ -17,7 +17,6 @@ datas = [
     (str(project_root / "LICENSE"), "."),
     (str(project_root / "LICENSE_SUMMARY_EN.md"), "."),
     (str(project_root / "NOTICE"), "."),
-    (str(project_root / "PATENTS.md"), "."),
     (str(project_root / "THIRD_PARTY_NOTICES.md"), "."),
     (str(project_root / "README.md"), "."),
     (str(project_root / "assets"), "assets"),

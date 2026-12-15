@@ -21,7 +21,6 @@ try {
         "LICENSE",
         "LICENSE_SUMMARY_EN.md",
         "NOTICE",
-        "PATENTS.md",
         "README.md",
         "THIRD_PARTY_NOTICES.md",
         "CONTRIBUTING.md",

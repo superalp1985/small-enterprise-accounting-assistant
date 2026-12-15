@@ -1,129 +1,190 @@
-小企业会计非商业互惠许可协议 1.0
-Small Enterprise Accounting Noncommercial Reciprocal License 1.0
+Copyright 2026 Wang Bingqin and small-enterprise-accounting-assistant contributors
 
-版权所有 (c) 2026 王秉钦及本项目贡献者。保留本协议未明确授予的全部权利。
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
 
-重要提示：本协议包含非商业用途限制，不是经开放源代码促进会（OSI）认证的
-开源许可证。本项目采用“源码开放（source-available）”方式发布。使用、复制、
-修改或分发本软件，即表示您已经阅读、理解并同意本协议全部条款。
+    https://www.apache.org/licenses/LICENSE-2.0
 
-一、定义
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 
-1. “本软件”是指许可方在本项目仓库中以本协议发布的源代码、配置、词库、
-   文档和其他原创材料，以及其修改版本。本软件不包括另有许可证的第三方组件。
-2. “许可方”是指对相关材料拥有著作权、专利申请权、专利权或其他可许可权利的
-   权利人。
-3. “您”是指行使本协议所授予权利的个人或组织。
-4. “自身业务使用”是指个人、个体经营者、一人公司、小企业或非营利组织使用
-   本软件处理自己的记账、报税准备和内部财务管理，不向第三方提供基于本软件的
-   产品或服务。即使该使用者从事营利性经营，自身业务使用仍属于本协议允许的
-   自用，但不因此取得任何对外商业化本软件的权利。
-5. “完整对应源代码”是指生成、安装、运行和修改相应版本所需的全部本项目源代码、
-   构建脚本、接口定义、配置和修改说明，但不包括操作系统通用组件，以及依法可按
-   其原许可证单独取得的第三方组件。
-6. “向第三方提供”包括出售、赠与、分发、出租、转许可、交付副本，以及通过网络
-   让本组织以外的用户使用本软件或其修改版本。
-7. “商业使用”是指除本条第 4 项允许的自身业务使用外，以取得商业优势、金钱收入
-   或其他经济利益为目的，直接或间接利用本软件的行为。
+                              Apache License
+                        Version 2.0, January 2004
+                     https://www.apache.org/licenses/
 
-二、许可授予
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 
-在您持续遵守本协议的前提下，许可方授予您一项全球范围、免费、非独占、不可转让、
-不可转许可的许可，以便：
+1. Definitions.
 
-1. 为个人学习、研究、测试和其他非商业目的运行、复制和研究本软件；
-2. 将本软件用于您自己的自身业务使用；
-3. 修改本软件并进行二次开发；
-4. 按第三条规定，以非商业方式向第三方提供本软件或修改版本。
+   "License" shall mean the terms and conditions for use, reproduction,
+   and distribution as defined by Sections 1 through 9 of this document.
 
-本协议未明确授予商标、项目名称、标识或宣传背书权。您不得暗示许可方或本项目对您、
-您的组织、产品或服务提供认可、担保或背书。
+   "Licensor" shall mean the copyright owner or entity authorized by
+   the copyright owner that is granting the License.
 
-三、修改、分发与源码互惠
+   "Legal Entity" shall mean the union of the acting entity and all
+   other entities that control, are controlled by, or are under common
+   control with that entity. For the purposes of this definition,
+   "control" means (i) the power, direct or indirect, to cause the
+   direction or management of such entity, whether by contract or
+   otherwise, or (ii) ownership of fifty percent (50%) or more of the
+   outstanding shares, or (iii) beneficial ownership of such entity.
 
-如果您向第三方提供本软件或修改版本，必须同时满足以下全部条件：
+   "You" (or "Your") shall mean an individual or Legal Entity
+   exercising permissions granted by this License.
 
-1. 免费向所有接收者提供相应版本的完整对应源代码，不得只提供可执行文件、接口、
-   服务访问权限或部分源码；
-2. 完整对应源代码必须与可执行版本或网络部署版本同时提供，或通过公开、无需付费和
-   无需特殊授权即可访问的稳定地址提供；该地址至少保持有效三年；
-3. 完整保留本协议、版权声明、NOTICE、PATENTS.md 和第三方组件声明；
-4. 在显著位置说明您修改的文件、修改内容和修改日期，不得将修改版冒充官方版本；
-5. 对本软件及修改部分整体继续采用本协议，不得改用允许闭源或商业使用的许可证，
-   也不得增加与本协议冲突的限制；
-6. 不得收取许可费、订阅费、下载费、服务费或其他以取得本软件使用权为条件的费用。
+   "Source" form shall mean the preferred form for making modifications,
+   including but not limited to software source code, documentation
+   source, and configuration files.
 
-仅在您本人或同一组织内部使用、从未向第三方提供的修改版本，不强制公开发布；一旦
-向第三方提供、公开部署或发布，就必须立即履行上述完整源码公开义务。
+   "Object" form shall mean any form resulting from mechanical
+   transformation or translation of a Source form, including but
+   not limited to compiled object code, generated documentation,
+   and conversions to other media types.
 
-四、禁止的用途
+   "Work" shall mean the work of authorship, whether in Source or
+   Object form, made available under the License, as indicated by a
+   copyright notice that is included in or attached to the work
+   (an example is provided in the Appendix below).
 
-未经相关权利人另行书面授权，您不得直接或间接：
+   "Derivative Works" shall mean any work, whether in Source or Object
+   form, that is based on (or derived from) the Work and for which the
+   editorial revisions, annotations, elaborations, or other modifications
+   represent, as a whole, an original work of authorship. For the purposes
+   of this License, Derivative Works shall not include works that remain
+   separable from, or merely link (or bind by name) to the interfaces of,
+   the Work and Derivative Works thereof.
 
-1. 出售、出租、收费分发、收费授权或转售本软件或修改版本；
-2. 将本软件用于收费的代理记账、报税、审计、咨询、培训、实施、运维、数据处理、
-   托管服务或软件即服务（SaaS）；
-3. 通过广告、会员、打赏、佣金、捆绑销售、流量交换或其他方式从本软件及其衍生产品
-   获利；
-4. 将本软件或其主要功能嵌入闭源产品、商业产品、收费平台或商业解决方案；
-5. 以本软件为主要基础承接有偿定制开发、商业集成或部署项目；
-6. 删除、隐藏或误导性修改版权、许可、专利、来源和第三方组件声明；
-7. 通过重新包装、拆分、代理访问或其他安排规避本协议的非商业和源码公开义务。
+   "Contribution" shall mean any work of authorship, including
+   the original version of the Work and any modifications or additions
+   to that Work or Derivative Works thereof, that is intentionally
+   submitted to Licensor for inclusion in the Work by the copyright owner
+   or by an individual or Legal Entity authorized to submit on behalf of
+   the copyright owner. For the purposes of this definition, "submitted"
+   means any form of electronic, verbal, or written communication sent
+   to the Licensor or its representatives, including but not limited to
+   communication on electronic mailing lists, source code control systems,
+   and issue tracking systems that are managed by, or on behalf of, the
+   Licensor for the purpose of discussing and improving the Work, but
+   excluding communication that is conspicuously marked or otherwise
+   designated in writing by the copyright owner as "Not a Contribution."
 
-五、第三方组件
+   "Contributor" shall mean Licensor and any individual or Legal Entity
+   on behalf of whom a Contribution has been received by Licensor and
+   subsequently incorporated within the Work.
 
-1. 本协议只适用于由本项目权利人以本协议发布的材料。
-2. Qwen 模型、llama.cpp、RapidOCR、OCR 模型、CPython、Python 依赖、安装工具和
-   其他第三方组件分别受其原始许可证约束；本协议不改变、替代或扩大这些许可证。
-3. 分发包含第三方组件的安装包或镜像时，您必须自行确认有权分发，并履行相应的署名、
-   许可证副本、源代码提供或其他义务。详见 THIRD_PARTY_NOTICES.md。
+2. Grant of Copyright License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   copyright license to reproduce, prepare Derivative Works of,
+   publicly display, publicly perform, sublicense, and distribute the
+   Work and such Derivative Works in Source or Object form.
 
-六、贡献
+3. Grant of Patent License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   (except as stated in this section) patent license to make, have made,
+   use, offer to sell, sell, import, and otherwise transfer the Work,
+   where such license applies only to those patent claims licensable
+   by such Contributor that are necessarily infringed by their
+   Contribution(s) alone or by combination of their Contribution(s)
+   with the Work to which such Contribution(s) was submitted. If You
+   institute patent litigation against any entity (including a
+   cross-claim or counterclaim in a lawsuit) alleging that the Work
+   or a Contribution incorporated within the Work constitutes direct
+   or contributory patent infringement, then any patent licenses
+   granted to You under this License for that Work shall terminate
+   as of the date such litigation is filed.
 
-除非贡献者与项目维护者另有书面约定，向本项目提交并被接受的代码、词库、文档或其他
-材料，视为贡献者同意按本协议向公众许可该贡献，并声明其有权作出该许可。贡献者保留
-其贡献的著作权。
+4. Redistribution. You may reproduce and distribute copies of the
+   Work or Derivative Works thereof in any medium, with or without
+   modifications, and in Source or Object form, provided that You
+   meet the following conditions:
 
-七、财税定位与免责声明
+   (a) You must give any other recipients of the Work or
+       Derivative Works a copy of this License; and
 
-1. 本软件仅提供本地记账和财税申报准备辅助，不构成代理记账、纳税申报、会计、税务、
-   审计、法律或其他专业意见，也不替代持证专业人员或主管机关判断。
-2. OCR、自然语义匹配、会计科目推荐、税费测算、政策参数和导出结果可能存在错误、
-   遗漏或不适用。使用者必须根据原始凭证、业务实质、现行法律政策和主管机关口径复核。
-3. 税率、免税阈值、资格条件和政策截止日期只是可修改的预设参数，不保证持续有效。
-4. 本软件按“现状”和“可获得”状态提供，不附带任何明示、默示或法定保证，包括准确性、
-   完整性、适销性、特定用途适用性、权利无瑕疵和不侵权保证。
-5. 在适用法律允许的最大范围内，许可方和贡献者不对因使用或无法使用本软件造成的申报
-   差错、税务风险、数据损失、业务中断、利润损失或任何直接、间接、附带、特殊、惩罚性、
-   后果性损失承担责任。
+   (b) You must cause any modified files to carry prominent notices
+       stating that You changed the files; and
 
-八、专利申请与有限专利许可
+   (c) You must retain, in the Source form of any Derivative Works
+       that You distribute, all copyright, patent, trademark, and
+       attribution notices from the Source form of the Work,
+       excluding those notices that do not pertain to any part of
+       the Derivative Works; and
 
-1. 本项目涉及的“基于多层语库锚定的会计科目智能匹配”技术已有发明专利申请。
-   申请信息、当前法律状态和准确措辞见 PATENTS.md。初步审查合格不等于专利授权。
-2. 在且仅在相关专利权最终产生、许可方有权许可且实施本软件不可避免地落入相应权利要求
-   的范围内，许可方授予您一项仅为行使本协议第二条允许权利所必需的、免费、非独占、
-   不可转让、不可转许可的有限专利许可。
-3. 上述有限专利许可不覆盖任何商业使用、闭源分发、超出本软件的独立实现、将专利技术
-   嵌入其他产品，或以训练、咨询、SaaS、API、代账服务等方式盈利的行为。
-4. 除上述有限许可外，所有专利申请权、专利权、商业实施权和商业许可权均由相关权利人保留。
-5. 如果您或您的关联方就本软件或贡献向许可方、贡献者或其他使用者提起专利侵权主张，
-   本协议授予您的专利许可自该主张提出之日起自动终止。
+   (d) If the Work includes a "NOTICE" text file as part of its
+       distribution, then any Derivative Works that You distribute must
+       include a readable copy of the attribution notices contained
+       within such NOTICE file, excluding those notices that do not
+       pertain to any part of the Derivative Works, in at least one
+       of the following places: within a NOTICE text file distributed
+       as part of the Derivative Works; within the Source form or
+       documentation, if provided along with the Derivative Works; or,
+       within a display generated by the Derivative Works, if and
+       wherever such third-party notices normally appear. The contents
+       of the NOTICE file are for informational purposes only and
+       do not modify the License. You may add Your own attribution
+       notices within Derivative Works that You distribute, alongside
+       or as an addendum to the NOTICE text from the Work, provided
+       that such additional attribution notices cannot be construed
+       as modifying the License.
 
-九、终止
+   You may add Your own copyright statement to Your modifications and
+   may provide additional or different license terms and conditions
+   for use, reproduction, or distribution of Your modifications, or
+   for any such Derivative Works as a whole, provided Your use,
+   reproduction, and distribution of the Work otherwise complies with
+   the conditions stated in this License.
 
-1. 您违反本协议时，本协议授予您的全部许可自动终止。
-2. 如果该违反能够补救，且您在首次收到书面通知后 30 日内完成补救，许可方可以书面恢复
-   您的许可；重复违反或商业化违反不适用自动恢复。
-3. 许可终止后，您必须停止使用和分发本软件及修改版本，并停止向第三方提供网络访问；
-   依法必须保留的会计数据不受本条删除要求影响。
-4. 第五条、第七条、第八条中权利保留部分、第九条和第十条在许可终止后继续有效。
+5. Submission of Contributions. Unless You explicitly state otherwise,
+   any Contribution intentionally submitted for inclusion in the Work
+   by You to the Licensor shall be under the terms and conditions of
+   this License, without any additional terms or conditions.
+   Notwithstanding the above, nothing herein shall supersede or modify
+   the terms of any separate license agreement you may have executed
+   with Licensor regarding such Contributions.
 
-十、其他
+6. Trademarks. This License does not grant permission to use the trade
+   names, trademarks, service marks, or product names of the Licensor,
+   except as required for reasonable and customary use in describing the
+   origin of the Work and reproducing the content of the NOTICE file.
 
-1. 任何商业使用均不由本公共许可授权，必须事先取得相关著作权人和专利权利人的单独书面
-   授权，并另行处理第三方组件许可。
-2. 如果本协议任何条款被认定无效或不可执行，其余条款仍然有效；无效条款应在法律允许的
-   最大范围内按最接近原目的的方式解释。
-3. 本协议的中文文本为唯一具有约束力的文本。任何翻译或摘要仅供理解参考。
+7. Disclaimer of Warranty. Unless required by applicable law or
+   agreed to in writing, Licensor provides the Work (and each
+   Contributor provides its Contributions) on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied, including, without limitation, any warranties or conditions
+   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+   PARTICULAR PURPOSE. You are solely responsible for determining the
+   appropriateness of using or redistributing the Work and assume any
+   risks associated with Your exercise of permissions under this License.
 
+8. Limitation of Liability. In no event and under no legal theory,
+   whether in tort (including negligence), contract, or otherwise,
+   unless required by applicable law (such as deliberate and grossly
+   negligent acts) or agreed to in writing, shall any Contributor be
+   liable to You for damages, including any direct, indirect, special,
+   incidental, or consequential damages of any character arising as a
+   result of this License or out of the use or inability to use the
+   Work (including but not limited to damages for loss of goodwill,
+   work stoppage, computer failure or malfunction, or any and all
+   other commercial damages or losses), even if such Contributor
+   has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing
+   the Work or Derivative Works thereof, You may choose to offer,
+   and charge a fee for, acceptance of support, warranty, indemnity,
+   or other liability obligations and/or rights consistent with this
+   License. However, in accepting such obligations, You may act only
+   on Your own behalf and on Your sole responsibility, not on behalf
+   of any other Contributor, and only if You agree to indemnify,
+   defend, and hold each Contributor harmless for any liability
+   incurred by, or claims asserted against, such Contributor by reason
+   of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS

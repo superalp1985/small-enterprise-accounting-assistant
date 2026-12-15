@@ -2,6 +2,11 @@
 
 本项目遵循语义化版本号。公开版本的用户可见变化记录在此文件。
 
+## [未发布]
+
+- 许可证由《小企业会计非商业互惠许可协议 1.0》改为 **Apache License 2.0**（LICENSE / NOTICE / LICENSE_SUMMARY_EN.md / README / CONTRIBUTING 已同步）。
+- 1.7.7 及更早版本仍按原许可发布；分发包不再包含 PATENTS.md，专利状态改在 NOTICE 披露。
+
 ## [1.7.7] - 2026-08-03
 
 - 修复打包版导入大型平台订单 Excel 时，工作簿解析线程与 Tk/Tcl 生命周期冲突导致程序原生闪退的问题。
