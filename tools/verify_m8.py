@@ -135,9 +135,14 @@ def main(argv: List[str] | None = None) -> int:
     missing_required = [n for n in SPEC_REQUIRED if n not in datas]
     check("打包清单含 v2 资产（schema/ + 事件全集 + 词库三件套）",
           not missing_required, f"清单={len(datas)} 项；缺={missing_required or '无'}")
-    absent = [n for n in datas if not (REPO / n).exists()]
+    # models/ 与 runtime/ 由 scripts/prepare_local_resources.ps1 在 Windows 侧生成，
+    # Linux 开发机上本来就不存在 —— 只要求它们在清单里，不要求本机有。
+    WINDOWS_PREPARED = {"models", "runtime"}
+    absent = [n for n in datas if not (REPO / n).exists()
+              and n not in WINDOWS_PREPARED]
     check("打包清单逐项在仓库里存在", not absent,
-          f"缺文件={absent or '无'}（{len(datas)} 项已核）")
+          f"缺文件={absent or '无'}；Windows 侧预置（本机可无）="
+          f"{sorted(set(datas) & WINDOWS_PREPARED)}；共核 {len(datas)} 项")
 
     # ---------- 4 发布自检脚本 ----------
     required = ps1_required()
@@ -150,7 +155,8 @@ def main(argv: List[str] | None = None) -> int:
     code_u, out_u, err_u = run([PY, "tools/_m8_check.py"])
     summary = ""
     try:
-        rep = json.loads(out_u[out_u.index("{"):])
+        # _m8_check.py 会打两段 JSON（upgrade 报告 + 冒烟汇总），取最后一段
+        rep = json.loads(out_u[out_u.rindex("\n{") + 1:])
         summary = (f"upgrade={rep['upgrade']} 事件={rep['counts']['events']} "
                    f"分录={rep['counts']['postings']} 追溯={rep['traced_legs']} "
                    f"违例={rep['violations']} 备份={len(rep['backups'])}")
@@ -161,7 +167,7 @@ def main(argv: List[str] | None = None) -> int:
     # ---------- 6 性能基线 ----------
     code_p, out_p, err_p = run(
         [PY, "tools/perf_baseline.py", "--events", str(events),
-         "--json", "/tmp/m8-perf.json"], timeout=3600)
+         "--out", "/tmp/m8-perf.json"], timeout=3600)
     perf: Dict[str, Any] = {}
     try:
         perf = json.loads(Path("/tmp/m8-perf.json").read_text(encoding="utf-8"))
@@ -239,8 +245,8 @@ def main(argv: List[str] | None = None) -> int:
 
     # ---------- 15 STATE ----------
     state = STATE.read_text(encoding="utf-8") if STATE.exists() else ""
-    rows = re.findall(r"\|\s*M([0-8])\s*\|([^|]*)\|", state)
-    done = {int(n) for n, mark in rows if "✅" in mark}
+    rows = re.findall(r"^\|\s*M([0-8])\s*\|(.*)$", state, re.M)
+    done = {int(n) for n, rest in rows if "✅" in rest}
     check("STATE.md：M0–M8 全 ✅", done >= set(range(9)),
           f"已标完成={sorted(done)}；缺={sorted(set(range(9)) - done) or '无'}")
 
