@@ -12,7 +12,7 @@
 | M2 | 事件中心 + 强追溯（94 类 + 自定义） | ✅ 完成（7/7 PASS） |
 | M3 | 报表与税务（30 表改接 + 三税规则化 + 事件中心） | ✅ `3b13fd9`+界面提交 |
 | M4 | 政策包（候选 → 人工确认 → 签名生效/回滚） | ✅ |
-| M5 | 迁移包与离线工作流（双向合并） | ⬜ |
+| M5 | 迁移包与离线工作流（双向合并） | ✅ |
 | M6 | 在线同步 + 云端政策候选 | ⬜ |
 | M7 | 词库 v2 四层扩充 | ⬜ |
 | M8 | 2.0.0 打包（Windows 由王先生做） | ⬜ |
@@ -81,9 +81,33 @@
 - [x] M4.4 测试 516 → **562**（policy_pack 42 + projection 4）；
       `tools/verify_m4.py` **9/9 PASS** + `docs/reports/M4-政策包.md` + 提交
 
-## M5 步骤（迁移包与离线工作流）
+## M5 步骤（已完成）
 
-- [ ] M5.1 迁移包规范：`pack-*.json` 导出/导入（事件日志追加合并，`device_id`+`seq`）
-- [ ] M5.2 双向同步：冲突落事件层，凭证/余额/报表全部派生
-- [ ] M5.3 离线一键迁出/迁回（U 盘），两台设备同包 sha256 一致
-- [ ] M5.4 测试 + `verify_m5.py` + 报告
+- [x] M5.1 迁移包规范：`sync_pack.py` + `schema/m05_sync.sql`；`bundle.zip` =
+      `manifest.json`（files[] sha256/size、schema_version、device_id、rule_versions、
+      pack_version）+ `db_snapshot.sqlite` + `events.jsonl` + `artifacts/` + `packs/`
+      + `signature.txt`；改一字节即拒（`verify_bundle`）
+- [x] M5.2 双向同步：`merge_events` 事件并集（同 id 同载荷幂等跳过 / 不同载荷进
+      `sync_conflicts` / 新事件原样保留对端 `device_id+seq+hash` 链）+ `replay_event`
+      重放派生（legs → lines → opening → template 重渲染）→ 凭证/分录/分摊/余额全重算；
+      `sync_payload` / `apply_sync`（只追加不改历史，`ack_seq` 单调、增量不丢事件）
+- [x] M5.3 离线一键迁出/迁回：`export_bundle(since_seq=)` 全量与增量包、
+      `import_bundle` 五步（校验 → schema 只升不降 → 事件合并 → 重放 → 不变量 +
+      `migration_log`）、政策包随包走（同 sha 幂等 / 异 sha 进 `PACK` 冲突）、
+      CLI 七条命令即"迁出/迁回/校验/同步/冲突裁决"
+- [x] M5.4 测试 **595 用例全绿**（新增 `tests/test_sync_pack.py` 33）+
+      `tools/_m5_sync_check.py`（SYNC PASS）+ `tools/verify_m5.py`（**11/11 PASS**）
+      + `docs/reports/M5-迁移包与同步.md` + 本地提交
+- [x] M5.5 覆盖率：非 GUI **88%**（门槛 85%）、v2 新模块 **93%**（门槛 90%，含 sync_pack）；
+      黄金快照 0 差异（迁移包不破坏报表）
+
+## M6 步骤（在线模式与政策自动化）
+
+- [ ] M6.1 同步中枢：`sync_server.py`（HTTP `POST /sync` + `GET /packs`），
+      事件并集存储、`ack_seq` 下发、冲突查询接口；离线设备走 `file://` 包等价路径
+- [ ] M6.2 云端政策候选：接入 broker（`hermes-current`），把政策原文 → 候选包
+      （`basis` 文号+日期、7 种 rule kind），仍走 M4 的 propose → 人确认 → apply
+- [ ] M6.3 GUI 一键迁出/迁回：事件中心加「迁出 / 迁回 / 冲突」按钮，
+      复用 `sync_pack` CLI 函数；`modules/` 只拼控件（与 M3.5 同分层）
+- [ ] M6.4 单据合并决策：跨设备是否重建 `documents` / `side_documents`（M5 已知边界）
+- [ ] M6.5 测试 + `verify_m6.py` + `docs/reports/M6-在线模式.md` + 本地提交
