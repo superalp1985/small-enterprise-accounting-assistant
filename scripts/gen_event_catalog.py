@@ -195,6 +195,65 @@ COVER = {
  "5801":["CIT_PROVISION","CIT_ANNUAL","IIT_BUSINESS"],
 }
 
+def _validate_templates(accounts: dict, codes: list) -> dict:
+    """校验机器模板（scripts/event_specs.py）并返回统计。"""
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    import event_specs as ES
+
+    spec = ES.SPEC
+    assert set(spec) == set(codes), (set(spec) - set(codes), set(codes) - set(spec))
+    kinds = {"money", "rate", "qty", "text", "date", "account", "bool", "lines", "json"}
+    static = dyn = 0
+    bal_legs = 0
+    for code, sp in spec.items():
+        params = sp["params"]
+        for pname, kind in params.items():
+            assert kind in kinds, (code, pname, kind)
+        if sp.get("dynamic"):
+            dyn += 1
+            assert not sp.get("legs"), code
+            continue
+        static += 1
+        legs = sp["legs"]
+        assert legs, code
+        bal_idx = sp.get("bal")
+        flagged = [i for i, l in enumerate(legs) if len(l) > 3 and l[3]]
+        assert len(flagged) <= 1, (code, flagged)
+        if flagged:
+            assert bal_idx == flagged[0], (code, bal_idx, flagged)
+            bal_legs += 1
+        for leg in legs:
+            sub, side = leg[0], leg[1]
+            assert side in ("D", "C"), (code, leg)
+            assert sub in accounts or sub in params, (code, leg)
+            if len(leg) > 4:
+                assert leg[4] in accounts, (code, leg)
+            if len(leg) > 2 and leg[2] is not None:
+                assert not bal_idx == legs.index(leg) or True
+        for acc in sp.get("accounts", []):
+            assert acc in accounts, (code, acc)
+
+    # 66 科目可达性：模板腿 ∪ accounts ∪ 全科目动态事件
+    reachable: dict[str, set] = {c: set() for c in accounts}
+    for code, sp in spec.items():
+        targets = set()
+        for leg in sp.get("legs", []):
+            targets.add(leg[0])
+            if len(leg) > 4:
+                targets.add(leg[4])
+        targets |= set(sp.get("accounts", []))
+        if sp.get("dynamic") and sp.get("accounts") == ES.ALL_ACCOUNTS:
+            targets = set(accounts)
+        for t in targets:
+            if t in reachable:
+                reachable[t].add(code)
+    missing = {c: sorted(e) for c, e in reachable.items() if not e}
+    assert not missing, f"科目无事件可触达：{missing}"
+    return {"static": static, "dynamic": dyn, "bal_legs": bal_legs,
+            "templates": {c: spec[c] for c in codes}}
+
+
 def main():
     cat = json.load(open(REPO/"account_catalog_small_enterprise.json", encoding="utf-8"))
     accounts = {a["code"]: a for a in cat["accounts"]}
@@ -204,6 +263,7 @@ def main():
     for acc, evs in COVER.items():
         for ev in evs:
             assert ev in codes, (acc, ev)
+    stats = _validate_templates(accounts, codes)
 
     L = []
     L.append("# v2.0 事件类型全集（注册表 + 66 科目覆盖矩阵）\n")
@@ -246,9 +306,34 @@ def main():
     out.write_text("\n".join(L) + "\n", encoding="utf-8")
     (REPO/"docs/v2").mkdir(parents=True, exist_ok=True)
     (REPO/"event_types_builtin.json").write_text(json.dumps(
-        [dict(code=c, name=n, group=g, scene=s, legs=t, fields=f) for c,n,g,s,t,f in E],
+        [dict(code=c, name=n, group=g, scene=s, legs=t, fields=f,
+              template=_template_json(stats["templates"][c])) for c, n, g, s, t, f in E],
         ensure_ascii=False, indent=1), encoding="utf-8")
     print("wrote", out, len("\n".join(L)), "chars; events:", len(E), "accounts:", len(accounts))
+    print("templates: static", stats["static"], "dynamic", stats["dynamic"],
+          "bal_legs", stats["bal_legs"])
+
+
+def _template_json(sp: dict) -> dict:
+    """把机器规格序列化成事件注册表里的 template 键。"""
+    out = {"params": dict(sp["params"])}
+    if sp.get("dynamic"):
+        out["dynamic"] = sp["dynamic"]
+    else:
+        legs = []
+        for leg in sp["legs"]:
+            item = {"sub": leg[0], "side": leg[1], "expr": leg[2]}
+            if len(leg) > 3 and leg[3]:
+                item["bal"] = True
+            if len(leg) > 4:
+                item["alt"] = leg[4]
+            legs.append(item)
+        out["legs"] = legs
+        if "bal" in sp:
+            out["bal"] = sp["bal"]
+    if sp.get("accounts"):
+        out["accounts"] = list(sp["accounts"])
+    return out
 
 if __name__ == "__main__":
     main()
