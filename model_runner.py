@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Optional, Dict, Any
 from dataclasses import dataclass
 
-from account_catalog import enrich_vocab_records, load_account_catalog
+from account_catalog import (enrich_vocab_records, layer_words,
+                           layer3_conflict_note, load_account_catalog)
 
 
 PLATFORM_BRAND_ONLY_TERMS = {
@@ -391,6 +392,14 @@ class LlamaServerRunner:
             pass
 
 
+_LAYER_RANK = {"exact": 3, "layer2": 2, "layer3": 1}
+MAX_PROMPT_CATEGORIES = 400
+
+
+def _prompt_tags_for(info: Dict[str, Any]) -> list:
+    return [str(t).strip() for t in (info or {}).get("tags", []) if str(t).strip()]
+
+
 class SemanticMatcher:
     """
     语义匹配器 - 使用本地Qwen模型进行语义理解
@@ -405,6 +414,23 @@ class SemanticMatcher:
             self._load_json(vocab_library), self.account_catalog
         )
         self.semantic_categories = self._load_json(semantic_categories)
+        self._rule_preference = self._build_rule_preference()
+
+    def _build_rule_preference(self) -> Dict[str, str]:
+        """L4 消歧规则：触发词 → 优先科目（规则 A 侧）。"""
+        preference: Dict[str, str] = {}
+        rules = self.semantic_categories.get("disambiguation") or []
+        if isinstance(rules, dict):
+            rules = rules.get("rules", [])
+        for rule in rules:
+            if not isinstance(rule, dict):
+                continue
+            key = f"{rule.get('a_code', '')}|{rule.get('a_detail') or ''}"
+            for trigger in rule.get("triggers", []):
+                token = str(trigger).strip().casefold()
+                if token:
+                    preference.setdefault(token, key)
+        return preference
 
     def _load_json(self, path: Path) -> Any:
         """加载JSON文件"""
@@ -463,66 +489,102 @@ class SemanticMatcher:
         return None
 
     def match_exact(self, text: str) -> list:
-        """精确匹配（三层词库）"""
-        # 从AccountingDemo移植的精确匹配逻辑
+        """精确匹配（四层词库 v2）：L1/L2/L3 各自评分，取最优。
+
+        v1 是「L1 命中就不再往下看」，遇到短的 L1 词会盖住更长的 L2/L3 词
+        （例："收取押金" 被 L1 "押金" 抢走，其实 L2 "收取押金" 更准）。
+        v2 三层都算分，按 (分数, 层级, 命中词长, 覆盖率) 取最优。
+        """
         results = []
-        text_lower = text.lower().strip()
-
+        text_lower = str(text or "").lower().strip()
+        text_stripped = str(text or "").strip()
         for record in self.vocab_library:
-            score = 0
-            match_type = None
-            matched_word = ""
+            best = self._best_layer_hit(record, text_lower, text_stripped)
+            if best is None:
+                continue
+            score, match_type, matched_word = best
+            enriched_record = dict(record)
+            enriched_record.update({
+                "match_type": match_type,
+                "matched_word": matched_word,
+                "score": score,
+            })
+            results.append({"record": enriched_record,
+                            "match_type": match_type,
+                            "matched_word": matched_word,
+                            "score": score})
 
-            # Layer1: 精确匹配input字段
-            if record.get("input") and record["input"].lower() in text_lower:
-                input_word = record["input"].lower().strip()
-                score = (2000 if input_word == text_lower else 800) + len(input_word)
-                match_type = "exact"
-                matched_word = record["input"]
-
-            # Layer2: 同义词匹配
-            if score == 0 and record.get("layer2"):
-                layer2_words = record["layer2"].lower().split("、")
-                for word in sorted(layer2_words, key=len, reverse=True):
-                    if word.strip() in text_lower:
-                        cleaned_word = word.strip()
-                        score = (
-                            1500 if cleaned_word == text_lower else 500
-                        ) + len(cleaned_word)
-                        match_type = "layer2"
-                        matched_word = word
-                        break
-
-            # Layer3: 口语词匹配
-            if score == 0 and record.get("layer3"):
-                layer3_text = record["layer3"].split("||")[0]  # 只取||前面的词
-                layer3_words = [w.strip().lower() for w in layer3_text.split("、")
-                               if w.strip()]
-                for word in layer3_words:
-                    if len(word) >= 2 and word in text_lower:
-                        word_score = 100 + len(word) * 10
-                        if word_score > score:
-                            score = word_score
-                            match_type = "layer3"
-                            matched_word = word
-
-            if score > 0:
-                enriched_record = dict(record)
-                enriched_record.update({
-                    "match_type": match_type,
-                    "matched_word": matched_word,
-                    "score": score,
-                })
-                results.append({
-                    "record": enriched_record,
-                    "match_type": match_type,
-                    "matched_word": matched_word,
-                    "score": score
-                })
-
-        # 按分数降序排序
-        results.sort(key=lambda x: x["score"], reverse=True)
+        results = self._disambiguate(results, text_lower)
+        preferred = self._preferred_rule_keys(text_lower)
+        results.sort(key=lambda x: (x["score"],
+                                    _LAYER_RANK.get(x["match_type"], 0),
+                                    len(x["matched_word"]),
+                                    len(x["matched_word"]) / max(len(text_lower), 1),
+                                    1 if self._record_rule_key(x["record"])
+                                    in preferred else 0),
+                     reverse=True)
         return results
+
+    @staticmethod
+    def _record_rule_key(record: Dict[str, Any]) -> str:
+        return (f"{record.get('subject_code', '')}|"
+                f"{record.get('subject_detail') or ''}")
+
+    def _preferred_rule_keys(self, text_lower: str) -> set:
+        """文本里命中的消歧触发词 → 规则 A 侧的科目键（同分时优先）。"""
+        return {key for token, key in self._rule_preference.items()
+                if token and token in text_lower}
+
+    @staticmethod
+    def _best_layer_hit(record: Dict[str, Any], text_lower: str,
+                        text_stripped: str):
+        """返回 (score, match_type, matched_word) 或 None —— 三层里最优的一层。"""
+        best = None
+
+        # 整句命中（用户输入正好是某个已知词形）额外加成：
+        # 否则短 L1 词会抢走更长的 L2/L3 整句（"固定资产" 抢走 "固定资产报废损失待结转"）
+        full_bonus = 3000        # 整句命中 > 任何子串命中
+
+        def consider(score: int, match_type: str, word: str):
+            nonlocal best
+            if word == text_stripped:
+                score += full_bonus
+            if best is None or score > best[0]:
+                best = (score, match_type, word)
+
+        # Layer1：精确词
+        input_word = str(record.get("input") or "").strip()
+        if input_word and input_word.lower() in text_lower:
+            consider(2000 + len(input_word), "exact", input_word)
+
+        # Layer2：书面同义词（长词优先）
+        for word in sorted(layer_words(record.get("layer2")), key=len, reverse=True):
+            if word.lower() in text_lower:
+                consider(1500 + len(word), "layer2", word)
+                break
+
+        # Layer3：口语/场景短语（长词优先，权重给足长度信号）
+        for word in layer_words(record.get("layer3")):
+            if len(word) >= 2 and word.lower() in text_lower:
+                consider(100 + len(word) * 30, "layer3", word)
+
+        return best
+
+    def _disambiguate(self, results: list, text_lower: str) -> list:
+        """L4 消歧：负面词命中且不是本条命中词 → 丢弃该候选。
+
+        例："学习费用" 命中差旅费的负面词"学习费"时，差旅费让位给培训费。
+        """
+        if not results:
+            return results
+        kept = []
+        for item in results:
+            negatives = layer_words(item["record"].get("negative"))
+            hit = item.get("matched_word", "")
+            if any(word.lower() in text_lower and word != hit for word in negatives):
+                continue
+            kept.append(item)
+        return kept or results
 
     def match_semantic_bridge(self, text: str) -> list:
         """语义桥接匹配（纯查表）"""
@@ -580,16 +642,7 @@ class SemanticMatcher:
     @staticmethod
     def _layer3_terms(record: Dict[str, Any]) -> list:
         """Return editable colloquial terms, excluding conflict metadata."""
-        editable = str(record.get("layer3", "")).split("||", 1)[0]
-        terms = []
-        seen = set()
-        for term in editable.replace("，", "、").replace(",", "、").split("、"):
-            cleaned = term.strip()
-            key = cleaned.casefold()
-            if cleaned and key not in seen:
-                terms.append(cleaned)
-                seen.add(key)
-        return terms
+        return layer_words(record.get("layer3"))
 
     def _category_layer3_hints(self, info: Dict[str, Any], text: str,
                                limit: int = 2) -> list:
@@ -623,24 +676,22 @@ class SemanticMatcher:
         # 构建分类清单
         categories = self.semantic_categories.get("categories", {})
         cat_list = []
+        cat_relevance = []
         category_layer3_hints = {}
         for i, (cat_name, info) in enumerate(categories.items()):
             # Every category is retained. Input-matching tags are placed first,
             # while two compact representatives keep the 4K prompt bounded.
-            raw_tags = [
-                str(tag).strip() for tag in info.get("tags", []) if str(tag).strip()
-            ]
+            raw_tags = _prompt_tags_for(info)
             matched_tags = [tag for tag in raw_tags if tag.casefold() in text.casefold()]
             remaining_tags = [tag for tag in raw_tags if tag not in matched_tags]
             prompt_tags = (matched_tags + remaining_tags)[:2]
             tags = "、".join(prompt_tags)
             layer3_hints = self._category_layer3_hints(info, text)
             category_layer3_hints[cat_name] = layer3_hints
-            subjects = "、".join(info.get("subjects", []))
-            review_hint = (
-                "；人工拆分复核：是"
-                if info.get("manual_review") else ""
-            )
+            subject_list = [str(x) for x in info.get("subjects", []) if str(x).strip()]
+            subjects = "、".join(subject_list[:2]) + ("…" if len(subject_list) > 2 else "")
+            review = bool(info.get("manual_review"))
+            review_hint = "；人工拆分复核：是" if review else ""
             hint_text = (
                 f"；三级口语线索：{'、'.join(layer3_hints)}"
                 if layer3_hints else ""
@@ -649,6 +700,16 @@ class SemanticMatcher:
                 f"{i+1}.【{cat_name}】词：{tags}；科目：{subjects}"
                 f"{hint_text}{review_hint}"
             )
+            cat_relevance.append((1 if matched_tags else 0) + (1 if review else 0))
+
+        # 4K 上下文预算：分类太多时按相关度截断（命中标签/强制复核的优先）
+        if len(cat_list) > MAX_PROMPT_CATEGORIES:
+            order = sorted(range(len(cat_list)),
+                           key=lambda i: (cat_relevance[i], -i), reverse=True)
+            kept = sorted(order[:MAX_PROMPT_CATEGORIES])
+            dropped = len(cat_list) - MAX_PROMPT_CATEGORIES
+            cat_list = [cat_list[i] for i in kept] + [
+                f"（其余{dropped}个分类见词库，按关键词检索）"]
 
         cat_text = "\n".join(cat_list)
 

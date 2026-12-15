@@ -11,9 +11,55 @@ from typing import Any, Dict, Iterable, List, Optional
 
 CATALOG_FILENAME = "account_catalog_small_enterprise.json"
 SEMANTIC_FIELDS = (
-    "id", "input", "subject_code", "subject_detail", "layer2", "layer3", "logic",
-    "overlap_risk", "distinction_rule",
+    "id", "layer", "input", "subject_code", "subject_detail", "direction",
+    "layer2", "layer3", "tags", "industry", "platform", "doc_kind", "logic",
+    "overlap_risk", "distinction_rule", "negative", "reviewed", "source",
+    "version",
 )
+LAYER_SEP = "、"
+L3_CONFLICT_SEP = "||"
+
+
+def layer_words(value: Any) -> List[str]:
+    """把 layer2/layer3 归一化成词表。
+
+    v1 是顿号连接的字符串（layer3 还可能带 `||冲突说明` 后缀），
+    v2 是字符串列表。两种都要能读，GUI 与匹配器共用这一处。
+    """
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        items: List[Any] = list(value)
+    else:
+        text = str(value)
+        if L3_CONFLICT_SEP in text:            # 只取 || 前的词，冲突说明另算
+            text = text.split(L3_CONFLICT_SEP, 1)[0]
+        items = text.replace("，", LAYER_SEP).replace(",", LAYER_SEP).split(LAYER_SEP)
+    words: List[str] = []
+    seen = set()
+    for item in items:
+        cleaned = str(item).strip()
+        if not cleaned:
+            continue
+        key = cleaned.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        words.append(cleaned)
+    return words
+
+
+def layer3_conflict_note(value: Any) -> str:
+    """layer3 里 `||` 后面的冲突说明（v1 兼容）。"""
+    if isinstance(value, (list, tuple)):
+        return ""
+    text = str(value or "")
+    return text.split(L3_CONFLICT_SEP, 1)[1].strip() if L3_CONFLICT_SEP in text else ""
+
+
+def join_layer_words(words: Any) -> List[str]:
+    """编辑器保存路径：字符串/列表 → 去重列表。"""
+    return layer_words(words)
 
 
 def default_catalog_path() -> Path:

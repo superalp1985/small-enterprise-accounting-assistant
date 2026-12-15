@@ -13,8 +13,8 @@
 | M3 | 报表与税务（30 表改接 + 三税规则化 + 事件中心） | ✅ `3b13fd9`+界面提交 |
 | M4 | 政策包（候选 → 人工确认 → 签名生效/回滚） | ✅ |
 | M5 | 迁移包与离线工作流（双向合并） | ✅ |
-| M6 | 在线同步 + 云端政策候选 | ⬜ |
-| M7 | 词库 v2 四层扩充 | ⬜ |
+| M6 | 在线同步 + 云端政策候选 | ✅ 完成（14/14 PASS） |
+| M7 | 词库 v2 四层扩充 | ✅ 完成（15/15 PASS） |
 | M8 | 2.0.0 打包（Windows 由王先生做） | ⬜ |
 
 ## M0 步骤
@@ -101,13 +101,51 @@
 - [x] M5.5 覆盖率：非 GUI **88%**（门槛 85%）、v2 新模块 **93%**（门槛 90%，含 sync_pack）；
       黄金快照 0 差异（迁移包不破坏报表）
 
-## M6 步骤（在线模式与政策自动化）
+## M6 步骤（已完成）
 
-- [ ] M6.1 同步中枢：`sync_server.py`（HTTP `POST /sync` + `GET /packs`），
-      事件并集存储、`ack_seq` 下发、冲突查询接口；离线设备走 `file://` 包等价路径
-- [ ] M6.2 云端政策候选：接入 broker（`hermes-current`），把政策原文 → 候选包
-      （`basis` 文号+日期、7 种 rule kind），仍走 M4 的 propose → 人确认 → apply
-- [ ] M6.3 GUI 一键迁出/迁回：事件中心加「迁出 / 迁回 / 冲突」按钮，
-      复用 `sync_pack` CLI 函数；`modules/` 只拼控件（与 M3.5 同分层）
-- [ ] M6.4 单据合并决策：跨设备是否重建 `documents` / `side_documents`（M5 已知边界）
-- [ ] M6.5 测试 + `verify_m6.py` + `docs/reports/M6-在线模式.md` + 本地提交
+- [x] M6.1 同步中枢 `sync_server.py`：`HubStore`（事件/设备/冲突，`RLock` 串行化）
+      + 10 条路由（`/health /sync /events /packs /conflicts /conflicts/resolve
+      /bundle/export /bundle/import /policy/candidate /docs`）+ `SyncClient`
+      （urllib 零新依赖）+ CLI（`--serve/--push/--pull/--conflicts/--resolve/
+      --export/--import/--offline/--bundle`）；错误语义 404/400 固定
+- [x] M6.2 云端政策候选 `policy_cloud.py`：`parse_policy_text` 本地强解析 +
+      `llm_candidate`（broker `hermes-current`，不可达自动降级 `degraded=True`）
+      + `validate_candidate` 强校验器（文号/年份差/税率上限/幻觉字段白名单）；
+      负向 **34/34** 全拒；确认后走 M4 的 propose → 人确认 → apply → ACTIVE，
+      `policy_audit` 哈希链无断裂
+- [x] M6.3 面板与接线 `modules/sync_module.py` + `main.py`（`b_sync` + `"sync"` 分支）：
+      一键迁出/迁回（`--merge-documents`）、中枢同步、断网降级 U 盘包、
+      冲突树裁决、政策候选粘贴→确认；14 个逻辑函数零未覆盖
+- [x] M6.4 单据合并决策：`sync_pack.merge_bundle_documents`（artifacts 按 sha256、
+      documents 按 doc_id + (doc_type, doc_key) 双重幂等）；`import_bundle(
+      merge_documents=True)` + `sync_pack --merge-documents` + 中枢
+      `POST /bundle/import?merge=1` + CLI `--merge-documents`；同一张发票不会变两张
+- [x] M6.5 测试与门禁：新增 `tests/test_sync_server.py`(33) /
+      `tests/test_policy_cloud.py` / `tests/test_sync_module.py`(25) /
+      `tests/test_sync_pack.py` +5 → 全量 **718 用例 OK（skipped=3）**；
+      `tools/_m6_check.py` M6 PASS；`tools/verify_m6.py` **14/14**
+      （非 GUI 87%、v2 新模块 91%、黄金快照 0 差异）；
+      报告 `docs/reports/M6-在线同步.md`；运维手册 `docs/v2/10-同步中枢运维.md`；
+      本地提交
+
+## M7 步骤（词库 v2）
+
+- [x] M7.1 现状盘点：`vocab_library_small_enterprise.json`（86 条目 / L2 295 / L3 922）
+      + `semantic_categories_small_enterprise.json`（105 类 / 769 标签）→ 缺口表
+- [x] M7.2 生成器 `scripts/generate_vocab_v2.py`：分批落盘（每批 200 条）、断点续跑、
+      去重 / 长度 / 禁用词 / 冲突检测
+- [x] M7.3 四层词库落地：L1 ≥ 300 条目、L2 ≥ 3,000 词、L3 ≥ 15,000 短语、
+      类别 ≥ 250、标签 ≥ 4,000、消歧规则 ≥ 60 条
+- [x] M7.4 覆盖度检查：66 科目 × 正反例，评测集 ≥ 2,000 条
+- [x] M7.5 质检门禁：准确率 ≥ 98%、误配 ≤ 0.5%、无回归（黄金快照 0 差异）
+- [x] M7.6 `tools/verify_m7.py` + `docs/reports/M7-词库.md` + 本地提交
+
+## M8 步骤（2.0.0 打包发布）
+
+- [ ] M8.1 版本号与变更：`CHANGELOG.md`、`README.md`、版本号 2.0.0
+- [ ] M8.2 `PATENTS.md` 引用修复（`small_enterprise.spec:20`、
+      `scripts/check_public_release.ps1:24`）
+- [ ] M8.3 Windows 打包说明 + 测试清单（exe 由王先生在 Windows 构建）
+- [ ] M8.4 升级迁移：自动备份 → 迁移 → 校验（老账套无损）
+- [ ] M8.5 全量测试 + 性能基线（1 万事件 / 10 万行导入、30 表导出耗时）
+- [ ] M8.6 `tools/verify_m8.py` + `docs/reports/M8-发布.md` + 本地提交 + 统一 push

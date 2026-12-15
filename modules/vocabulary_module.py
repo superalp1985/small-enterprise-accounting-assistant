@@ -97,17 +97,12 @@ def find_conflicts(vocab: List[Dict]) -> Dict[str, List[Dict]]:
         if record.get("input"):
             words.add(record["input"].lower())
 
-        if record.get("layer2"):
-            for w in record["layer2"].split("、"):
-                words.add(w.strip().lower())
+        for w in layer_words(record.get("layer2")):
+            words.add(w.lower())
 
-        layer3_raw = record.get("layer3", "")
-        if layer3_raw:
-            layer3 = layer3_raw.split("||")[0]  # 只取||前面的词
-            for w in layer3.split("、"):
-                w = w.strip().lower()
-                if len(w) >= 2:
-                    words.add(w)
+        for w in layer_words(record.get("layer3")):
+            if len(w) >= 2:
+                words.add(w.lower())
 
         # 添加到映射
         subject = record.get("subject", "")
@@ -142,8 +137,13 @@ def save_vocab(vocab: List[Dict], path: Optional[Path] = None):
     temp_path.replace(path)
 
 
-def parse_terms(value: str) -> List[str]:
-    """Parse newline and common delimiter separated vocabulary terms."""
+def parse_terms(value) -> List[str]:
+    """Parse newline and common delimiter separated vocabulary terms.
+
+    v2 词库的 layer2/layer3 已经是列表；v1 是顿号字符串 —— 两种都吃。
+    """
+    if isinstance(value, (list, tuple, set)):
+        value = "、".join(str(item) for item in value)
     terms = []
     seen = set()
     for raw in re.split(r"[、,，;；\r\n]+", value or ""):
@@ -155,8 +155,13 @@ def parse_terms(value: str) -> List[str]:
     return terms
 
 
-def split_layer3(value: str):
-    """Separate editable colloquial terms from preserved conflict metadata."""
+def split_layer3(value):
+    """Separate editable colloquial terms from preserved conflict metadata.
+
+    v1：`词、词||冲突说明` 字符串；v2：词表列表（冲突说明进 `logic`）。
+    """
+    if isinstance(value, (list, tuple)):
+        return join_layer_words(value), ""
     editable, marker, metadata = (value or "").partition("||")
     suffix = f"{marker}{metadata}" if marker else ""
     return parse_terms(editable), suffix
@@ -362,8 +367,10 @@ class VocabModule(tk.Frame):
             # 搜索过滤
             if filter_text:
                 searchable = " ".join(
-                    str(record.get(key, ""))
-                    for key in ("code", "subject", "input", "layer2", "layer3")
+                    [str(record.get("code", "")), str(record.get("subject", "")),
+                     str(record.get("input", ""))]
+                    + layer_words(record.get("layer2"))
+                    + layer_words(record.get("layer3"))
                 ).lower()
                 if filter_text.lower() not in searchable:
                     continue
@@ -372,11 +379,8 @@ class VocabModule(tk.Frame):
             input_word = record.get("input", "").lower()
             is_conflicted = input_word in self.conflicts
 
-            layer2_count = len(record.get("layer2", "").split("、")) if record.get("layer2") else 0
-
-            layer3_raw = record.get("layer3", "")
-            layer3 = layer3_raw.split("||")[0] if layer3_raw else ""
-            layer3_count = len(layer3.split("、")) if layer3 else 0
+            layer2_count = len(layer_words(record.get("layer2")))
+            layer3_count = len(layer_words(record.get("layer3")))
 
             conflict_mark = "⚠" if is_conflicted else ""
 
@@ -481,10 +485,14 @@ class VocabModule(tk.Frame):
                 "input": exact,
                 "subject_code": code,
                 "subject_detail": detail,
-                "layer2": "、".join(parse_terms(editors["layer2"].get("1.0", "end"))),
-                "layer3": "、".join(parse_terms(editors["layer3"].get("1.0", "end"))),
+                "layer": 1,
+                "layer2": join_layer_words(parse_terms(editors["layer2"].get("1.0", "end"))),
+                "layer3": join_layer_words(parse_terms(editors["layer3"].get("1.0", "end"))),
                 "logic": editors["logic"].get("1.0", "end").strip() or "用户新增语义映射",
                 "overlap_risk": "待复核",
+                "reviewed": False,
+                "source": "用户补充",
+                "version": 2,
             }
             enriched = enrich_vocab_records([record], self.catalog)[0]
             self.vocab.append(enriched)
@@ -557,7 +565,7 @@ class VocabModule(tk.Frame):
         synonym_text.configure(yscrollcommand=synonym_scroll.set)
         synonym_text.pack(side="left", fill="both", expand=True, padx=(10, 0), pady=10)
         synonym_scroll.pack(side="right", fill="y", padx=(0, 10), pady=10)
-        synonym_text.insert("1.0", "\n".join(parse_terms(record.get("layer2", ""))))
+        synonym_text.insert("1.0", "\n".join(layer_words(record.get("layer2"))))
 
         colloquial_terms, layer3_suffix = split_layer3(record.get("layer3", ""))
         colloquial_frame = tk.LabelFrame(editor_row, text=" 口语词 ", font=FONT_B,
@@ -589,8 +597,12 @@ class VocabModule(tk.Frame):
             synonyms = parse_terms(synonym_text.get("1.0", "end"))
             colloquial = parse_terms(colloquial_text.get("1.0", "end"))
             record["input"] = exact_word
-            record["layer2"] = "、".join(synonyms)
-            record["layer3"] = "、".join(colloquial) + layer3_suffix
+            record["layer2"] = join_layer_words(synonyms)
+            record["layer3"] = join_layer_words(colloquial)
+            if layer3_suffix:                      # v1 的 ||冲突说明 挪进 logic
+                note = layer3_suffix.lstrip("|").strip()
+                logic = str(record.get("logic", "") or "").strip()
+                record["logic"] = f"{logic} {note}".strip()
 
             try:
                 save_vocab(self.vocab, self.config.vocab_path)

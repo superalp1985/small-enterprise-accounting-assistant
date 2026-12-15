@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from main import AppConfig
+from account_catalog import SEMANTIC_FIELDS
 from model_runner import LlamaServerRunner, SemanticMatcher, format_match_details
 from modules.batch_import_module import _invoice_identity, _register_invoice_identity
 from modules.vocabulary_module import load_vocab, parse_terms, save_vocab, split_layer3
@@ -297,10 +298,7 @@ class SemanticRoutingTests(unittest.TestCase):
 
         config = AppConfig(CONFIG_PATH, "enterprise")
         raw_vocab = json.loads(config.vocab_path.read_text(encoding="utf-8"))
-        allowed = {
-            "id", "input", "subject_code", "subject_detail", "layer2", "layer3",
-            "logic", "overlap_risk", "distinction_rule",
-        }
+        allowed = set(SEMANTIC_FIELDS)          # v2 schema 单一来源
         self.assertTrue(raw_vocab)
         self.assertTrue(all(set(row) <= allowed for row in raw_vocab))
         self.assertEqual(len({row["subject_code"] for row in raw_vocab}), 66)
