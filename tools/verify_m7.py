@@ -202,11 +202,16 @@ def main() -> int:
          lambda r: r["record"]["subject"], "5602 管理费用-技术服务费"),
         ("支付押金", "rules", lambda r: r["record"]["subject"], "1221 其他应收款"),
         ("收取押金", "rules", lambda r: r["record"]["subject"], "2241 其他应付款"),
+        # 裸「押金」在 1221/2241 之间歧义：exact 给最优候选，rules 链刻意放行空
+        # （交给消歧规则 / 人工），这是设计而不是漏配。
+        ("押金", "exact",
+         lambda r: (r["record"]["subject"] or "").split()[0] if r else "", "1221"),
         ("押金", "rules", lambda r: r, []),
         ("购买办公用品", "rules", lambda r: r["match_type"], "exact"),
         ("保证金", "exact", lambda r: r["record"].get("subject_detail"),
          "平台保证金"),
-        ("技术开发费", "rules", lambda r: r, []),
+        ("技术开发费", "exact",
+         lambda r: (r["record"]["subject"] or "").split()[0] if r else "", "5602"),
         ("收到B站创作激励收入700元", "rules",
          lambda r: r["record"].get("subject_detail"), "创作者激励与打赏"),
     ]

@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "小企业会计智能记账报税工具",
-    "version": "1.7.7",
+    "version": "2.0.0",
     "locale": "zh-CN",
     "organization": "",
     "organizationType": "小企业"
@@ -53,7 +53,9 @@
       "enterprise": {
         "label": "小企业会计",
         "type": "small_enterprise",
-        "standards": ["小企业会计准则"],
+        "standards": [
+          "小企业会计准则"
+        ],
         "accountCatalogPath": "account_catalog_small_enterprise.json",
         "vocabPath": "vocab_library_small_enterprise.json",
         "semanticCategoriesPath": "semantic_categories_small_enterprise.json",

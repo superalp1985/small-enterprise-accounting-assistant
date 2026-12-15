@@ -14,6 +14,8 @@ datas = [
     (str(project_root / "account_catalog_small_enterprise.json"), "."),
     (str(project_root / "vocab_library_small_enterprise.json"), "."),
     (str(project_root / "semantic_categories_small_enterprise.json"), "."),
+    (str(project_root / "event_types_builtin.json"), "."),
+    (str(project_root / "schema"), "schema"),
     (str(project_root / "LICENSE"), "."),
     (str(project_root / "LICENSE_SUMMARY_EN.md"), "."),
     (str(project_root / "NOTICE"), "."),
