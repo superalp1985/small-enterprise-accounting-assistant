@@ -42,3 +42,8 @@ build-tools/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# 覆盖率与测试缓存
+.coverage
+.coverage.*
+htmlcov/

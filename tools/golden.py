@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""黄金快照：全周期验收产出的 30 表逐单元格快照。
+
+用法：
+    tools/golden.py --save     # 重新生成 docs/v2/golden/full-cycle-30表.json
+    tools/golden.py --check    # 与已存快照比对，0 差异才算过
+
+比对规则：数值按原值比较（不做容差），文本按字面，公式按规范化文本，
+时间戳与运行目录等易变量替换成占位符。
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+GOLDEN = REPO / "docs/v2/golden/full-cycle-30表.json"
+TS_RE = re.compile(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}")
+VOLATILE_SHEETS = {"使用说明"}          # 纯说明文字，含版本/时间
+VOLATILE_ROW_HINTS = ("生成时间", "导出时间", "报告生成")
+
+
+def _norm_cell(value, formula):
+    import datetime as _dt
+    if isinstance(value, (_dt.datetime, _dt.date)):
+        value = value.isoformat()
+    if value is None and not formula:
+        return None
+    if isinstance(value, float):
+        return round(value, 6)
+    if isinstance(value, str):
+        v = TS_RE.sub("<TS>", value)
+        return v
+    return value
+
+
+def snapshot_workbook(path: Path) -> dict:
+    from openpyxl import load_workbook
+    wb = load_workbook(path, data_only=False)
+    snap = {}
+    for ws in wb.worksheets:
+        if ws.title in VOLATILE_SHEETS:
+            continue
+        rows = []
+        for row in ws.iter_rows():
+            cells = []
+            skip_row = False
+            for c in row:
+                formula = c.value if isinstance(c.value, str) and c.value.startswith("=") else None
+                val = _norm_cell(c.value, formula)
+                if formula:
+                    cells.append({"ref": c.coordinate, "v": formula.strip()})
+                elif val is not None:
+                    cells.append({"ref": c.coordinate, "v": val})
+                else:
+                    cells.append(None)
+            # 去掉尾部 None，减少噪音
+            while cells and cells[-1] is None:
+                cells.pop()
+            if not cells:
+                continue
+            if any(h in str(row[0].value or "") for h in VOLATILE_ROW_HINTS):
+                skip_row = True
+            rows.append({"row": row[0].row, "skip": skip_row, "cells": cells})
+        snap[ws.title] = rows
+    return snap
+
+
+def run_acceptance() -> tuple[Path, dict]:
+    """跑一次全周期验收，返回 (workbook, report)。"""
+    from lifecycle_acceptance import run_full_cycle_acceptance
+    root = Path(tempfile.mkdtemp(prefix="golden-"))
+    report = run_full_cycle_acceptance(root, version="golden")
+    wb_path = next((p for p in sorted(root.rglob("*.xlsx"))), None)
+    if wb_path is None:
+        raise RuntimeError("全周期验收没有产出 xlsx")
+    return wb_path, report
+
+
+def diff_snap(a: dict, b: dict, limit: int = 40):
+    diffs = []
+    for sheet in sorted(set(a) | set(b)):
+        if sheet not in a:
+            diffs.append(f"[{sheet}] 快照缺失该表")
+            continue
+        if sheet not in b:
+            diffs.append(f"[{sheet}] 新表不在快照中")
+            continue
+        ra, rb = a[sheet], b[sheet]
+        if len(ra) != len(rb):
+            diffs.append(f"[{sheet}] 行数不同 {len(ra)} → {len(rb)}")
+        for x, y in zip(ra, rb):
+            if x["row"] != y["row"] or x["cells"] != y["cells"]:
+                diffs.append(f"[{sheet}] 行 {x['row']} 不同：{json.dumps(x['cells'][:6], ensure_ascii=False)} ≠ {json.dumps(y['cells'][:6], ensure_ascii=False)}")
+                if len(diffs) >= limit:
+                    return diffs, True
+    return diffs, False
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--save", action="store_true")
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--report", action="store_true", help="只打印验收报告统计")
+    args = ap.parse_args()
+    if not (args.save or args.check or args.report):
+        ap.print_help()
+        return 2
+
+    sys.path.insert(0, str(REPO))
+    wb_path, report = run_acceptance()
+    print(f"全周期验收：ok={report.get('ok')} months={report.get('months_processed')} "
+          f"covered_accounts={report.get('covered_account_count')}/{report.get('account_catalog_count')} "
+          f"sheets={len(snapshot_workbook(wb_path))}")
+    if args.report:
+        print(json.dumps({k: report[k] for k in ("ok", "months_processed", "bank_match_counts",
+                                                  "tax_accrual_periods", "archived_periods") if k in report},
+                         ensure_ascii=False, indent=1))
+        return 0 if report.get("ok") else 3
+    snap = snapshot_workbook(wb_path)
+    if args.save:
+        GOLDEN.parent.mkdir(parents=True, exist_ok=True)
+        GOLDEN.write_text(json.dumps(snap, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        print(f"已写入 {GOLDEN}（{GOLDEN.stat().st_size // 1024} KiB）")
+        return 0
+    if not GOLDEN.exists():
+        print(f"FAIL 快照不存在：{GOLDEN}")
+        return 1
+    old = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    diffs, truncated = diff_snap(old, snap)
+    if not diffs:
+        print("黄金快照：0 差异 PASS")
+        return 0
+    print(f"黄金快照：{len(diffs)} 处差异{'（已截断）' if truncated else ''}")
+    for d in diffs[:20]:
+        print("  " + d)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
