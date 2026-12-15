@@ -435,9 +435,55 @@ def resolve_conflict(ledger: Ledger, conflict_id: str, choice: str = "LOCAL",
     return {"conflict_id": conflict_id, "choice": choice, "by": by, "replayed": replayed}
 
 
+def merge_bundle_documents(ledger: Ledger, snapshot: Path | str) -> dict:
+    """跨设备合并单据（M6.4 的决策：单据按自然键幂等合并，不覆盖本地）。
+
+    `artifacts` 按 sha256、`documents` 按 doc_id 与 (doc_type, doc_key) 双重去重；
+    已存在的跳过 → 同一张发票在两台设备上不会变成两张。
+    """
+    src = sqlite3.connect(str(snapshot))
+    src.row_factory = sqlite3.Row
+    out = {"artifacts": 0, "documents": 0, "skipped": 0}
+    try:
+        have_art = {r[0] for r in ledger.db.execute("SELECT sha256 FROM artifacts")}
+        for row in src.execute("SELECT * FROM artifacts"):
+            if row["sha256"] in have_art:
+                out["skipped"] += 1
+                continue
+            ledger.db.execute(
+                """INSERT OR REPLACE INTO artifacts(sha256, path, size_bytes,
+                       media_type, source_system, received_at, signature_status)
+                   VALUES(?,?,?,?,?,?,?)""", tuple(row))
+            have_art.add(row["sha256"])
+            out["artifacts"] += 1
+        have_doc = {r[0] for r in ledger.db.execute("SELECT doc_id FROM documents")}
+        have_key = {(r[0], r[1]) for r in ledger.db.execute(
+            "SELECT doc_type, doc_key FROM documents")}
+        for row in src.execute("SELECT * FROM documents"):
+            if row["doc_id"] in have_doc or (row["doc_type"], row["doc_key"]) in have_key:
+                out["skipped"] += 1
+                continue
+            ledger.db.execute(
+                """INSERT INTO documents(doc_id, artifact_sha256, doc_type, doc_key,
+                       issuer, receiver, business_date, parser_version, facts_json)
+                   VALUES(?,?,?,?,?,?,?,?,?)""", tuple(row))
+            have_doc.add(row["doc_id"])
+            have_key.add((row["doc_type"], row["doc_key"]))
+            out["documents"] += 1
+    finally:
+        src.close()
+    ledger.db.commit()
+    return out
+
+
+# 公共别名：外部按 `sync_pack.merge_documents(...)` 调用
+merge_documents = merge_bundle_documents
+
+
 # ------------------------------------------------------------------ 导入
 def import_bundle(ledger: Ledger, bundle: Path | str, *, replay: bool = True,
-                  verify: bool = True, note: str = "") -> dict:
+                  verify: bool = True, note: str = "",
+                  merge_documents: bool = False) -> dict:
     """导入迁移包：校验 → schema → 事件合并 → 重放 → 不变量 + migration_log。"""
     bundle = Path(bundle)
     manifest = read_manifest(bundle)
@@ -494,6 +540,16 @@ def import_bundle(ledger: Ledger, bundle: Path | str, *, replay: bool = True,
                 merged["conflicts"] += 1
     ledger.db.commit()
 
+    documents = {"artifacts": 0, "documents": 0, "skipped": 0}
+    if merge_documents:
+        with zipfile.ZipFile(bundle) as zf:
+            snap = bundle.parent / f".snapshot-{uuid.uuid4().hex[:8]}.sqlite"
+            snap.write_bytes(zf.read(SNAPSHOT))
+        try:
+            documents = merge_bundle_documents(ledger, snap)
+        finally:
+            snap.unlink(missing_ok=True)
+
     balances = ledger.rebuild_balances()
     violations = ledger.invariants()
     _log_migration(ledger, local_version, remote_version or local_version,
@@ -508,7 +564,8 @@ def import_bundle(ledger: Ledger, bundle: Path | str, *, replay: bool = True,
                                      ensure_ascii=False, sort_keys=True))
     out = {"bundle_id": manifest.get("bundle_id"), "kind": manifest.get("kind"),
            "schema_note": schema_note, "merged": merged,
-           "packs_imported": packs_imported, "balances": balances,
+           "packs_imported": packs_imported, "documents": documents,
+           "balances": balances,
            "violations": violations, "conflicts_open": len(conflicts(ledger))}
     return out
 
@@ -578,6 +635,8 @@ def main(argv: Optional[list] = None) -> int:
     ap.add_argument("--verify", type=Path, help="校验 bundle")
     ap.add_argument("--import", dest="do_import", type=Path, help="导入 bundle")
     ap.add_argument("--no-replay", action="store_true", help="只并事件不重放")
+    ap.add_argument("--merge-documents", action="store_true",
+                    help="同时按自然键合并单据（artifacts / documents）")
     ap.add_argument("--sync", action="store_true", help="打印同步载荷")
     ap.add_argument("--device", help="设备 id")
     ap.add_argument("--apply-sync", type=Path, help="应用同步载荷 JSON")
@@ -602,7 +661,8 @@ def main(argv: Optional[list] = None) -> int:
             print(json.dumps({"ok": not errors, "errors": errors}, ensure_ascii=False))
         elif args.do_import:
             print(json.dumps(import_bundle(led, args.do_import,
-                                           replay=not args.no_replay, note=args.note),
+                                           replay=not args.no_replay, note=args.note,
+                                           merge_documents=args.merge_documents),
                              ensure_ascii=False, indent=1, default=str))
         elif args.sync:
             print(json.dumps(sync_payload(led, device_id=args.device,

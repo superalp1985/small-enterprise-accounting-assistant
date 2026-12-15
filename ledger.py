@@ -98,7 +98,9 @@ class Ledger:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.device = device or device_id()
-        self.db = sqlite3.connect(str(self.path))
+        # check_same_thread=False：同步中枢（ThreadingHTTPServer）跨线程用同一账本；
+        # 并发由 HubStore.lock 串行化。
+        self.db = sqlite3.connect(str(self.path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA foreign_keys=ON")

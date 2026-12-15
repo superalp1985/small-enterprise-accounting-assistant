@@ -447,5 +447,43 @@ class SyncPackTests(unittest.TestCase):
             "SELECT COUNT(*) FROM postings").fetchone()[0], 0)
 
 
+    # ---------- 8 单据跨设备合并（M6.4） ----------
+    def _doc_count(self, led):
+        return led.db.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
+
+    def test_merge_documents_imports(self):
+        out = sync_pack.import_bundle(self.led_b, self.bundle, merge_documents=True)
+        self.assertGreaterEqual(out["documents"]["documents"], 1)
+        self.assertGreater(self._doc_count(self.led_b), 0)
+        self.assertEqual(out["violations"], [])
+
+    def test_merge_documents_idempotent(self):
+        first = sync_pack.import_bundle(self.led_b, self.bundle, merge_documents=True)
+        count = self._doc_count(self.led_b)
+        second = sync_pack.import_bundle(self.led_b, self.bundle, merge_documents=True)
+        self.assertGreaterEqual(first["documents"]["documents"], 1)
+        self.assertEqual(second["documents"]["documents"], 0)
+        self.assertGreater(second["documents"]["skipped"], 0)
+        self.assertEqual(self._doc_count(self.led_b), count)
+
+    def test_merge_documents_off_by_default(self):
+        out = sync_pack.import_bundle(self.led_b, self.bundle)
+        self.assertEqual(out["documents"], {"artifacts": 0, "documents": 0,
+                                            "skipped": 0})
+        self.assertEqual(self._doc_count(self.led_b), 0)
+
+    def test_merge_documents_same_key_no_duplicate(self):
+        # A 自己再导一次自己的包 → 同 doc_id / 同 (doc_type, doc_key) 不重复
+        out = sync_pack.import_bundle(self.led_a, self.bundle, merge_documents=True)
+        self.assertEqual(out["documents"]["documents"], 0)
+        self.assertGreater(out["documents"]["skipped"], 0)
+
+    def test_merge_documents_cli_flag(self):
+        rc = sync_pack.main([str(self.root / "b.db"), "--device", "DEV-B",
+                             "--import", str(self.bundle), "--merge-documents"])
+        self.assertEqual(rc, 0)
+        self.assertGreater(self._doc_count(self.led_b), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

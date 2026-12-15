@@ -33,6 +33,7 @@ from modules import vocabulary_module
 from modules import tax_workbench_module
 from modules import basic_accounting_module
 from modules import event_center_module
+from modules import sync_module
 from modules import solo_workbench_module
 from modules.loading_dialog import ApproxProgressDialog
 from finance_store import FinanceDataStore
@@ -516,6 +517,9 @@ class MainWindow(tk.Tk):
                                bg=GRAY, fg="#444", relief="flat", pady=10,
                                cursor="hand2",
                                command=lambda: self._switch_module("tax"))
+        self.b_sync = tk.Button(mode_bar, text="  同步与政策  ", font=FONT_B,
+                                bg=GRAY, fg="#444", relief="flat", padx=10, pady=6,
+                                command=lambda: self._switch_module("sync"))
         self.b_event = tk.Button(mode_bar, text="  事件中心  ", font=FONT_B,
                                  bg=GRAY, fg="#444", relief="flat", pady=10,
                                  cursor="hand2",
@@ -529,6 +533,7 @@ class MainWindow(tk.Tk):
         self.b_basic.pack(side="left", padx=2)
         self.b_tax.pack(side="left", padx=2)
         self.b_event.pack(side="left", padx=2)
+        self.b_sync.pack(side="left", padx=2)
 
         # 工具栏
         tool_bar = tk.Frame(self, bg=BG, pady=8)
@@ -601,6 +606,10 @@ class MainWindow(tk.Tk):
         self.event_module = event_center_module.EventCenterModule(
             self.content_frame, self.config, self.authenticated, self.finance_store,
         )
+        # v2 同步与政策候选（一键迁出/迁回、中枢同步、云端候选、冲突裁决）
+        self.sync_module = sync_module.SyncModule(
+            self.content_frame, self.config, self.authenticated, self.finance_store,
+        )
 
         # 默认显示一人公司月度工作台
         self._switch_module("home")
@@ -622,6 +631,7 @@ class MainWindow(tk.Tk):
         self.basic_module.pack_forget()
         self.tax_module.pack_forget()
         self.event_module.pack_forget()
+        self.sync_module.pack_forget()
 
         # 更新按钮状态
         modules = {
@@ -633,6 +643,7 @@ class MainWindow(tk.Tk):
             "basic": self.b_basic,
             "tax": self.b_tax,
             "event": self.b_event,
+            "sync": self.b_sync,
         }
 
         for name, btn in modules.items():
@@ -672,6 +683,12 @@ class MainWindow(tk.Tk):
             if hasattr(self.event_module, "_connect"):
                 self.event_module._connect()
             self._status_update("事件中心 | 94 类事件录入 · 一分钱可追溯")
+        elif module_name == "sync":
+            self.sync_module.pack(fill="both", expand=True)
+            if hasattr(self.sync_module, "_connect"):
+                self.sync_module._connect()
+            self._status_update(
+                "同步与政策 | 一键迁出/迁回 · 中枢同步 · 云端政策候选 · 冲突裁决")
 
     def _change_password(self):
         changed = show_change_password_dialog(
