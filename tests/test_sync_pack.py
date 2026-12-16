@@ -325,18 +325,31 @@ class SyncPackTests(unittest.TestCase):
         sync_pack.import_bundle(self.led_b, self.bundle)
         rows = sync_pack.event_rows(self.led_a)
         target = dict(rows[-1])
-        target["payload_json"] = json.dumps(
-            {"template": "BANK_RECEIPT",
-             "params": {"date": "2026-03-01", "amount": "77.77",
-                        "note": "远端", "counterparty": "戊方"},
-             "occurred_at": "2026-03-01"}, ensure_ascii=False)
-        target["payload_sha256"] = "d" * 64
-        target["payload_json"] = json.dumps(
-            {"template": "BANK_RECEIPT",
-             "params": {"date": "2026-03-01", "amount": "77.77",
-                        "note": "远端", "counterparty": "戊方"},
-             "legs": [], "occurred_at": "2026-03-01"}, ensure_ascii=False)
-        target["payload_sha256"] = "d" * 64
+        remote_ledger = Ledger(
+            self.root / "remote-conflict.db", device="DEV-A"
+        )
+        try:
+            remote_ledger.append_event_idempotent(
+                target["event_id"],
+                target["type"],
+                target["occurred_at"],
+                {
+                    "template": "BANK_RECEIPT",
+                    "params": {
+                        "date": "2026-03-01",
+                        "amount": "77.77",
+                        "note": "远端",
+                        "counterparty": "戊方",
+                    },
+                    "legs": [],
+                    "occurred_at": "2026-03-01",
+                },
+                status="POSTED",
+                device="DEV-A",
+            )
+            target = dict(sync_pack.event_rows(remote_ledger)[0])
+        finally:
+            remote_ledger.close()
         res = sync_pack.merge_events(self.led_b, [target], replay=False)
         self.assertEqual(res["conflicts"], 1)
         cid = sync_pack.conflicts(self.led_b)[0]["conflict_id"]
@@ -380,6 +393,52 @@ class SyncPackTests(unittest.TestCase):
         sync_pack.resolve_conflict(self.led_b, cid, "LOCAL")
         with self.assertRaises(ValueError):
             sync_pack.resolve_conflict(self.led_b, cid, "LOCAL")
+
+    def test_seq_conflict_remote_rekeys_and_imports_event(self):
+        left = Ledger(self.root / "same-device-left.db", device="event-center")
+        right = Ledger(self.root / "same-device-right.db", device="event-center")
+        try:
+            left.append_event(
+                "ADJUSTMENT", "2026-03-01",
+                {"alloc_total_minor": 100,
+                 "lines": [
+                     {"line_no": 1, "account_code": "1002", "side": "D",
+                      "amount_minor": 100},
+                     {"line_no": 2, "account_code": "5001", "side": "C",
+                      "amount_minor": 100},
+                 ]},
+                status="DRAFT",
+            )
+            remote_id = right.append_event(
+                "ADJUSTMENT", "2026-03-02",
+                {"alloc_total_minor": 200,
+                 "lines": [
+                     {"line_no": 1, "account_code": "1002", "side": "D",
+                      "amount_minor": 200},
+                     {"line_no": 2, "account_code": "5001", "side": "C",
+                      "amount_minor": 200},
+                 ]},
+                status="DRAFT",
+            )
+            rows = sync_pack.event_rows(right)
+            merged = sync_pack.merge_events(left, rows, replay=False)
+            self.assertEqual(merged["conflicts"], 1)
+            cid = sync_pack.conflicts(left)[0]["conflict_id"]
+
+            out = sync_pack.resolve_conflict(left, cid, "REMOTE", by="reviewer")
+
+            self.assertIsNotNone(out["replayed"])
+            self.assertEqual(
+                left.db.execute("SELECT COUNT(*) FROM events").fetchone()[0],
+                2,
+            )
+            rehomed = left.event(remote_id)
+            self.assertTrue(rehomed)
+            self.assertNotEqual(rehomed["device_id"], "event-center")
+            self.assertEqual(left.invariants(), [])
+        finally:
+            left.close()
+            right.close()
 
     # ---------- 6 迁移包携带政策包 ----------
     def test_pack_carried_and_imported(self):
@@ -445,6 +504,24 @@ class SyncPackTests(unittest.TestCase):
         self.assertGreater(out["merged"]["added"], 0)
         self.assertEqual(self.led_b.db.execute(
             "SELECT COUNT(*) FROM postings").fetchone()[0], 0)
+
+    def test_new_remote_event_with_tampered_hash_is_quarantined(self):
+        row = dict(sync_pack.event_rows(self.led_a)[0])
+        payload = json.loads(row["payload_json"])
+        payload["tampered"] = True
+        row["payload_json"] = json.dumps(
+            payload, ensure_ascii=False, sort_keys=True,
+            separators=(",", ":"),
+        )
+        result = sync_pack.merge_events(self.led_b, [row], replay=False)
+        self.assertEqual(result["added"], 0)
+        self.assertEqual(result["conflicts"], 1)
+        self.assertEqual(
+            self.led_b.db.execute("SELECT COUNT(*) FROM events").fetchone()[0],
+            0,
+        )
+        conflict = sync_pack.conflicts(self.led_b)[0]
+        self.assertEqual(conflict["kind"], sync_pack.CONFLICT_EVENT_HASH)
 
 
     # ---------- 8 单据跨设备合并（M6.4） ----------

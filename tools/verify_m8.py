@@ -5,7 +5,7 @@
     ../.venv/bin/python tools/verify_m8.py --full     # 10000 事件性能基线
 
 检查项
-  1 版本统一 2.0.0（config.json / README / CHANGELOG）
+  1 版本统一 2.0.1（config.json / README / CHANGELOG）
   2 打包清单含 v2 资产（schema/ 与 event_types_builtin.json）
   3 打包清单逐项存在（解析 small_enterprise.spec 的 datas）
   4 发布自检脚本的必需文件都在（check_public_release.ps1）
@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -47,16 +48,17 @@ WINDOWS_DOC = REPO / "docs" / "v2" / "11-Windows打包与测试.md"
 STATE = REPO / "docs" / "v2" / "STATE.md"
 M8_REPORT = REPO / "docs" / "reports" / "M8-发布.md"
 
-MIN_TESTS = 718
+MIN_TESTS = 760
 MIN_COVERAGE = 85.0
 MIN_V2 = 90.0
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 
 OMIT = ("modules/*,main.py,management_dialogs.py,text_context_menu.py,tests/*,"
         "installer/*,scripts/*,tools/*,ocr_service.py,model_runner.py")
 V2_MODULES = ("events.py,ledger.py,money.py,migrate_v1_v2.py,v2_projection.py,"
               "reporting.py,tax_rules.py,event_entry.py,sync_pack.py,sync_server.py,"
-              "policy_pack.py,policy_cloud.py,account_catalog.py")
+              "policy_pack.py,policy_cloud.py,account_catalog.py,ledger_bridge.py,"
+              "cloud_updates.py")
 
 SPEC_REQUIRED = ("schema", "event_types_builtin.json", "config.json",
                  "vocab_library_small_enterprise.json",
@@ -71,7 +73,11 @@ RESULTS: List[Tuple[bool, str, str]] = []
 
 
 def run(args, timeout=2400):
-    p = subprocess.run(args, cwd=REPO, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(
+        args, cwd=REPO, capture_output=True, encoding="utf-8", errors="replace",
+        env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
+        timeout=timeout,
+    )
     return p.returncode, p.stdout, p.stderr
 
 
@@ -188,14 +194,31 @@ def main(argv: List[str] | None = None) -> int:
 
     # ---------- 8 全量测试 ----------
     code_t, out_t, err_t = run([PY, "-m", "unittest", "discover", "-s", "tests"])
+    artifact_dir = REPO / "build"
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    (artifact_dir / "m8-full-tests.log").write_text(
+        out_t + err_t, encoding="utf-8"
+    )
+    if code_t != 0:
+        (artifact_dir / "m8-full-tests-failure.log").write_text(
+            out_t + err_t, encoding="utf-8"
+        )
     m = re.search(r"Ran (\d+) tests", out_t + err_t)
     ran = int(m.group(1)) if m else 0
     check(f"全量测试 {ran} 用例全绿（≥{MIN_TESTS}）",
           code_t == 0 and ran >= MIN_TESTS, last_line(out_t + err_t))
 
     # ---------- 9–10 覆盖率 ----------
-    run([PY, "-m", "coverage", "run", "--source=.", "-m", "unittest",
-         "discover", "-s", "tests"])
+    code_cov, out_cov, err_cov = run(
+        [PY, "-m", "coverage", "run", "--source=.", "-m", "unittest",
+         "discover", "-s", "tests"]
+    )
+    if code_cov != 0:
+        artifact_dir = REPO / "build"
+        artifact_dir.mkdir(parents=True, exist_ok=True)
+        (artifact_dir / "m8-coverage-tests-failure.log").write_text(
+            out_cov + err_cov, encoding="utf-8"
+        )
     _, out9, _ = run([PY, "-m", "coverage", "report", f"--omit={OMIT}"])
     cov9 = pct(out9)
     check(f"非 GUI 覆盖率 {cov9:.0f}% ≥ {MIN_COVERAGE:.0f}%", cov9 >= MIN_COVERAGE,

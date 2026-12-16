@@ -36,12 +36,15 @@ class EventCenterModule(tk.Frame):
     """事件中心面板。`ledger_db` 不存在时提供一键 v1→v2 迁移。"""
 
     def __init__(self, parent, config=None, authenticated=False, store=None,
-                 ledger_db: Optional[Path] = None):
+                 ledger_db: Optional[Path] = None, bridge=None,
+                 on_projected=None):
         super().__init__(parent, bg=BG)
         self.parent = parent
         self.app_config = config or {}
         self.authenticated = authenticated
         self.store = store
+        self.bridge = bridge
+        self.on_projected = on_projected
         self.ledger_db = Path(ledger_db) if ledger_db else (
             Path(store.data_dir) / "v2_ledger.db" if store else Path("v2_ledger.db"))
         self.led = None
@@ -188,7 +191,27 @@ class EventCenterModule(tk.Frame):
 
     # ------------------------------------------------------------------ 连接
     def _connect(self):
-        from ledger import Ledger
+        from ledger import Ledger, device_id
+        if self.bridge is not None:
+            self.led = self.bridge.ledger
+            self.ledger_db = self.bridge.path
+            self.ctl = EventEntryController(self.led)
+            self.status_var.set(
+                f"已连接 {self.ledger_db.name} | 事件 "
+                f"{self.led.db.execute('SELECT COUNT(*) FROM events').fetchone()[0]}"
+            )
+            groups = ["全部"] + self.ctl.groups()
+            self.group_box["values"] = groups
+            self.group_var.set("全部")
+            self._fill_types()
+            self.date_var.set("")
+            self._refresh_recent()
+            self._clear_form()
+            self.trace_text.delete("1.0", "end")
+            self.trace_text.insert(
+                "end", "选择左侧事件类型开始录入；下方点最近事件可看全链路。\n"
+            )
+            return
         if self.led is not None:
             try:
                 self.led.close()
@@ -197,7 +220,8 @@ class EventCenterModule(tk.Frame):
             self.led = None
         path = self.ledger_db
         try:
-            self.led = Ledger(path, device="event-center")
+            device = device_id(path.parent / ".ledger-device-id")
+            self.led = Ledger(path, device=device)
         except Exception as exc:
             self.status_var.set(f"打开账本失败：{exc}")
             return
@@ -207,7 +231,7 @@ class EventCenterModule(tk.Frame):
         if need_migrate and self.store is not None and self.migrate_var.get():
             try:
                 from migrate_v1_v2 import migrate
-                stats = migrate(Path(self.store.data_dir), path, device="event-center")
+                stats = migrate(Path(self.store.data_dir), path, device=device)
                 self.ctl = EventEntryController(self.led)
                 self.status_var.set(
                     f"已迁移 v1→v2：事件 {stats['events']} / 分录 {stats['postings']}")
@@ -384,6 +408,10 @@ class EventCenterModule(tk.Frame):
                             f"（{result['period']}）")
         self.preview_sum.config(
             text=f"✓ {result['type']} 已过账 | 凭证 {result['voucher_no']}", fg=GREEN)
+        if self.bridge is not None:
+            self.bridge.publish_ledger_change()
+        elif self.on_projected is not None:
+            self.on_projected()
         self._refresh_recent()
         self._show_trace(event_id=result["event_id"])
 

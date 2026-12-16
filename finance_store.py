@@ -143,6 +143,7 @@ class FinanceDataStore:
         "operation_log.json",
     )
     DATABASE_FILE = "accounting.db"
+    EVENT_LEDGER_FILE = "v2_ledger.db"
     UNPOSTED_STATUS = "已反过账"
 
     def __init__(self, data_dir: Path, profile_key: str, profile_label: str,
@@ -159,6 +160,8 @@ class FinanceDataStore:
         self._lock = threading.RLock()
         self.database_path = self.data_dir / self.DATABASE_FILE
         self._db: Optional[sqlite3.Connection] = None
+        self._document_listener = None
+        self._document_listener_suspended = 0
         self.recovery_notice = ""
         self.account_catalog = load_account_catalog()
         self._initialize_database()
@@ -469,6 +472,7 @@ class FinanceDataStore:
         with self._lock:
             self._write_database_document(path.name, payload)
             self._write_json_mirror(path, payload)
+            self._notify_document_listener([path.name])
 
     def _write_json_documents(self, documents: Dict[Path, Any]):
         """Commit related accounting documents in one SQLite transaction."""
@@ -511,6 +515,29 @@ class FinanceDataStore:
                     "账套已写入SQLite，但部分JSON镜像稍后需要自动修复："
                     + "；".join(mirror_errors)
                 )
+            self._notify_document_listener([path.name for path in documents])
+
+    def set_document_listener(self, listener):
+        """Register a post-commit observer used by the v2 ledger bridge."""
+        with self._lock:
+            self._document_listener = listener
+
+    def _notify_document_listener(self, names: List[str]):
+        if self._document_listener_suspended or self._document_listener is None:
+            return
+        self._document_listener(list(names))
+
+    def replace_documents_from_ledger(self, documents: Dict[str, Any]):
+        """Replace projected documents without recursively triggering the bridge."""
+        with self._lock:
+            self._document_listener_suspended += 1
+            try:
+                for name, payload in documents.items():
+                    if name == "operation_log.json" or name not in self.DATA_FILES:
+                        continue
+                    self._write_json(self.data_dir / name, payload)
+            finally:
+                self._document_listener_suspended -= 1
 
     def get_settings(self) -> Dict[str, Any]:
         stored = self._read_json(self.settings_path, {})
@@ -3159,11 +3186,28 @@ class FinanceDataStore:
             finally:
                 snapshot.close()
             database_content = snapshot_path.read_bytes()
+            event_ledger_path = self.data_dir / self.EVENT_LEDGER_FILE
+            event_ledger_content = None
+            if event_ledger_path.exists():
+                event_snapshot_path = Path(temp_dir) / self.EVENT_LEDGER_FILE
+                source = sqlite3.connect(str(event_ledger_path))
+                target = sqlite3.connect(str(event_snapshot_path))
+                try:
+                    source.backup(target)
+                finally:
+                    target.close()
+                    source.close()
+                event_ledger_content = event_snapshot_path.read_bytes()
             with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
                 archive.writestr(self.DATABASE_FILE, database_content)
                 manifest["files"][self.DATABASE_FILE] = hashlib.sha256(
                     database_content
                 ).hexdigest()
+                if event_ledger_content is not None:
+                    archive.writestr(self.EVENT_LEDGER_FILE, event_ledger_content)
+                    manifest["files"][self.EVENT_LEDGER_FILE] = hashlib.sha256(
+                        event_ledger_content
+                    ).hexdigest()
                 for file_path in files:
                     content = file_path.read_bytes()
                     archive.writestr(file_path.name, content)
@@ -3180,14 +3224,17 @@ class FinanceDataStore:
             manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
             if manifest.get("profile_key") != self.profile_key:
                 raise ValueError("备份账套方向与当前账套不一致")
-            allowed = set(self.DATA_FILES) | {self.DATABASE_FILE}
+            allowed = set(self.DATA_FILES) | {
+                self.DATABASE_FILE,
+                self.EVENT_LEDGER_FILE,
+            }
             for name, expected in manifest.get("files", {}).items():
                 if name not in allowed:
                     raise ValueError(f"备份包含未知文件：{name}")
                 content = archive.read(name)
                 if hashlib.sha256(content).hexdigest() != expected:
                     raise ValueError(f"备份校验失败：{name}")
-                if name != self.DATABASE_FILE:
+                if name not in {self.DATABASE_FILE, self.EVENT_LEDGER_FILE}:
                     json.loads(content.decode("utf-8"))
             if self.DATABASE_FILE in manifest.get("files", {}):
                 with tempfile.TemporaryDirectory() as temp_dir:
@@ -3199,31 +3246,80 @@ class FinanceDataStore:
                             raise ValueError("备份中的SQLite账套完整性检查未通过")
                     finally:
                         connection.close()
+            if self.EVENT_LEDGER_FILE in manifest.get("files", {}):
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    ledger_file = Path(temp_dir) / self.EVENT_LEDGER_FILE
+                    ledger_file.write_bytes(archive.read(self.EVENT_LEDGER_FILE))
+                    connection = sqlite3.connect(str(ledger_file))
+                    try:
+                        try:
+                            integrity = self._database_integrity(connection)
+                        except sqlite3.DatabaseError as exc:
+                            raise ValueError(
+                                "备份中的v2事件账本不是有效SQLite数据库"
+                            ) from exc
+                        if integrity != ["ok"]:
+                            raise ValueError(
+                                "备份中的v2事件账本完整性检查未通过"
+                            )
+                    finally:
+                        connection.close()
+                    from ledger import Ledger
+
+                    ledger = Ledger(ledger_file, device="backup-validator")
+                    try:
+                        violations = ledger.invariants()
+                        if violations:
+                            raise ValueError(
+                                "备份中的v2事件账本不变量检查未通过："
+                                + "；".join(violations[:3])
+                            )
+                    finally:
+                        ledger.close()
             return manifest
 
     def restore_backup(self, path: Path):
         self.validate_backup(path)
         self.create_backup("恢复前自动备份")
-        with zipfile.ZipFile(path) as archive:
-            manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
-            if self.DATABASE_FILE in manifest.get("files", {}):
-                restored = self.database_path.with_name(".accounting.db.restore")
-                restored.write_bytes(archive.read(self.DATABASE_FILE))
-                with self._lock:
-                    self.close()
-                    for suffix in ("-wal", "-shm"):
-                        Path(f"{self.database_path}{suffix}").unlink(missing_ok=True)
-                    restored.replace(self.database_path)
-                    self._initialize_database()
-            for name in manifest.get("files", {}):
-                if name == self.DATABASE_FILE:
-                    continue
-                target = self.data_dir / name
-                payload = json.loads(archive.read(name).decode("utf-8"))
-                self._write_json(target, payload)
+        self._document_listener_suspended += 1
+        try:
+            with zipfile.ZipFile(path) as archive:
+                manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+                if self.DATABASE_FILE in manifest.get("files", {}):
+                    restored = self.database_path.with_name(".accounting.db.restore")
+                    restored.write_bytes(archive.read(self.DATABASE_FILE))
+                    with self._lock:
+                        self.close()
+                        for suffix in ("-wal", "-shm"):
+                            Path(f"{self.database_path}{suffix}").unlink(missing_ok=True)
+                        restored.replace(self.database_path)
+                        self._initialize_database()
+                if self.EVENT_LEDGER_FILE in manifest.get("files", {}):
+                    with tempfile.TemporaryDirectory() as temp_dir:
+                        restored_ledger = Path(temp_dir) / self.EVENT_LEDGER_FILE
+                        restored_ledger.write_bytes(archive.read(self.EVENT_LEDGER_FILE))
+                        source = sqlite3.connect(str(restored_ledger))
+                        target = sqlite3.connect(
+                            str(self.data_dir / self.EVENT_LEDGER_FILE),
+                            timeout=30,
+                        )
+                        try:
+                            source.backup(target)
+                        finally:
+                            target.close()
+                            source.close()
+                for name in manifest.get("files", {}):
+                    if name in {self.DATABASE_FILE, self.EVENT_LEDGER_FILE}:
+                        continue
+                    target = self.data_dir / name
+                    payload = json.loads(archive.read(name).decode("utf-8"))
+                    self._write_json(target, payload)
+        finally:
+            self._document_listener_suspended -= 1
         integrity = self.integrity_check()
         if not integrity["ok"]:
             raise ValueError("恢复后的账套未通过完整性检查")
+        self._notify_document_listener(["__restore__"])
 
     def import_backup(self, source: Path) -> Path:
         source = Path(source)

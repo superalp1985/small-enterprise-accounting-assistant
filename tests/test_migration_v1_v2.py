@@ -133,6 +133,22 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(a["postings"], b["postings"])
         self.assertEqual(a["amount_minor_total"], b["amount_minor_total"])
 
+    def test_remigration_into_same_ledger_is_idempotent(self):
+        first = migrate(self.v1_dir, self.led_path, device="dev-mig")
+        second = migrate(self.v1_dir, self.led_path, device="dev-mig")
+        with Ledger(self.led_path) as led:
+            counts = {
+                table: led.db.execute(
+                    f"SELECT COUNT(*) FROM {table}"
+                ).fetchone()[0]
+                for table in ("events", "vouchers", "postings", "documents")
+            }
+            violations = led.invariants()
+        self.assertEqual(first["postings"], second["postings"])
+        self.assertEqual(counts["postings"], first["postings"])
+        self.assertEqual(counts["events"], first["events"])
+        self.assertEqual(violations, [])
+
     def test_migration_log_written(self):
         migrate(self.v1_dir, self.led_path, device="dev-mig")
         with Ledger(self.led_path) as led:

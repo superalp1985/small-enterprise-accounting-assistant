@@ -61,6 +61,32 @@ class SyncServerTests(unittest.TestCase):
         self.assertTrue(health["schema_version"])
         self.assertEqual(health["invariants"], [])
 
+    def test_bearer_token_rejects_missing_credentials_and_accepts_token(self):
+        hub = ss.HubStore(self.root / "secure-hub.db")
+        server = ss.serve(hub, port=0, auth_token="correct-horse")
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{server.server_address[1]}"
+            denied = ss.SyncClient(self.led, base, auth_token="wrong")
+            with self.assertRaises(ss.SyncError):
+                denied.health()
+            allowed = ss.SyncClient(self.led, base, auth_token="correct-horse")
+            self.assertTrue(allowed.health()["ok"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+            hub.close()
+
+    def test_non_loopback_hub_requires_explicit_token(self):
+        hub = ss.HubStore(self.root / "unsafe-hub.db")
+        try:
+            with self.assertRaises(ValueError):
+                ss.serve(hub, host="0.0.0.0", port=0, auth_token="")
+        finally:
+            hub.close()
+
     def test_health_route_alias(self):
         self.assertEqual(self.client.get("/health"), self.client.get("/"))
 
@@ -182,12 +208,25 @@ class SyncServerTests(unittest.TestCase):
         self.client.push()
         rows = sp.event_rows(self.led)
         target = dict(rows[-1])
-        target["payload_json"] = json.dumps(
-            {"template": "BANK_RECEIPT",
-             "params": {"date": "2026-03-01", "amount": "66.66", "note": "远端",
-                        "counterparty": "戊方"},
-             "legs": [], "occurred_at": "2026-03-01"}, ensure_ascii=False)
-        target["payload_sha256"] = "9" * 64
+        remote = Ledger(self.root / "remote-http-conflict.db", device="DEV-A")
+        try:
+            remote.append_event_idempotent(
+                target["event_id"], target["type"], target["occurred_at"],
+                {
+                    "template": "BANK_RECEIPT",
+                    "params": {
+                        "date": "2026-03-01", "amount": "66.66",
+                        "note": "远端", "counterparty": "戊方",
+                    },
+                    "legs": [],
+                    "occurred_at": "2026-03-01",
+                },
+                status="POSTED",
+                device="DEV-A",
+            )
+            target = dict(sp.event_rows(remote)[0])
+        finally:
+            remote.close()
         sp.merge_events(self.hub.ledger, [target], replay=False)
 
     def test_conflicts_route(self):

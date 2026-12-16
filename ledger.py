@@ -85,6 +85,20 @@ def _canonical(payload: dict) -> str:
     return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+def _event_hash(device: str, seq: int, type_: str, occurred_at: str,
+                payload_sha256: str, prev_hash: str, recorded_at: str) -> str:
+    chain_input = _canonical({
+        "device": device,
+        "seq": seq,
+        "type": type_,
+        "occurred_at": occurred_at,
+        "payload_sha256": payload_sha256,
+        "prev_hash": prev_hash,
+        "recorded_at": recorded_at,
+    })
+    return hashlib.sha256(chain_input.encode("utf-8")).hexdigest()
+
+
 def _guard_int(value: Any, name: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise FloatAmountError(f"{name} 必须是整数分，收到 {type(value).__name__}: {value!r}")
@@ -97,14 +111,30 @@ class Ledger:
     def __init__(self, path: str | Path, device: Optional[str] = None):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.device = device or device_id()
+        # A ledger directory is the accounting unit. Device names supplied by
+        # callers such as "event-center" or "sync-panel" are role labels and
+        # must not be shared by independent computers in the same sync group.
+        if str(self.path) == ":memory:":
+            self.device = device or device_id()
+        else:
+            self.device = device or device_id(
+                self.path.parent / DEFAULT_DEVICE_FILE
+            )
         # check_same_thread=False：同步中枢（ThreadingHTTPServer）跨线程用同一账本；
         # 并发由 HubStore.lock 串行化。
         self.db = sqlite3.connect(str(self.path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA synchronous=FULL")
         self.db.execute("PRAGMA foreign_keys=ON")
+        self.db.execute("PRAGMA busy_timeout=30000")
+        self.db.execute("PRAGMA wal_autocheckpoint=1000")
         self.migrate()
+        integrity = self.db.execute("PRAGMA integrity_check").fetchall()
+        if [str(row[0]) for row in integrity] != ["ok"]:
+            detail = "；".join(str(row[0]) for row in integrity[:5])
+            self.db.close()
+            raise sqlite3.DatabaseError(f"v2事件账本完整性检查失败：{detail}")
 
     # ---------- schema ----------
     def migrate(self):
@@ -156,10 +186,9 @@ class Ledger:
         body_sha = hashlib.sha256(body.encode("utf-8")).hexdigest()
         prev = self._last_hash(dev)
         recorded = _recorded(occurred)
-        chain_input = _canonical({"device": dev, "seq": seq, "type": type_,
-                                  "occurred_at": occurred_at, "payload_sha256": body_sha,
-                                  "prev_hash": prev, "recorded_at": recorded})
-        h = hashlib.sha256(chain_input.encode("utf-8")).hexdigest()
+        h = _event_hash(
+            dev, seq, type_, occurred_at, body_sha, prev, recorded
+        )
         self.db.execute(
             """INSERT INTO events(event_id, device_id, seq, type, occurred_at, recorded_at,
                                   status, source_artifact_sha256, source_doc_id,
@@ -186,10 +215,9 @@ class Ledger:
         seq = self._next_seq(dev)
         prev = self._last_hash(dev)
         recorded = _recorded(kw.pop("occurred", None))
-        chain_input = _canonical({"device": dev, "seq": seq, "type": type_,
-                                  "occurred_at": occurred_at, "payload_sha256": body_sha,
-                                  "prev_hash": prev, "recorded_at": recorded})
-        h = hashlib.sha256(chain_input.encode("utf-8")).hexdigest()
+        h = _event_hash(
+            dev, seq, type_, occurred_at, body_sha, prev, recorded
+        )
         self.db.execute(
             """INSERT INTO events(event_id, device_id, seq, type, occurred_at, recorded_at,
                                   status, source_artifact_sha256, source_doc_id,
@@ -369,18 +397,44 @@ class Ledger:
         for r in rows:
             if r["d"] != r["c"]:
                 bad.append(f"凭证不平：{r['voucher_no']} 借 {r['d']} 贷 {r['c']}")
-        # 哈希链
-        chain = self.db.execute(
-            "SELECT event_id, prev_hash, hash FROM events ORDER BY device_id, seq").fetchall()
+        # 载荷摘要与事件哈希：只连 prev 指针无法发现内容被原地修改。
+        rows = self.db.execute(
+            """SELECT event_id, device_id, seq, type, occurred_at, recorded_at,
+                      payload_json, payload_sha256, prev_hash, hash
+                 FROM events ORDER BY device_id, seq"""
+        ).fetchall()
         prev_by_dev: dict[str, str] = {}
-        for r in chain:
-            row = self.db.execute("SELECT device_id FROM events WHERE event_id=?", (r["event_id"],)).fetchone()
-            dev = row["device_id"]
-            expected_prev = prev_by_dev.get(dev, "GENESIS")
+        for r in rows:
+            try:
+                payload = json.loads(r["payload_json"])
+                canonical_payload = _canonical(payload)
+            except (TypeError, ValueError, json.JSONDecodeError):
+                bad.append(f"载荷不是有效 JSON：{r['event_id']}")
+                canonical_payload = ""
+            actual_payload_sha = hashlib.sha256(
+                canonical_payload.encode("utf-8")
+            ).hexdigest()
+            if actual_payload_sha != r["payload_sha256"]:
+                bad.append(f"载荷摘要不符：{r['event_id']}")
+            expected_prev = prev_by_dev.get(r["device_id"], "GENESIS")
             if r["prev_hash"] != expected_prev:
-                bad.append(f"哈希链断：{r['event_id']} prev={r['prev_hash']} 期望 {expected_prev}")
+                bad.append(
+                    f"哈希链断：{r['event_id']} prev={r['prev_hash']} "
+                    f"期望 {expected_prev}"
+                )
                 break
-            prev_by_dev[dev] = r["hash"]
+            expected_hash = _event_hash(
+                str(r["device_id"]),
+                int(r["seq"]),
+                str(r["type"]),
+                str(r["occurred_at"]),
+                str(r["payload_sha256"]),
+                str(r["prev_hash"]),
+                str(r["recorded_at"]),
+            )
+            if expected_hash != r["hash"]:
+                bad.append(f"事件哈希不符：{r['event_id']}")
+            prev_by_dev[r["device_id"]] = r["hash"]
         # 余额与分录一致
         recomputed = self._recompute_balances()
         stored = {r["account_code"] + "|" + r["period"]: r["closing_minor"]

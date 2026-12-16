@@ -69,6 +69,16 @@ OPTIONAL_TEXT_PARAMS = {
     "kind_text", "tax_item", "asset_name", "endsoree", "endorsee",
     "original_voucher", "template_id",
 }
+# Some event templates contain additive money components (for example a
+# platform settlement with no refund or deposit). Those components may be
+# zero, while the primary transaction amount must still be positive.
+ZERO_ALLOWED_MONEY_PARAMS = {
+    "fee", "commission", "deposit", "refund", "tax", "forfeit",
+    "process_fee", "proceeds", "depreciation", "salvage",
+    "discount_interest", "employer_social", "employee_social",
+    "withheld_iit", "withheld_social", "employer_part", "employee_part",
+    "profit", "declared", "prepaid", "premium",
+}
 PLACEHOLDER = "—"
 
 
@@ -194,7 +204,9 @@ class EventEntryController:
         for name, kind in self.type_info(code)["param_kinds"].items():
             value = (params or {}).get(name, "")
             if kind == "account":
-                if str(value).strip() not in self.eng.accounts:
+                raw = str(value).strip()
+                account_code = raw.split(None, 1)[0] if raw else ""
+                if account_code not in self.eng.accounts:
                     errors[name] = "请选择科目"
                 continue
             if kind == "bool":
@@ -235,7 +247,16 @@ class EventEntryController:
                 if kind == "rate":
                     Rate.from_text(text)
                 elif kind in ("money", "qty"):
-                    _to_fraction(text)
+                    number = _to_fraction(text)
+                    if number < 0:
+                        errors[name] = "金额不能为负数"
+                    elif number == 0 and not (
+                        kind == "money" and name in ZERO_ALLOWED_MONEY_PARAMS
+                    ):
+                        errors[name] = (
+                            "金额必须大于0" if kind == "money"
+                            else "数量必须大于0"
+                        )
                 elif kind == "text" and name == "date" and len(text) < 7:
                     errors[name] = "日期至少要精确到月（YYYY-MM）"
             except Exception as exc:
@@ -267,6 +288,11 @@ class EventEntryController:
                 out[pname] = code
             else:
                 out[pname] = PLACEHOLDER
+        for pname, kind in info["param_kinds"].items():
+            if kind == "account":
+                raw = str(out.get(pname, "") or "").strip()
+                if raw:
+                    out[pname] = raw.split(None, 1)[0]
         return out
 
     # ------------------------------------------------------------------ 预览

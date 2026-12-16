@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import os
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -15,7 +16,7 @@ from typing import Any, Optional
 
 import sync_pack as sp
 import sync_server as ss
-from ledger import Ledger
+from ledger import Ledger, device_id
 from policy_cloud import build_candidate, llm_candidate
 from policy_pack import PolicyPackStore
 
@@ -81,10 +82,26 @@ def import_back(led: Ledger, src: Path | str, *, merge_documents: bool = True,
             "conflicts_open": out["conflicts_open"]}
 
 
-def hub_status(base_url: str, *, timeout: float = 5.0) -> dict:
+def _token(token: Optional[str] = None) -> str:
+    return str(token if token is not None else os.environ.get(
+        "ACCOUNTINGDEMO_SYNC_TOKEN", ""
+    )).strip()
+
+
+def config_value(config: Any, key: str, default: str = "") -> str:
+    """Read a display setting from either a mapping or AppConfig-like object."""
+    if isinstance(config, dict):
+        value = config.get(key)
+    else:
+        value = getattr(config, key, None)
+    return str(value or default)
+
+
+def hub_status(base_url: str, *, timeout: float = 5.0,
+               auth_token: Optional[str] = None) -> dict:
     try:
         client = ss.SyncClient(Ledger(":memory:", device="probe"), base_url,
-                               timeout=timeout)
+                               timeout=timeout, auth_token=_token(auth_token))
         return {"online": True, **(client.health() or {})}
     except Exception as exc:
         return {"online": False, "error": str(exc)}
@@ -92,9 +109,12 @@ def hub_status(base_url: str, *, timeout: float = 5.0) -> dict:
 
 def push_to_hub(led: Ledger, base_url: str, *, since_seq: int = 0,
                 device: Optional[str] = None,
-                fallback_bundle: Optional[Path | str] = None) -> dict:
+                fallback_bundle: Optional[Path | str] = None,
+                auth_token: Optional[str] = None) -> dict:
     """推送；中枢不可达时降级为落地迁移包（`fallback_bundle` 给了才降级）。"""
-    client = ss.SyncClient(led, base_url, device=device)
+    client = ss.SyncClient(
+        led, base_url, device=device, auth_token=_token(auth_token)
+    )
     try:
         out = client.push(since_seq=since_seq)
         out["mode"] = "online"
@@ -110,9 +130,12 @@ def push_to_hub(led: Ledger, base_url: str, *, since_seq: int = 0,
 
 
 def pull_from_hub(led: Ledger, base_url: str, bundle: Optional[Path | str] = None,
-                  *, device: Optional[str] = None) -> dict:
+                  *, device: Optional[str] = None,
+                  auth_token: Optional[str] = None) -> dict:
     """拉取合并；中枢不可达时改为导入 U 盘包。"""
-    client = ss.SyncClient(led, base_url, device=device)
+    client = ss.SyncClient(
+        led, base_url, device=device, auth_token=_token(auth_token)
+    )
     try:
         out = client.pull_and_merge()
         out["mode"] = "online"
@@ -147,7 +170,7 @@ def pending_candidates(led: Ledger) -> list:
 
 
 def decide_candidate(led: Ledger, candidate_id: str, decision: str = "CONFIRM",
-                     by: str = "王秉钦", reason: str = "") -> dict:
+                     by: str = "当前用户", reason: str = "") -> dict:
     """人点击确认 → 生效（可回滚）；驳回 → REJECTED。"""
     store = PolicyPackStore(led)
     if decision == "CONFIRM":
@@ -171,7 +194,7 @@ def conflicts(led: Ledger, state: Optional[str] = "OPEN") -> list:
 
 
 def resolve(led: Ledger, conflict_id: str, choice: str = "LOCAL",
-            by: str = "王秉钦") -> dict:
+            by: str = "当前用户") -> dict:
     return sp.resolve_conflict(led, conflict_id, choice, by=by)
 
 
@@ -183,11 +206,15 @@ def to_text(payload: Any) -> str:
 class SyncModule(tk.Frame):
     """同步与政策候选面板。"""
 
-    def __init__(self, parent, config=None, authenticated=False, store=None):
+    def __init__(self, parent, config=None, authenticated=False, store=None,
+                 bridge=None, operator: str = "", on_projected=None):
         super().__init__(parent, bg="#F7F7F7")
         self.app_config = config or {}
         self.authenticated = authenticated
         self.store = store
+        self.bridge = bridge
+        self.operator = str(operator or "").strip() or "当前用户"
+        self.on_projected = on_projected
         self.led: Optional[Ledger] = None
         self.path: Optional[Path] = None
 
@@ -199,7 +226,11 @@ class SyncModule(tk.Frame):
         tk.Entry(bar, textvariable=self.path_var, width=46).pack(side="left", padx=4)
         tk.Label(bar, text="设备", bg="#EFEFEF", font=("DejaVu Sans", 9, "bold")).pack(
             side="left", padx=(10, 4))
-        self.device_var = tk.StringVar(value=DEVICE)
+        resolved_device = (
+            device_id(Path(store.data_dir) / ".ledger-device-id")
+            if store is not None else DEVICE
+        )
+        self.device_var = tk.StringVar(value=resolved_device)
         tk.Entry(bar, textvariable=self.device_var, width=14).pack(side="left", padx=4)
         self.summary_var = tk.StringVar(value="未连接")
         tk.Label(bar, textvariable=self.summary_var, bg="#EFEFEF",
@@ -250,11 +281,20 @@ class SyncModule(tk.Frame):
         right = tk.LabelFrame(body, text=" 在线模式（同步中枢） ", bg="#F7F7F7")
         right.grid(row=0, column=1, sticky="nsew", padx=4, pady=4)
         self.hub_var = tk.StringVar(
-            value=str((self.app_config or {}).get("hub_url") or DEFAULT_HUB))
+            value=config_value(self.app_config, "hub_url", DEFAULT_HUB))
+        self.sync_token_var = tk.StringVar(value=str(
+            config_value(self.app_config, "sync_token", "")
+            or os.environ.get("ACCOUNTINGDEMO_SYNC_TOKEN", "")
+        ))
         row = tk.Frame(right, bg="#F7F7F7"); row.pack(fill="x", padx=6, pady=3)
         tk.Label(row, text="中枢 URL", bg="#F7F7F7").pack(side="left")
         tk.Entry(row, textvariable=self.hub_var).pack(side="left", fill="x",
                                                       expand=True, padx=4)
+        row = tk.Frame(right, bg="#F7F7F7"); row.pack(fill="x", padx=6, pady=3)
+        tk.Label(row, text="访问令牌", bg="#F7F7F7").pack(side="left")
+        tk.Entry(row, textvariable=self.sync_token_var, show="*").pack(
+            side="left", fill="x", expand=True, padx=4
+        )
         btns = tk.Frame(right, bg="#F7F7F7"); btns.pack(fill="x", padx=6, pady=3)
         ttk.Button(btns, text="中枢状态", command=self._do_health).pack(
             side="left", padx=2)
@@ -328,9 +368,13 @@ class SyncModule(tk.Frame):
 
     def _connect(self):
         try:
-            self.led, self.path = open_ledger(self.store,
-                                              device=self.device_var.get().strip()
-                                              or DEVICE)
+            if self.bridge is not None:
+                self.led, self.path = self.bridge.ledger, self.bridge.path
+            else:
+                self.led, self.path = open_ledger(
+                    self.store,
+                    device=self.device_var.get().strip() or DEVICE,
+                )
         except Exception as exc:
             self.summary_var.set(f"打开失败：{exc}")
             self.status_var.set(f"打开账本失败：{exc}")
@@ -446,10 +490,14 @@ class SyncModule(tk.Frame):
             return
         self._say(f"已迁回：新增 {out['added']} / 跳过 {out['skipped']} / "
                   f"冲突 {out['conflicts']} / 单据 {out['documents']['documents']}")
+        self._publish_projection()
         self._refresh()
 
     def _do_health(self):
-        out = hub_status(self.hub_var.get().strip())
+        out = hub_status(
+            self.hub_var.get().strip(),
+            auth_token=self.sync_token_var.get(),
+        )
         if out.get("online"):
             self._say(f"中枢在线：事件 {out.get('events')} / 设备 "
                       f"{len(out.get('devices') or [])} / 冲突 {out.get('conflicts_open')}")
@@ -462,7 +510,8 @@ class SyncModule(tk.Frame):
         try:
             out = push_to_hub(self.led, self.hub_var.get().strip(),
                               since_seq=int(self.since_var.get() or 0),
-                              device=self.device_var.get().strip() or DEVICE)
+                              device=self.device_var.get().strip() or DEVICE,
+                              auth_token=self.sync_token_var.get())
         except Exception as exc:
             messagebox.showerror("同步", f"推送失败：{exc}")
             self._say(f"推送失败：{exc}")
@@ -475,7 +524,10 @@ class SyncModule(tk.Frame):
         if self.led is None:
             return
         try:
-            out = pull_from_hub(self.led, self.hub_var.get().strip())
+            out = pull_from_hub(
+                self.led, self.hub_var.get().strip(),
+                auth_token=self.sync_token_var.get(),
+            )
         except Exception as exc:
             messagebox.showerror("同步", f"拉取失败：{exc}")
             self._say(f"拉取失败：{exc}")
@@ -483,6 +535,7 @@ class SyncModule(tk.Frame):
         merged = out.get("merged") or {}
         self._say(f"[{out['mode']}] 拉回 {out.get('count', 0)} 条 / "
                   f"新增 {merged.get('added', 0)} / 重放 {merged.get('replayed', 0)}")
+        self._publish_projection()
         self._refresh()
 
     def _do_offline(self):
@@ -490,7 +543,8 @@ class SyncModule(tk.Frame):
             return
         try:
             out = push_to_hub(self.led, self.hub_var.get().strip() + ":1",
-                              fallback_bundle=self.dest_var.get().strip())
+                              fallback_bundle=self.dest_var.get().strip(),
+                              auth_token=self.sync_token_var.get())
         except Exception as exc:
             messagebox.showerror("同步", f"降级失败：{exc}")
             return
@@ -523,7 +577,7 @@ class SyncModule(tk.Frame):
         if not cid or self.led is None:
             return
         try:
-            out = decide_candidate(self.led, cid, "CONFIRM", by="王秉钦")
+            out = decide_candidate(self.led, cid, "CONFIRM", by=self.operator)
         except Exception as exc:
             messagebox.showerror("同步", f"确认失败：{exc}")
             return
@@ -536,7 +590,7 @@ class SyncModule(tk.Frame):
             return
         reason = "面板驳回"
         try:
-            decide_candidate(self.led, cid, "REJECT", by="王秉钦", reason=reason)
+            decide_candidate(self.led, cid, "REJECT", by=self.operator, reason=reason)
         except Exception as exc:
             messagebox.showerror("同步", f"驳回失败：{exc}")
             return
@@ -548,10 +602,17 @@ class SyncModule(tk.Frame):
         if not cid or self.led is None:
             return
         try:
-            out = resolve(self.led, cid, choice, by="王秉钦")
+            out = resolve(self.led, cid, choice, by=self.operator)
         except Exception as exc:
             messagebox.showerror("同步", f"裁决失败：{exc}")
             return
         self._say(f"已裁决 {cid} → {out['choice']}"
                   + ("（已重放）" if out.get("replayed") else ""))
+        self._publish_projection()
         self._refresh()
+
+    def _publish_projection(self):
+        if self.bridge is not None:
+            self.bridge.publish_ledger_change()
+        elif self.on_projected is not None:
+            self.on_projected()

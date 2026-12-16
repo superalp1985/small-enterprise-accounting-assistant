@@ -34,9 +34,11 @@ from modules import tax_workbench_module
 from modules import basic_accounting_module
 from modules import event_center_module
 from modules import sync_module
+from modules import cloud_update_module
 from modules import solo_workbench_module
 from modules.loading_dialog import ApproxProgressDialog
 from finance_store import FinanceDataStore
+from ledger_bridge import LedgerBridge
 from legal_notice import LEGAL_NOTICE_SUMMARY
 from management_dialogs import (
     company_profile_errors,
@@ -147,15 +149,24 @@ class AppConfig:
         self.vocab_path = self.project_root / profile["vocabPath"]
         self.semantic_categories_path = self.project_root / profile["semanticCategoriesPath"]
         configured_data_dir = Path(profile.get("dataDir", f"data/{self.profile_key}"))
+        data_root_override = os.environ.get("ACCOUNTINGDEMO_DATA_ROOT", "").strip()
         if getattr(sys, "frozen", False):
             writable_root = Path(
-                os.environ.get("ACCOUNTINGDEMO_DATA_ROOT", "")
+                data_root_override
                 or Path(os.environ.get("LOCALAPPDATA", Path.home()))
                 / "SmallEnterpriseAccounting"
             )
             parts = configured_data_dir.parts
             relative = Path(*parts[1:]) if parts and parts[0].lower() == "data" else configured_data_dir
             self.data_dir = writable_root / "data" / relative
+        elif data_root_override:
+            parts = configured_data_dir.parts
+            relative = (
+                Path(*parts[1:])
+                if parts and parts[0].lower() == "data"
+                else configured_data_dir
+            )
+            self.data_dir = Path(data_root_override).expanduser().resolve() / "data" / relative
         else:
             self.data_dir = self.project_root / configured_data_dir
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -262,6 +273,9 @@ class MainWindow(tk.Tk):
             config.profile_label,
             config.primary_accounting_standard,
         )
+        # One runtime accounting truth: legacy screens write through this
+        # bridge, while v2 remains the append-only, traceable ledger.
+        self.ledger_bridge = LedgerBridge(self.finance_store)
         self._refresh_company_identity(self.finance_store.get_settings())
         self._startup_safety_error = None
         try:
@@ -489,51 +503,52 @@ class MainWindow(tk.Tk):
         mode_bar = tk.Frame(self, bg=GRAY, height=45)
         mode_bar.pack(fill="x")
 
-        self.b_home = tk.Button(mode_bar, text="  本月工作台  ", font=FONT_B,
+        self.b_home = tk.Button(mode_bar, text="本月工作台", font=FONT_B,
                                    bg=BLUE, fg=WHITE, relief="flat", pady=10,
                                    cursor="hand2",
                                    command=lambda: self._switch_module("home"))
-        self.b_batch = tk.Button(mode_bar, text="  票据批量导入  ", font=FONT_B,
+        self.b_batch = tk.Button(mode_bar, text="票据批量导入", font=FONT_B,
                                    bg=GRAY, fg="#444", relief="flat", pady=10,
                                    cursor="hand2",
                                    command=lambda: self._switch_module("batch"))
-        self.b_manual = tk.Button(mode_bar, text="  完整手工录入  ", font=FONT_B,
+        self.b_manual = tk.Button(mode_bar, text="完整手工录入", font=FONT_B,
                                    bg=GRAY, fg="#444", relief="flat", pady=10,
                                    cursor="hand2",
                                    command=lambda: self._switch_module("manual"))
-        self.b_audit = tk.Button(mode_bar, text="  操作日志  ", font=FONT_B,
+        self.b_audit = tk.Button(mode_bar, text="操作日志", font=FONT_B,
                                    bg=GRAY, fg="#444", relief="flat", pady=10,
                                    cursor="hand2",
                                    command=lambda: self._switch_module("audit"))
-        self.b_vocab = tk.Button(mode_bar, text="  词库管理  ", font=FONT_B,
+        self.b_vocab = tk.Button(mode_bar, text="词库管理", font=FONT_B,
                                    bg=GRAY, fg="#444", relief="flat", pady=10,
                                    cursor="hand2",
                                    command=lambda: self._switch_module("vocab"))
-        self.b_basic = tk.Button(mode_bar, text="  对账与资产  ", font=FONT_B,
+        self.b_basic = tk.Button(mode_bar, text="对账与资产", font=FONT_B,
                                  bg=GRAY, fg="#444", relief="flat", pady=10,
                                  cursor="hand2",
                                  command=lambda: self._switch_module("basic"))
-        self.b_tax = tk.Button(mode_bar, text="  月结与导出  ", font=FONT_B,
+        self.b_tax = tk.Button(mode_bar, text="月结与导出", font=FONT_B,
                                bg=GRAY, fg="#444", relief="flat", pady=10,
                                cursor="hand2",
                                command=lambda: self._switch_module("tax"))
-        self.b_sync = tk.Button(mode_bar, text="  同步与政策  ", font=FONT_B,
-                                bg=GRAY, fg="#444", relief="flat", padx=10, pady=6,
+        self.b_sync = tk.Button(mode_bar, text="同步与政策", font=FONT_B,
+                                bg=GRAY, fg="#444", relief="flat", padx=6, pady=8,
                                 command=lambda: self._switch_module("sync"))
-        self.b_event = tk.Button(mode_bar, text="  事件中心  ", font=FONT_B,
+        self.b_cloud = tk.Button(mode_bar, text="云端更新", font=FONT_B,
+                                 bg=GRAY, fg="#444", relief="flat", padx=6, pady=8,
+                                 command=lambda: self._switch_module("cloud"))
+        self.b_event = tk.Button(mode_bar, text="事件中心", font=FONT_B,
                                  bg=GRAY, fg="#444", relief="flat", pady=10,
                                  cursor="hand2",
                                  command=lambda: self._switch_module("event"))
 
-        self.b_home.pack(side="left", padx=2)
-        self.b_batch.pack(side="left", padx=2)
-        self.b_manual.pack(side="left", padx=2)
-        self.b_audit.pack(side="left", padx=2)
-        self.b_vocab.pack(side="left", padx=2)
-        self.b_basic.pack(side="left", padx=2)
-        self.b_tax.pack(side="left", padx=2)
-        self.b_event.pack(side="left", padx=2)
-        self.b_sync.pack(side="left", padx=2)
+        for button in (
+            self.b_home, self.b_batch, self.b_manual, self.b_audit,
+            self.b_vocab, self.b_basic, self.b_tax, self.b_event,
+            self.b_sync, self.b_cloud,
+        ):
+            button.configure(font=FONT_S, padx=5, pady=8)
+            button.pack(side="left", padx=1)
 
         # 工具栏
         tool_bar = tk.Frame(self, bg=BG, pady=8)
@@ -605,11 +620,26 @@ class MainWindow(tk.Tk):
         # v2 事件中心（事件录入 + 追溯；账本 = <数据目录>/v2_ledger.db）
         self.event_module = event_center_module.EventCenterModule(
             self.content_frame, self.config, self.authenticated, self.finance_store,
+            bridge=self.ledger_bridge,
+            on_projected=self._on_basic_data_changed,
         )
         # v2 同步与政策候选（一键迁出/迁回、中枢同步、云端候选、冲突裁决）
         self.sync_module = sync_module.SyncModule(
             self.content_frame, self.config, self.authenticated, self.finance_store,
+            bridge=self.ledger_bridge,
+            operator=self.authenticated_operator,
+            on_projected=self._on_basic_data_changed,
         )
+        self.cloud_module = cloud_update_module.CloudUpdateModule(
+            self.content_frame,
+            self.config,
+            self.finance_store,
+            self.ledger_bridge,
+            operator=self.authenticated_operator,
+            on_vocabulary_updated=self._reload_vocabulary,
+            on_policy_updated=self._on_cloud_policy_applied,
+        )
+        self.ledger_bridge.on_projected = self._on_basic_data_changed
 
         # 默认显示一人公司月度工作台
         self._switch_module("home")
@@ -632,6 +662,7 @@ class MainWindow(tk.Tk):
         self.tax_module.pack_forget()
         self.event_module.pack_forget()
         self.sync_module.pack_forget()
+        self.cloud_module.pack_forget()
 
         # 更新按钮状态
         modules = {
@@ -644,6 +675,7 @@ class MainWindow(tk.Tk):
             "tax": self.b_tax,
             "event": self.b_event,
             "sync": self.b_sync,
+            "cloud": self.b_cloud,
         }
 
         for name, btn in modules.items():
@@ -689,6 +721,11 @@ class MainWindow(tk.Tk):
                 self.sync_module._connect()
             self._status_update(
                 "同步与政策 | 一键迁出/迁回 · 中枢同步 · 云端政策候选 · 冲突裁决")
+        elif module_name == "cloud":
+            self.cloud_module.pack(fill="both", expand=True)
+            self.cloud_module._refresh_candidates()
+            self._status_update(
+                "云端更新 | 政策规则 · 法律法规 · 语义词条 · 人工确认后生效")
 
     def _change_password(self):
         changed = show_change_password_dialog(
@@ -753,6 +790,19 @@ class MainWindow(tk.Tk):
         self.home_module.refresh()
         self._status_update("账套数据已恢复并重新载入")
 
+    def _reload_vocabulary(self, _result=None):
+        if self.semantic_matcher is not None and hasattr(
+            self.semantic_matcher, "reload"
+        ):
+            self.semantic_matcher.reload()
+        if hasattr(self.vocab_module, "_refresh"):
+            self.vocab_module._refresh()
+        self._status_update("语义词条已热更新，新的云端确认词条已生效")
+
+    def _on_cloud_policy_applied(self, _result=None):
+        self._on_basic_data_changed()
+        self._status_update("政策/法律依据已更新并刷新到账套与报表")
+
     def _open_log_view(self):
         """Open the in-app read-only log viewer."""
         self._switch_module("audit")
@@ -789,6 +839,11 @@ class MainWindow(tk.Tk):
             print("审计日志已保存")
         except Exception as e:
             print(f"保存审计日志时出错: {e}")
+
+        try:
+            self.ledger_bridge.close()
+        except Exception as e:
+            print(f"关闭v2事件账本时出错: {e}")
 
         try:
             self.finance_store.close()
@@ -886,7 +941,9 @@ def run_packaged_smoke_test() -> int:
         config.profile_label,
         config.primary_accounting_standard,
     )
+    bridge = None
     try:
+        bridge = LedgerBridge(store)
         required = {
             "model": config.model_config.model_path,
             "llama_cpu": config.llama_server_path,
@@ -896,11 +953,13 @@ def run_packaged_smoke_test() -> int:
         }
         missing = [name for name, path in required.items() if not path or not Path(path).exists()]
         integrity = store.integrity_check()
+        event_violations = bridge.ledger.invariants()
         result = {
-            "ok": not missing and integrity["ok"],
+            "ok": not missing and integrity["ok"] and not event_violations,
             "version": config.app_version,
             "missing": missing,
             "journal_mode": integrity["journal_mode"],
+            "event_ledger_violations": event_violations,
             "data_dir": str(config.data_dir),
         }
         output = os.environ.get("ACCOUNTINGDEMO_SMOKE_OUTPUT", "").strip()
@@ -910,6 +969,8 @@ def run_packaged_smoke_test() -> int:
             target.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         return 0 if result["ok"] else 2
     finally:
+        if bridge is not None:
+            bridge.close()
         store.close()
 
 

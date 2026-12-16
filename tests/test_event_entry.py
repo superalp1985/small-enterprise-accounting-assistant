@@ -64,13 +64,13 @@ class FieldSpecTests(unittest.TestCase):
         self.assertTrue(all(s.required for s in specs))
         self.assertEqual([s.as_dict()["name"] for s in specs][0], "amount")
 
-    def test_defaults_are_postable_for_every_type(self):
+    def test_defaults_include_every_field_for_every_type(self):
         bad = []
         for code in self.ctl.eng.all_codes():
             params = self.ctl.defaults(code)
-            errors = self.ctl.validate(code, params)
-            if errors:
-                bad.append((code, errors))
+            expected = set(self.ctl.type_info(code)["param_kinds"])
+            if set(params) != expected:
+                bad.append((code, expected - set(params)))
         self.assertEqual(bad, [], bad[:5])
 
     def test_account_field_has_choices(self):
@@ -117,6 +117,29 @@ class ValidateTests(unittest.TestCase):
         p = dict(self.params, amount="")
         self.assertIn("amount", self.ctl.validate("BANK_RECEIPT", p))
 
+    def test_zero_money_is_rejected_before_template_rendering(self):
+        p = dict(self.params, amount="0.00")
+        errors = self.ctl.validate("BANK_RECEIPT", p)
+        self.assertEqual(errors.get("amount"), "金额必须大于0")
+
+    def test_optional_platform_settlement_components_may_be_zero(self):
+        p = self.ctl.defaults("PLATFORM_SETTLEMENT")
+        p.update({
+            "gross": "1000.00", "commission": "50.00", "fee": "0.00",
+            "deposit": "0.00", "refund": "0.00", "tax": "10.00",
+            "platform": "抖音", "note": "抖音订单结算",
+        })
+        self.assertEqual(self.ctl.validate("PLATFORM_SETTLEMENT", p), {})
+
+    def test_additive_money_component_cannot_be_negative(self):
+        p = self.ctl.defaults("PLATFORM_SETTLEMENT")
+        p.update({
+            "gross": "1000.00", "commission": "50.00", "fee": "-1.00",
+            "deposit": "0.00", "refund": "0.00", "tax": "10.00",
+            "platform": "抖音", "note": "抖音订单结算",
+        })
+        self.assertIn("fee", self.ctl.validate("PLATFORM_SETTLEMENT", p))
+
     def test_bad_money(self):
         p = dict(self.params, amount="一千")
         self.assertIn("amount", self.ctl.validate("BANK_RECEIPT", p))
@@ -137,6 +160,23 @@ class ValidateTests(unittest.TestCase):
                 p[name] = "9999"
         errors = self.ctl.validate(code, p)
         self.assertTrue(any(errors.values()), errors)
+
+    def test_account_choice_label_is_accepted_and_normalized(self):
+        p = self.ctl.defaults("BANK_TRANSFER")
+        p.update({
+            "amount": "100.00", "date": "2026-12-05", "note": "平台提现",
+            "amount_from": "1012 其他货币资金",
+            "amount_to": "1002 银行存款",
+        })
+        self.assertEqual(self.ctl.validate("BANK_TRANSFER", p), {})
+        normalized = self.ctl.autofill("BANK_TRANSFER", p)
+        self.assertEqual(normalized["amount_from"], "1012")
+        self.assertEqual(normalized["amount_to"], "1002")
+        view = self.ctl.preview("BANK_TRANSFER", p, occurred_at="2026-12-05")
+        self.assertTrue(view["balanced"])
+        self.assertEqual(
+            [leg["account"] for leg in view["legs"]], ["1002", "1012"]
+        )
 
     def test_bad_lines_json(self):
         code = "OPENING_BALANCE"

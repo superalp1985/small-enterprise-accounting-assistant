@@ -20,8 +20,10 @@
 """
 from __future__ import annotations
 
+import hmac
 import io
 import json
+import os
 import sqlite3
 import threading
 import urllib.error
@@ -103,7 +105,7 @@ class HubStore:
             pass
 
 
-def make_handler(store: HubStore, cloud: Any = None):
+def make_handler(store: HubStore, cloud: Any = None, auth_token: str = ""):
     class Handler(BaseHTTPRequestHandler):
         server_version = "AccountingERPSync/2.0"
         protocol_version = "HTTP/1.1"
@@ -147,8 +149,24 @@ def make_handler(store: HubStore, cloud: Any = None):
             except json.JSONDecodeError as exc:
                 raise ValueError(f"JSON 解析失败：{exc}") from exc
 
+        def _authorized(self) -> bool:
+            if not auth_token:
+                return True
+            supplied = str(self.headers.get("Authorization") or "")
+            expected = f"Bearer {auth_token}"
+            if hmac.compare_digest(supplied, expected):
+                return True
+            self._send(
+                {"error": "未提供有效的同步访问令牌"},
+                status=401,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            return False
+
         # ---------- 路由 ----------
         def do_GET(self):                          # noqa: N802
+            if not self._authorized():
+                return
             url = urllib.parse.urlparse(self.path)
             qs = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
             store.lock.acquire()
@@ -188,6 +206,8 @@ def make_handler(store: HubStore, cloud: Any = None):
                 store.lock.release()
 
         def do_POST(self):                          # noqa: N802
+            if not self._authorized():
+                return
             url = urllib.parse.urlparse(self.path)
             ip = self.headers.get("X-Forwarded-For") or self.client_address[0]
             store.lock.acquire()
@@ -281,16 +301,28 @@ class HubServer(ThreadingHTTPServer):
     verbose = False
 
 
+def _is_loopback_host(host: str) -> bool:
+    return str(host).strip().lower() in {"127.0.0.1", "localhost", "::1"}
+
+
 def serve(store: HubStore, host: str = "127.0.0.1", port: int = 0, *,
-          cloud: Any = None, verbose: bool = False) -> HubServer:
-    httpd = HubServer((host, port), make_handler(store, cloud=cloud))
+          cloud: Any = None, verbose: bool = False,
+          auth_token: str = "") -> HubServer:
+    token = str(auth_token or "").strip()
+    if not _is_loopback_host(host) and not token:
+        raise ValueError("非本机监听必须设置同步访问令牌 auth_token")
+    httpd = HubServer(
+        (host, port),
+        make_handler(store, cloud=cloud, auth_token=token),
+    )
     httpd.verbose = verbose
+    httpd.auth_token = token
     return httpd
 
 
 def serve_forever(store: HubStore, host: str = "127.0.0.1", port: int = 8020, *,
-                  cloud: Any = None) -> int:
-    httpd = serve(store, host, port, cloud=cloud)
+                  cloud: Any = None, auth_token: str = "") -> int:
+    httpd = serve(store, host, port, cloud=cloud, auth_token=auth_token)
     actual = httpd.server_address[1]
     print(json.dumps({"hub": f"http://{host}:{actual}", "db": str(store.path),
                       "routes": list(_ROUTES)}, ensure_ascii=False))
@@ -313,11 +345,12 @@ class SyncClient:
     """离线优先的客户端：有网走中枢，没网走 U 盘包（断网降级）。"""
 
     def __init__(self, ledger: Ledger, base_url: str, *, timeout: float = 30.0,
-                 device: Optional[str] = None):
+                 device: Optional[str] = None, auth_token: str = ""):
         self.ledger = ledger
         self.base_url = base_url.rstrip("/")
         self.timeout = float(timeout)
         self.device = device or ledger.device
+        self.auth_token = str(auth_token or "").strip()
 
     # ---------- 底层 ----------
     def _request(self, method: str, path: str, body: Any = None,
@@ -326,6 +359,8 @@ class SyncClient:
         url = self.base_url + path
         data = raw
         hdrs = dict(headers or {})
+        if self.auth_token:
+            hdrs.setdefault("Authorization", f"Bearer {self.auth_token}")
         if body is not None:
             data = json.dumps(body, ensure_ascii=False, default=str).encode("utf-8")
             hdrs.setdefault("Content-Type", "application/json; charset=utf-8")
@@ -491,9 +526,11 @@ def main(argv: Optional[list] = None) -> int:
     ap.add_argument("--conflicts", action="store_true")
     ap.add_argument("--resolve", metavar="CONFLICT_ID")
     ap.add_argument("--choice", default="LOCAL", choices=("LOCAL", "REMOTE", "IGNORE"))
-    ap.add_argument("--by", default="王秉钦")
+    ap.add_argument("--by", default="当前用户")
     ap.add_argument("--device", help="客户端设备 id")
     ap.add_argument("--no-llm", action="store_true", help="中枢不接云端模型")
+    ap.add_argument("--token", default=os.environ.get("ACCOUNTINGDEMO_SYNC_TOKEN", ""),
+                    help="同步访问令牌（非本机监听时必填）")
     ap.add_argument("--merge-documents", action="store_true",
                     help="导入迁移包时合并单据（同一张发票不会变两张）")
     args = ap.parse_args(argv)
@@ -501,12 +538,13 @@ def main(argv: Optional[list] = None) -> int:
     if args.serve:
         store = HubStore(args.db)
         cloud = None if args.no_llm else cloud_candidate_factory(store.ledger)
-        return serve_forever(store, args.host, args.port, cloud=cloud)
+        return serve_forever(store, args.host, args.port, cloud=cloud,
+                             auth_token=args.token)
 
     led = Ledger(args.db, device=args.device or None)
     try:
         client = SyncClient(led, f"http://{args.host}:{args.port}",
-                            device=args.device)
+                            device=args.device, auth_token=args.token)
         if args.health:
             print(json.dumps(client.health(), ensure_ascii=False, indent=1))
         elif args.push:

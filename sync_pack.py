@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from events import EventEngine, TemplateError
-from ledger import Ledger
+from ledger import Ledger, _canonical, _event_hash, ulid
 
 REPO = Path(__file__).resolve().parent
 MANIFEST = "manifest.json"
@@ -43,6 +43,7 @@ CONFLICT_SEQ = "SEQ"
 CONFLICT_REPLAY = "REPLAY"
 CONFLICT_PACK = "PACK"
 CONFLICT_SCHEMA = "SCHEMA"
+CONFLICT_EVENT_HASH = "EVENT_HASH"
 
 
 def sha256_file(path: Path) -> str:
@@ -264,11 +265,24 @@ def merge_events(ledger: Ledger, rows: Iterable[dict], *, replay: bool = True,
                 continue
             _conflict(ledger, CONFLICT_PAYLOAD, event_id, row.get("device_id"),
                       {"payload_sha256": existing["payload_sha256"]},
-                      {"payload_sha256": payload_sha,
+                      {**dict(row),
+                       "payload_sha256": payload_sha,
                        "payload_json": row.get("payload_json") or "{}",
                        "status": row.get("status") or "POSTED",
                        "payload": json.loads(row.get("payload_json") or "{}")})
             out["conflicts"] += 1
+            continue
+        row_errors = _valid_event_row(row)
+        if row_errors:
+            _conflict(
+                ledger, CONFLICT_EVENT_HASH, event_id, row.get("device_id"),
+                {"reason": "incoming event failed integrity validation"},
+                {**dict(row), "errors": row_errors},
+            )
+            out["conflicts"] += 1
+            out["errors"].append(
+                f"{event_id}: " + "；".join(row_errors)
+            )
             continue
         try:
             ledger.db.execute(
@@ -284,7 +298,7 @@ def merge_events(ledger: Ledger, rows: Iterable[dict], *, replay: bool = True,
         except sqlite3.IntegrityError as exc:
             _conflict(ledger, CONFLICT_SEQ, event_id, row.get("device_id"),
                       {"device_id": row.get("device_id"), "seq": row.get("seq")},
-                      {"reason": str(exc)})
+                      {**dict(row), "reason": str(exc)})
             out["conflicts"] += 1
             continue
         out["added"] += 1
@@ -382,6 +396,117 @@ def _conflict(ledger: Ledger, kind: str, event_id: Optional[str], device: Option
     return conflict_id
 
 
+def _valid_event_row(row: dict) -> list[str]:
+    """Validate a transferred event before accepting it as a new local fact."""
+    errors = []
+    try:
+        payload = json.loads(str(row.get("payload_json") or ""))
+        if not isinstance(payload, dict):
+            raise ValueError("payload is not an object")
+        payload_text = _canonical(payload)
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return ["payload_json 不是合法 JSON 对象"]
+    expected_payload_sha = hashlib.sha256(
+        payload_text.encode("utf-8")
+    ).hexdigest()
+    if expected_payload_sha != str(row.get("payload_sha256") or ""):
+        errors.append("payload_sha256 不符")
+    try:
+        expected_hash = _event_hash(
+            str(row.get("device_id") or ""),
+            int(row.get("seq") or 0),
+            str(row.get("type") or ""),
+            str(row.get("occurred_at") or ""),
+            expected_payload_sha,
+            str(row.get("prev_hash") or ""),
+            str(row.get("recorded_at") or ""),
+        )
+    except (TypeError, ValueError):
+        errors.append("事件链路字段不完整")
+    else:
+        if expected_hash != str(row.get("hash") or ""):
+            errors.append("事件 hash 不符")
+    return errors
+
+
+def _append_remote_event(ledger: Ledger, remote: dict, *, event_id: str = "") -> str:
+    """Re-home a remote event on a collision-free local device chain."""
+    payload_text = str(remote.get("payload_json") or "{}")
+    payload = json.loads(payload_text)
+    status = str(remote.get("status") or "POSTED").upper()
+    rehome = "resolved-{}-{}".format(
+        ledger.device,
+        uuid.uuid4().hex[:8],
+    )
+    target_id = event_id or ulid()
+    inserted, created = ledger.append_event_idempotent(
+        target_id,
+        str(remote.get("type") or "ADJUSTMENT"),
+        str(remote.get("occurred_at") or dt.date.today().isoformat()),
+        payload,
+        device=rehome,
+        status=status,
+        source_artifact_sha256=remote.get("source_artifact_sha256"),
+        source_doc_id=remote.get("source_doc_id"),
+        occurred=remote.get("recorded_at") or _now(),
+    )
+    if not created:
+        return inserted
+    fresh = ledger.event(inserted)
+    replay_event(ledger, fresh)
+    return inserted
+
+
+def _replay_summary(ledger: Ledger, event_id: str) -> dict:
+    row = ledger.db.execute(
+        "SELECT voucher_no FROM postings WHERE event_id=? LIMIT 1",
+        (event_id,),
+    ).fetchone()
+    return {
+        "event_id": event_id,
+        "voucher_no": row["voucher_no"] if row else "",
+        "replayed": bool(row),
+    }
+
+
+def _append_reversal_for_event(ledger: Ledger, event_id: str) -> str:
+    """Append an opposite event for a posted local event; never edit history."""
+    rows = [dict(r) for r in ledger.db.execute(
+        """SELECT p.account_code, p.side, p.amount_minor, p.memo,
+                  v.voucher_date, v.period
+             FROM postings p JOIN vouchers v ON v.voucher_no=p.voucher_no
+            WHERE p.event_id=? AND v.status='POSTED'
+            ORDER BY p.voucher_no, p.line_no""",
+        (event_id,),
+    )]
+    if not rows:
+        return ""
+    lines = []
+    for index, row in enumerate(rows, start=1):
+        lines.append({
+            "line_no": index,
+            "account_code": row["account_code"],
+            "side": "C" if row["side"] == "D" else "D",
+            "amount_minor": int(row["amount_minor"]),
+            "memo": row.get("memo") or "冲突裁决冲销",
+        })
+    total = sum(item["amount_minor"] for item in lines)
+    date = rows[0]["voucher_date"]
+    reversal_id = ledger.append_event(
+        "ADJUSTMENT",
+        date,
+        {
+            "alloc_total_minor": total,
+            "lines": lines,
+            "reverses_event_id": event_id,
+            "memo": "同步冲突裁决：冲销原本地事件",
+        },
+        status="POSTED",
+    )
+    replay_event(ledger, ledger.event(reversal_id))
+    return reversal_id
+
+
 def conflicts(ledger: Ledger, state: Optional[str] = "OPEN") -> list:
     sql = "SELECT * FROM sync_conflicts"
     args: tuple = ()
@@ -411,21 +536,21 @@ def resolve_conflict(ledger: Ledger, conflict_id: str, choice: str = "LOCAL",
     event_id = row["event_id"]
     replayed = None
     if choice == "REMOTE" and row["kind"] == CONFLICT_PAYLOAD and event_id:
-        ledger.db.execute(
-            "UPDATE events SET payload_json=?, payload_sha256=?, status=? WHERE event_id=?",
-            (remote.get("payload_json") or row["local_json"],
-             remote.get("payload_sha256") or "", remote.get("status") or "POSTED",
-             event_id))
-        voucher_nos = [r[0] for r in ledger.db.execute(
-            "SELECT DISTINCT voucher_no FROM postings WHERE event_id=?", (event_id,))]
-        ledger.db.execute("DELETE FROM allocations WHERE event_id=?", (event_id,))
-        ledger.db.execute("DELETE FROM postings WHERE event_id=?", (event_id,))
-        for vn in voucher_nos:
-            ledger.db.execute("DELETE FROM vouchers WHERE voucher_no=?", (vn,))
-        fresh = ledger.db.execute(
-            "SELECT * FROM events WHERE event_id=?", (event_id,)).fetchone()
-        if fresh is not None:
-            replayed = replay_event(ledger, dict(fresh), engine=engine)
+        # Existing events are immutable. Preserve the local fact, append its
+        # reversal when posted, then import the chosen remote fact as a new
+        # event on a collision-free chain.
+        integrity = _valid_event_row(remote)
+        if integrity:
+            raise ValueError("远端事件完整性校验失败：" + "；".join(integrity))
+        _append_reversal_for_event(ledger, event_id)
+        fresh_id = _append_remote_event(ledger, remote)
+        replayed = _replay_summary(ledger, fresh_id)
+    elif choice == "REMOTE" and row["kind"] == CONFLICT_SEQ and event_id:
+        integrity = _valid_event_row(remote)
+        if integrity:
+            raise ValueError("远端事件完整性校验失败：" + "；".join(integrity))
+        fresh_id = _append_remote_event(ledger, remote, event_id=event_id)
+        replayed = _replay_summary(ledger, fresh_id)
     ledger.db.execute(
         """UPDATE sync_conflicts SET state=?, resolution=?, resolved_by=?, resolved_at=?
            WHERE conflict_id=?""",
@@ -643,7 +768,7 @@ def main(argv: Optional[list] = None) -> int:
     ap.add_argument("--conflicts", action="store_true", help="列出冲突")
     ap.add_argument("--resolve", metavar="CONFLICT_ID", help="处理冲突")
     ap.add_argument("--choice", default="LOCAL", choices=("LOCAL", "REMOTE", "IGNORE"))
-    ap.add_argument("--by", default="王秉钦")
+    ap.add_argument("--by", default="当前用户")
     args = ap.parse_args(argv)
 
     led = Ledger(args.ledger_db, device=args.device or None)

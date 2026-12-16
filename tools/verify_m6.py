@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -88,7 +89,11 @@ RESULTS: list = []
 
 
 def run(args, timeout=2400):
-    p = subprocess.run(args, cwd=REPO, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(
+        args, cwd=REPO, capture_output=True, encoding="utf-8", errors="replace",
+        env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
+        timeout=timeout,
+    )
     return p.returncode, p.stdout, p.stderr
 
 

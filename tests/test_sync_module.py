@@ -258,12 +258,25 @@ class SyncModuleLogicTests(unittest.TestCase):
     def _make_conflict(self):
         rows = sp.event_rows(self.led, device="DEV-T")
         target = dict(rows[-1])
-        target["payload_json"] = json.dumps(
-            {"template": "BANK_RECEIPT",
-             "params": {"date": "2026-03-01", "amount": "66.66", "note": "远端",
-                        "counterparty": "戊方"},
-             "legs": [], "occurred_at": "2026-03-01"}, ensure_ascii=False)
-        target["payload_sha256"] = "9" * 64
+        remote = Ledger(self.root / "remote-conflict.db", device="DEV-T")
+        try:
+            remote.append_event_idempotent(
+                target["event_id"], target["type"], target["occurred_at"],
+                {
+                    "template": "BANK_RECEIPT",
+                    "params": {
+                        "date": "2026-03-01", "amount": "66.66",
+                        "note": "远端", "counterparty": "戊方",
+                    },
+                    "legs": [],
+                    "occurred_at": "2026-03-01",
+                },
+                status="POSTED",
+                device="DEV-T",
+            )
+            target = dict(sp.event_rows(remote)[0])
+        finally:
+            remote.close()
         sp.merge_events(self.led, [target], replay=False)
 
     def test_conflicts_and_resolve_local(self):
@@ -295,6 +308,21 @@ class SyncModuleLogicTests(unittest.TestCase):
         self.assertEqual(sm.DEFAULT_HUB, "http://127.0.0.1:8020")
         self.assertEqual(sm.DEFAULT_MODEL, "hermes-current")
         self.assertEqual(sm.DEVICE, "sync-panel")
+
+    def test_config_value_supports_dict_and_app_config_object(self):
+        cfg = types.SimpleNamespace(hub_url="http://10.0.0.8:8020")
+        self.assertEqual(
+            sm.config_value(cfg, "hub_url", sm.DEFAULT_HUB),
+            "http://10.0.0.8:8020",
+        )
+        self.assertEqual(
+            sm.config_value({"hub_url": "http://dict:8020"}, "hub_url", sm.DEFAULT_HUB),
+            "http://dict:8020",
+        )
+        self.assertEqual(
+            sm.config_value(object(), "hub_url", sm.DEFAULT_HUB),
+            sm.DEFAULT_HUB,
+        )
 
 
 if __name__ == "__main__":

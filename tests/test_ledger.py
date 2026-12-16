@@ -124,6 +124,19 @@ class EventTests(LedgerBase):
         self.assertEqual(d1, d2)
         self.assertTrue(p.exists())
 
+    def test_default_device_id_is_scoped_to_ledger_directory(self):
+        path_a = Path(self.tmp.name) / "a" / "ledger.db"
+        path_b = Path(self.tmp.name) / "b" / "ledger.db"
+        led_a = Ledger(path_a)
+        led_b = Ledger(path_b)
+        try:
+            self.assertNotEqual(led_a.device, led_b.device)
+            self.assertTrue((path_a.parent / ".ledger-device-id").exists())
+            self.assertTrue((path_b.parent / ".ledger-device-id").exists())
+        finally:
+            led_a.close()
+            led_b.close()
+
 
 class PostingTests(LedgerBase):
     def test_float_guard(self):
@@ -149,6 +162,48 @@ class PostingTests(LedgerBase):
         self.led.add_posting("V-1", 2, "5001", "C", 90, eid)
         bad = self.led.invariants(voucher_no="V-1")
         self.assertTrue(any("凭证不平" in b for b in bad))
+
+    def test_tampered_payload_is_detected_even_when_allocation_still_balances(self):
+        eid = self.led.append_event(
+            "ADJUSTMENT", "2026-03-01",
+            {"alloc_total_minor": 100, "memo": "原摘要"},
+            status="DRAFT",
+        )
+        self.led.add_allocation(eid, "TEST", "target", 100)
+        self.assertEqual(self.led.invariants(), [])
+
+        # Simulate an external editor that can bypass the normal DB
+        # immutability trigger. The ledger invariant must still catch it.
+        self.led.db.execute("DROP TRIGGER events_content_immutable")
+        self.led.db.execute(
+            "UPDATE events SET payload_json=? WHERE event_id=?",
+            ('{"alloc_total_minor":100,"memo":"被篡改"}', eid),
+        )
+        self.led.db.commit()
+
+        bad = self.led.invariants()
+        self.assertTrue(any("载荷" in item or "哈希" in item for item in bad), bad)
+
+    def test_event_content_and_posted_status_are_database_immutable(self):
+        eid = self.led.append_event(
+            "ADJUSTMENT", "2026-03-01",
+            {"alloc_total_minor": 100},
+            status="POSTED",
+        )
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.led.db.execute(
+                "UPDATE events SET payload_json='{}' WHERE event_id=?",
+                (eid,),
+            )
+        self.led.db.rollback()
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.led.db.execute(
+                "UPDATE events SET status='DRAFT' WHERE event_id=?",
+                (eid,),
+            )
+        self.led.db.rollback()
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.led.db.execute("DELETE FROM events WHERE event_id=?", (eid,))
 
     def test_post_event_blocks_unbalanced(self):
         eid = self.mk_voucher([("1002", "D", 100), ("5001", "C", 90)])

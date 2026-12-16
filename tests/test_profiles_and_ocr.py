@@ -10,7 +10,15 @@ from main import AppConfig
 from account_catalog import SEMANTIC_FIELDS
 from model_runner import LlamaServerRunner, SemanticMatcher, format_match_details
 from modules.batch_import_module import _invoice_identity, _register_invoice_identity
-from modules.vocabulary_module import load_vocab, parse_terms, save_vocab, split_layer3
+from modules.vocabulary_module import (
+    find_conflicts,
+    join_layer_words,
+    layer_words,
+    load_vocab,
+    parse_terms,
+    save_vocab,
+    split_layer3,
+)
 from natural_entry import build_voucher_plan
 from ocr_service import OcrService
 
@@ -222,6 +230,28 @@ class AccountingProfileTests(unittest.TestCase):
 
         self.assertEqual(saved["version"], "test")
         self.assertEqual(saved["科目"][0]["layer2"], "新词")
+
+    def test_vocab_layer_helpers_support_v1_and_v2_and_resolve_conflicts(self):
+        self.assertEqual(
+            layer_words(["差旅费", "外勤费"]),
+            ["差旅费", "外勤费"],
+        )
+        self.assertEqual(
+            join_layer_words(["差旅费", "外勤费"]),
+            "差旅费、外勤费",
+        )
+        self.assertEqual(
+            layer_words("差旅费、外勤费"),
+            ["差旅费", "外勤费"],
+        )
+        conflicts = find_conflicts([
+            {"id": "1", "input": "茶叶", "subject": "1001",
+             "layer2": ["茶礼", "茶叶"], "layer3": []},
+            {"id": "2", "input": "茶具", "subject": "1002",
+             "layer2": ["茶叶"], "layer3": []},
+        ])
+        self.assertIn("茶叶", conflicts)
+        self.assertEqual(len(conflicts["茶叶"]), 2)
 
     def test_enterprise_three_layer_rules_only_auto_post_certain_terms(self):
         class NoopRunner:

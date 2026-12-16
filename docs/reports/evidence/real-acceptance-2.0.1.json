@@ -1,0 +1,596 @@
+{
+  "ok": true,
+  "version": "2.0.1",
+  "generated_at": "2026-12-17T01:06:47",
+  "environment": {
+    "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64"
+  },
+  "run_id": "real-20261217-010610-e2b878",
+  "run_root": "E:\\AccountingDemo-小企业会计\\build\\real-acceptance\\real-20261217-010610-e2b878",
+  "inputs": {
+    "platform_orders": {
+      "name": "ExportOrderList26704189950(1).xlsx",
+      "bytes": 101323,
+      "sha256": "bdf1fdb9e5675de579bc9cbf9cd9c311444b3fa27f0c2a66d03158f8639f1d72"
+    },
+    "tax_invoices_xls": {
+      "name": "全量发票查询导出结果-1.xls",
+      "bytes": 5075968,
+      "sha256": "b2382c845f0a876195d8f5e9506cf34b0120fc2ed4656e76705e2c7e4d5d01eb"
+    },
+    "tax_invoices_xlsx": {
+      "name": "全量发票查询导出结果.xlsx",
+      "bytes": 502635,
+      "sha256": "15123eaba3f89da7a70d5757caa4e354b08bdcaa7ac4875979885561f4013469"
+    }
+  },
+  "account": {
+    "company": "真实茶叶商贸企业（资料已脱敏）",
+    "credit_code": "92430424******2J6J",
+    "opening_date": "2025-12-01",
+    "account_count": 66,
+    "enabled_accounts": 66,
+    "opening_totals": {
+      "debit": 500000.0,
+      "credit": 500000.0,
+      "difference": 0.0
+    },
+    "ok": true,
+    "sqlite": [
+      "ok"
+    ],
+    "journal_mode": "wal",
+    "problems": []
+  },
+  "business": {
+    "platform": {
+      "rows": 1592,
+      "postable": 1271,
+      "blocked_closed_orders": 321,
+      "posted_vouchers": 1271,
+      "gross_amount": 447978.34,
+      "parse_seconds": 1.623,
+      "post_seconds": 4.22
+    },
+    "tax_invoices": {
+      "xls_rows": 5827,
+      "xlsx_rows": 1613,
+      "xlsx_blocked": 7,
+      "direction_verified_as_purchase": true,
+      "xls_parse_seconds": 1.99,
+      "xlsx_parse_seconds": 2.202,
+      "auto_match_types": {
+        "review_fallback": 132,
+        "semantic_bridge": 68
+      },
+      "bulk_reviewed": 200,
+      "bulk_reviewed_subject": "1405 库存商品",
+      "bulk_audit_fields": [
+        "会计科目"
+      ],
+      "posted_vouchers": 200,
+      "post_seconds": 1.391
+    },
+    "invoices_registered": 1471,
+    "event_center": {
+      "events": [
+        {
+          "code": "SALE_INVOICED",
+          "name": "开票销售",
+          "event_id": "01M9ZX3KQJ7K1RRBZWYXZ5BZ4S",
+          "voucher_no": "V-2026-07-0219",
+          "period": "2026-07"
+        },
+        {
+          "code": "SALE_RETURN",
+          "name": "销售退回",
+          "event_id": "01M9ZX3KQNRRPRPZYVF1RVZ810",
+          "voucher_no": "V-2026-07-0220",
+          "period": "2026-07"
+        },
+        {
+          "code": "PLATFORM_SETTLEMENT",
+          "name": "平台结算入账",
+          "event_id": "01M9ZX3KQRR0T85VXRH7WT1GQJ",
+          "voucher_no": "V-2026-07-0221",
+          "period": "2026-07"
+        },
+        {
+          "code": "PLATFORM_FEE",
+          "name": "平台投流/推广费",
+          "event_id": "01M9ZX3KQWXNXS8W42VGA07001",
+          "voucher_no": "V-2026-07-0222",
+          "period": "2026-07"
+        },
+        {
+          "code": "PLATFORM_FEE",
+          "name": "平台投流/推广费",
+          "event_id": "01M9ZX3KQYJETV0N8ZZE6DPPBS",
+          "voucher_no": "V-2026-07-0223",
+          "period": "2026-07"
+        },
+        {
+          "code": "BANK_TRANSFER",
+          "name": "内部划转",
+          "event_id": "01M9ZX3KR0PWZH2CXNYZBE38YR",
+          "voucher_no": "V-2026-07-0224",
+          "period": "2026-07"
+        },
+        {
+          "code": "PURCHASE_PAYMENT",
+          "name": "采购付款",
+          "event_id": "01M9ZX3KR2XHNKPN2Y4M9BZB5C",
+          "voucher_no": "V-2026-07-0225",
+          "period": "2026-07"
+        },
+        {
+          "code": "EXPENSE",
+          "name": "费用报销",
+          "event_id": "01M9ZX3KR491QTRZJ9F0S6JGH3",
+          "voucher_no": "V-2026-07-0226",
+          "period": "2026-07"
+        },
+        {
+          "code": "TRAVEL",
+          "name": "差旅费",
+          "event_id": "01M9ZX3KR7B3EET0Y9NBPXS66E",
+          "voucher_no": "V-2026-07-0227",
+          "period": "2026-07"
+        },
+        {
+          "code": "GOVERNMENT_GRANT",
+          "name": "政府补助",
+          "event_id": "01M9ZX3KR9261AXQDTG8FP0FWR",
+          "voucher_no": "V-2026-07-0228",
+          "period": "2026-07"
+        }
+      ],
+      "event_count": 10,
+      "codes": [
+        "SALE_INVOICED",
+        "SALE_RETURN",
+        "PLATFORM_SETTLEMENT",
+        "PLATFORM_FEE",
+        "PLATFORM_FEE",
+        "BANK_TRANSFER",
+        "PURCHASE_PAYMENT",
+        "EXPENSE",
+        "TRAVEL",
+        "GOVERNMENT_GRANT"
+      ],
+      "bank_reconciliation": {
+        "matched": 1,
+        "unmatched": 0
+      },
+      "zero_platform_components_accepted": true,
+      "account_dropdown_labels_accepted": true,
+      "government_grant_has_result": true
+    },
+    "history": {
+      "voucher_no": "V-2026-07-0226",
+      "event_before": 1482,
+      "event_after": 1483,
+      "adjustment_event": "ADJUSTMENT",
+      "original_event_unchanged": true,
+      "increment": 50.0
+    },
+    "cloud_updates": {
+      "upload_kind": "txt",
+      "upload_sha256": "bfaf9c37536c56f6aee5a63be122d69ef7c97e7e42ece2d5b4635a903022eda6",
+      "upload_chars": 81,
+      "policy_surcharge_before": 0.06,
+      "policy_surcharge_applied": 0.05,
+      "policy_surcharge_restored": 0.06,
+      "law_applied_then_removed": [
+        1,
+        0
+      ],
+      "vocab_reloaded_records": 330,
+      "vocab_applied": true,
+      "vocab_rolled_back": true,
+      "candidates": 3,
+      "state": "ROLLED_BACK",
+      "audit_errors": [],
+      "cloud_response_mode": "local-deterministic-fixture"
+    },
+    "tax_close": {
+      "payroll_voucher": "202607-0219",
+      "depreciation_voucher": "202607-0220",
+      "tax_accrual_can_post": false,
+      "tax_accrual_voucher": "",
+      "profit_close_voucher": "202607-0221",
+      "profit_close_unposted_then_reposted": true,
+      "period_archived": "2026-07",
+      "archived_period_write_blocked": true,
+      "month_end_blocking_count": 1,
+      "iit_rows": 1,
+      "stamp_rows": 1,
+      "annual_cit_ready": true,
+      "trial_difference": 0.0
+    },
+    "export": {
+      "path": "E:\\AccountingDemo-小企业会计\\build\\real-acceptance\\real-20261217-010610-e2b878\\output\\真实商贸企业-2026年7月-实机验收30表.xlsx",
+      "bytes": 373451,
+      "sheets": 30,
+      "formula_errors": 0,
+      "period": "2026-07"
+    },
+    "backup": {
+      "backup_path": "E:\\AccountingDemo-小企业会计\\build\\real-acceptance\\real-20261217-010610-e2b878\\data\\small_enterprise\\backups\\20261217-010645-真实业务验收恢复点.zip",
+      "backup_bytes": 1759163,
+      "backup_files": [
+        "accounting.db",
+        "bank_transactions.json",
+        "drafts.json",
+        "fixed_assets.json",
+        "invoices.json",
+        "ledger.json",
+        "opening_balances.json",
+        "operation_log.json",
+        "payroll.json",
+        "settings.json",
+        "stamp_duty.json",
+        "tax_adjustments.json",
+        "tax_periods.json",
+        "v2_ledger.db"
+      ],
+      "counts_before": {
+        "events": 1488,
+        "postings": 2991,
+        "vouchers": 2978,
+        "invoices": 1471
+      },
+      "counts_after": {
+        "events": 1488,
+        "postings": 2991,
+        "vouchers": 2978,
+        "invoices": 1471
+      },
+      "company_change_rolled_back": true,
+      "store_integrity": {
+        "ok": true,
+        "sqlite": [
+          "ok"
+        ],
+        "journal_mode": "wal",
+        "problems": []
+      },
+      "ledger_integrity": "ok",
+      "ledger_journal_mode": "wal"
+    }
+  },
+  "stages": [
+    {
+      "name": "企业建账、期初与完整性",
+      "ok": true,
+      "seconds": 0.059,
+      "detail": {
+        "company": "真实茶叶商贸企业（资料已脱敏）",
+        "credit_code": "92430424******2J6J",
+        "opening_date": "2025-12-01",
+        "account_count": 66,
+        "enabled_accounts": 66,
+        "opening_totals": {
+          "debit": 500000.0,
+          "credit": 500000.0,
+          "difference": 0.0
+        },
+        "ok": true,
+        "sqlite": [
+          "ok"
+        ],
+        "journal_mode": "wal",
+        "problems": []
+      }
+    },
+    {
+      "name": "真实平台订单与税务Excel批量导入",
+      "ok": true,
+      "seconds": 14.582,
+      "detail": {
+        "platform": {
+          "rows": 1592,
+          "postable": 1271,
+          "blocked_closed_orders": 321,
+          "posted_vouchers": 1271,
+          "gross_amount": 447978.34,
+          "parse_seconds": 1.623,
+          "post_seconds": 4.22
+        },
+        "tax_invoices": {
+          "xls_rows": 5827,
+          "xlsx_rows": 1613,
+          "xlsx_blocked": 7,
+          "direction_verified_as_purchase": true,
+          "xls_parse_seconds": 1.99,
+          "xlsx_parse_seconds": 2.202,
+          "auto_match_types": {
+            "review_fallback": 132,
+            "semantic_bridge": 68
+          },
+          "bulk_reviewed": 200,
+          "bulk_reviewed_subject": "1405 库存商品",
+          "bulk_audit_fields": [
+            "会计科目"
+          ],
+          "posted_vouchers": 200,
+          "post_seconds": 1.391
+        },
+        "invoices_registered": 1471
+      }
+    },
+    {
+      "name": "事件中心真实经营业务",
+      "ok": true,
+      "seconds": 1.248,
+      "detail": {
+        "events": [
+          {
+            "code": "SALE_INVOICED",
+            "name": "开票销售",
+            "event_id": "01M9ZX3KQJ7K1RRBZWYXZ5BZ4S",
+            "voucher_no": "V-2026-07-0219",
+            "period": "2026-07"
+          },
+          {
+            "code": "SALE_RETURN",
+            "name": "销售退回",
+            "event_id": "01M9ZX3KQNRRPRPZYVF1RVZ810",
+            "voucher_no": "V-2026-07-0220",
+            "period": "2026-07"
+          },
+          {
+            "code": "PLATFORM_SETTLEMENT",
+            "name": "平台结算入账",
+            "event_id": "01M9ZX3KQRR0T85VXRH7WT1GQJ",
+            "voucher_no": "V-2026-07-0221",
+            "period": "2026-07"
+          },
+          {
+            "code": "PLATFORM_FEE",
+            "name": "平台投流/推广费",
+            "event_id": "01M9ZX3KQWXNXS8W42VGA07001",
+            "voucher_no": "V-2026-07-0222",
+            "period": "2026-07"
+          },
+          {
+            "code": "PLATFORM_FEE",
+            "name": "平台投流/推广费",
+            "event_id": "01M9ZX3KQYJETV0N8ZZE6DPPBS",
+            "voucher_no": "V-2026-07-0223",
+            "period": "2026-07"
+          },
+          {
+            "code": "BANK_TRANSFER",
+            "name": "内部划转",
+            "event_id": "01M9ZX3KR0PWZH2CXNYZBE38YR",
+            "voucher_no": "V-2026-07-0224",
+            "period": "2026-07"
+          },
+          {
+            "code": "PURCHASE_PAYMENT",
+            "name": "采购付款",
+            "event_id": "01M9ZX3KR2XHNKPN2Y4M9BZB5C",
+            "voucher_no": "V-2026-07-0225",
+            "period": "2026-07"
+          },
+          {
+            "code": "EXPENSE",
+            "name": "费用报销",
+            "event_id": "01M9ZX3KR491QTRZJ9F0S6JGH3",
+            "voucher_no": "V-2026-07-0226",
+            "period": "2026-07"
+          },
+          {
+            "code": "TRAVEL",
+            "name": "差旅费",
+            "event_id": "01M9ZX3KR7B3EET0Y9NBPXS66E",
+            "voucher_no": "V-2026-07-0227",
+            "period": "2026-07"
+          },
+          {
+            "code": "GOVERNMENT_GRANT",
+            "name": "政府补助",
+            "event_id": "01M9ZX3KR9261AXQDTG8FP0FWR",
+            "voucher_no": "V-2026-07-0228",
+            "period": "2026-07"
+          }
+        ],
+        "event_count": 10,
+        "codes": [
+          "SALE_INVOICED",
+          "SALE_RETURN",
+          "PLATFORM_SETTLEMENT",
+          "PLATFORM_FEE",
+          "PLATFORM_FEE",
+          "BANK_TRANSFER",
+          "PURCHASE_PAYMENT",
+          "EXPENSE",
+          "TRAVEL",
+          "GOVERNMENT_GRANT"
+        ],
+        "bank_reconciliation": {
+          "matched": 1,
+          "unmatched": 0
+        },
+        "zero_platform_components_accepted": true,
+        "account_dropdown_labels_accepted": true,
+        "government_grant_has_result": true
+      }
+    },
+    {
+      "name": "旧界面修改与不可变追溯",
+      "ok": true,
+      "seconds": 1.134,
+      "detail": {
+        "voucher_no": "V-2026-07-0226",
+        "event_before": 1482,
+        "event_after": 1483,
+        "adjustment_event": "ADJUSTMENT",
+        "original_event_unchanged": true,
+        "increment": 50.0
+      }
+    },
+    {
+      "name": "云端更新上传、确认、应用与回滚",
+      "ok": true,
+      "seconds": 1.262,
+      "detail": {
+        "upload_kind": "txt",
+        "upload_sha256": "bfaf9c37536c56f6aee5a63be122d69ef7c97e7e42ece2d5b4635a903022eda6",
+        "upload_chars": 81,
+        "policy_surcharge_before": 0.06,
+        "policy_surcharge_applied": 0.05,
+        "policy_surcharge_restored": 0.06,
+        "law_applied_then_removed": [
+          1,
+          0
+        ],
+        "vocab_reloaded_records": 330,
+        "vocab_applied": true,
+        "vocab_rolled_back": true,
+        "candidates": 3,
+        "state": "ROLLED_BACK",
+        "audit_errors": [],
+        "cloud_response_mode": "local-deterministic-fixture"
+      }
+    },
+    {
+      "name": "税费准备、期末结转撤销与归档",
+      "ok": true,
+      "seconds": 9.402,
+      "detail": {
+        "payroll_voucher": "202607-0219",
+        "depreciation_voucher": "202607-0220",
+        "tax_accrual_can_post": false,
+        "tax_accrual_voucher": "",
+        "profit_close_voucher": "202607-0221",
+        "profit_close_unposted_then_reposted": true,
+        "period_archived": "2026-07",
+        "archived_period_write_blocked": true,
+        "month_end_blocking_count": 1,
+        "iit_rows": 1,
+        "stamp_rows": 1,
+        "annual_cit_ready": true,
+        "trial_difference": 0.0
+      }
+    },
+    {
+      "name": "30张报表与税务底稿导出",
+      "ok": true,
+      "seconds": 6.125,
+      "detail": {
+        "path": "E:\\AccountingDemo-小企业会计\\build\\real-acceptance\\real-20261217-010610-e2b878\\output\\真实商贸企业-2026年7月-实机验收30表.xlsx",
+        "bytes": 373451,
+        "sheets": 30,
+        "formula_errors": 0,
+        "period": "2026-07"
+      }
+    },
+    {
+      "name": "关闭重开、备份校验与恢复",
+      "ok": true,
+      "seconds": 1.847,
+      "detail": {
+        "backup_path": "E:\\AccountingDemo-小企业会计\\build\\real-acceptance\\real-20261217-010610-e2b878\\data\\small_enterprise\\backups\\20261217-010645-真实业务验收恢复点.zip",
+        "backup_bytes": 1759163,
+        "backup_files": [
+          "accounting.db",
+          "bank_transactions.json",
+          "drafts.json",
+          "fixed_assets.json",
+          "invoices.json",
+          "ledger.json",
+          "opening_balances.json",
+          "operation_log.json",
+          "payroll.json",
+          "settings.json",
+          "stamp_duty.json",
+          "tax_adjustments.json",
+          "tax_periods.json",
+          "v2_ledger.db"
+        ],
+        "counts_before": {
+          "events": 1488,
+          "postings": 2991,
+          "vouchers": 2978,
+          "invoices": 1471
+        },
+        "counts_after": {
+          "events": 1488,
+          "postings": 2991,
+          "vouchers": 2978,
+          "invoices": 1471
+        },
+        "company_change_rolled_back": true,
+        "store_integrity": {
+          "ok": true,
+          "sqlite": [
+            "ok"
+          ],
+          "journal_mode": "wal",
+          "problems": []
+        },
+        "ledger_integrity": "ok",
+        "ledger_journal_mode": "wal"
+      }
+    },
+    {
+      "name": "最终完整性、试算平衡与日志审计",
+      "ok": true,
+      "seconds": 0.581,
+      "detail": {
+        "event_count": 1488,
+        "posting_count": 2991,
+        "voucher_lines": 2978,
+        "invoices": 1471,
+        "trial_difference": 0.0,
+        "invariants": [],
+        "audit_log": {
+          "status": "valid",
+          "message": "完整性校验正常，共 1 条签名日志",
+          "legacy_count": 0,
+          "signed_count": 1
+        },
+        "batch_edit_log_found": true,
+        "crash_logs": [],
+        "integrity": {
+          "ok": true,
+          "sqlite": [
+            "ok"
+          ],
+          "journal_mode": "wal",
+          "problems": []
+        }
+      }
+    }
+  ],
+  "passed": 9,
+  "total": 9,
+  "final_state": {
+    "event_count": 1488,
+    "posting_count": 2991,
+    "voucher_lines": 2978,
+    "invoices": 1471,
+    "trial_difference": 0.0,
+    "invariants": [],
+    "audit_log": {
+      "status": "valid",
+      "message": "完整性校验正常，共 1 条签名日志",
+      "legacy_count": 0,
+      "signed_count": 1
+    },
+    "batch_edit_log_found": true,
+    "crash_logs": [],
+    "integrity": {
+      "ok": true,
+      "sqlite": [
+        "ok"
+      ],
+      "journal_mode": "wal",
+      "problems": []
+    }
+  }
+}

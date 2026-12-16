@@ -11,6 +11,7 @@
 6. 非 GUI 覆盖率 ≥ 85%
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -31,7 +32,11 @@ MIN_V2_COVERAGE = 90.0   # v2 新模块（money/ledger/migrate_v1_v2）
 
 
 def run(cmd, timeout=1800):
-    p = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(
+        cmd, cwd=REPO, capture_output=True, encoding="utf-8", errors="replace",
+        env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
+        timeout=timeout,
+    )
     return p.returncode, p.stdout, p.stderr
 
 

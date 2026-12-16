@@ -1,0 +1,8 @@
+{
+  "ok": true,
+  "version": "2.0.1",
+  "missing": [],
+  "journal_mode": "wal",
+  "event_ledger_violations": [],
+  "data_dir": "E:\\AccountingDemo-小企业会计\\build\\packaged-smoke-data\\data\\small_enterprise"
+}

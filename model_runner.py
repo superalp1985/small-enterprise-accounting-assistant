@@ -409,12 +409,29 @@ class SemanticMatcher:
     def __init__(self, runner: LlamaServerRunner, vocab_library: Path,
                  semantic_categories: Path, account_catalog: Optional[Path] = None):
         self.runner = runner
+        self.vocab_library_path = Path(vocab_library)
+        self.semantic_categories_path = Path(semantic_categories)
+        self.account_catalog_path = (
+            Path(account_catalog) if account_catalog is not None else None
+        )
         self.account_catalog = load_account_catalog(account_catalog)
         self.vocab_library = enrich_vocab_records(
             self._load_json(vocab_library), self.account_catalog
         )
         self.semantic_categories = self._load_json(semantic_categories)
         self._rule_preference = self._build_rule_preference()
+
+    def reload(self):
+        """Reload a confirmed cloud vocabulary update without restarting."""
+        self.vocab_library = enrich_vocab_records(
+            self._load_json(self.vocab_library_path),
+            self.account_catalog,
+        )
+        self.semantic_categories = self._load_json(
+            self.semantic_categories_path
+        )
+        self._rule_preference = self._build_rule_preference()
+        return len(self.vocab_library)
 
     def _build_rule_preference(self) -> Dict[str, str]:
         """L4 消歧规则：触发词 → 优先科目（规则 A 侧）。"""

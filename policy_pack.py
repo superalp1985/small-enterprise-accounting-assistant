@@ -343,7 +343,7 @@ class PolicyPackStore:
             out.append(row)
         return out
 
-    def confirm(self, candidate_id: str, by: str = "王秉钦",
+    def confirm(self, candidate_id: str, by: str = "当前用户",
                 signature: Optional[str] = None, notes: str = "") -> dict:
         """人工确认 → 包入库 + 规则生效 + 审计。**无确认永不自生效。**"""
         cand = self._candidate(candidate_id)
@@ -364,7 +364,7 @@ class PolicyPackStore:
         return {"candidate_id": candidate_id, "pack_id": pack_id, "applied": True,
                 "by": by, "pack": self.get_pack(pack_id)}
 
-    def reject(self, candidate_id: str, by: str = "王秉钦", reason: str = "") -> dict:
+    def reject(self, candidate_id: str, by: str = "当前用户", reason: str = "") -> dict:
         cand = self._candidate(candidate_id)
         if cand["state"] != "PENDING":
             raise PackError(f"候选状态非法：{cand['state']}")
@@ -453,7 +453,7 @@ class PolicyPackStore:
         return rows[0] if rows else None
 
     # ------------------------------------------------------------------ 生效 / 回滚
-    def apply(self, pack_id: str, by: str = "王秉钦",
+    def apply(self, pack_id: str, by: str = "当前用户",
               signature: Optional[str] = None, actor: Optional[str] = None) -> dict:
         """生效：旧包 RETIRED、新包 ACTIVE、规则写 rules 表、审计留痕。"""
         row = self.get_pack(pack_id)
@@ -493,7 +493,7 @@ class PolicyPackStore:
         return {"pack_id": pack_id, "applied_at": row["applied_at"], "by": by,
                 "rules": written, "effective_from": eff}
 
-    def rollback(self, pack_id: str, by: str = "王秉钦") -> dict:
+    def rollback(self, pack_id: str, by: str = "当前用户") -> dict:
         """回滚 = 让另一个包重新生效（不删记录）。"""
         row = self.get_pack(pack_id)
         if row is None:
@@ -672,7 +672,7 @@ def main(argv: Optional[list] = None) -> int:
     ap.add_argument("--verify", action="store_true", help="校验审计链")
     ap.add_argument("--basis", action="store_true", help="政策依据表")
     ap.add_argument("--rule-for", nargs=2, metavar=("DATE", "RULE_ID"), help="按日期回放")
-    ap.add_argument("--by", default="王秉钦")
+    ap.add_argument("--by", default="当前用户")
     args = ap.parse_args(argv)
 
     led = Ledger(args.ledger_db, device="policy-cli")

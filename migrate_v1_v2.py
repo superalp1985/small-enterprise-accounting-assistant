@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from datetime import datetime
@@ -63,6 +64,13 @@ def _read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _doc_id(doc_type: str, doc_key: str) -> str:
+    digest = hashlib.sha256(
+        f"{doc_type}|{doc_key}".encode("utf-8")
+    ).hexdigest()[:20]
+    return f"migdoc-{digest}"
+
+
 def event_type_for(v1_source: str, lines: list[dict]) -> str:
     mapped = SOURCE_MAP.get(v1_source)
     if mapped:
@@ -77,8 +85,17 @@ def event_type_for(v1_source: str, lines: list[dict]) -> str:
 
 def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
             version: str = "1.7.7") -> dict:
-    v1_dir = Path(v1_dir)
     ledger = Ledger(ledger_path, device=device)
+    try:
+        return _migrate_with_ledger(
+            Path(v1_dir), ledger, version=version
+        )
+    finally:
+        ledger.close()
+
+
+def _migrate_with_ledger(v1_dir: Path, ledger: Ledger, *,
+                         version: str) -> dict:
     if EVENT_TYPES.exists():
         ledger.register_event_types(json.loads(EVENT_TYPES.read_text(encoding="utf-8")))
 
@@ -104,26 +121,38 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
             payload_lines.append({"account_code": code, "debit_minor": d, "credit_minor": c,
                                   "subject": rec.get("subject", "")})
         period = str(opening[0].get("period") or "")[:7] or "0000-01"
-        eid = ledger.append_event(
-            "OPENING_BALANCE", f"{period}-01",
-            {"v1_total_minor": sum(abs(x["debit_minor"]) + abs(x["credit_minor"]) for x in payload_lines),
-             "opening": payload_lines, "v1_version": version},
-            status="POSTED", occurred=period + "-01")
-        stats["opening_events"] = 1
-        stats["events"] += 1
         vno = f"OPENING-{period}"
-        ledger.add_voucher(vno, f"{period}-01", "OPENING_BALANCE", status="POSTED")
-        stats["vouchers"] += 1
-        for i, rec in enumerate(payload_lines, start=1):
-            if rec["debit_minor"]:
-                ledger.add_posting(vno, i * 2 - 1, rec["account_code"], "D", rec["debit_minor"], eid,
-                                   memo=f"期初余额-{rec['subject']}")
-                stats["postings"] += 1
-            if rec["credit_minor"]:
-                ledger.add_posting(vno, i * 2, rec["account_code"], "C", rec["credit_minor"], eid,
-                                   memo=f"期初余额-{rec['subject']}")
-                stats["postings"] += 1
-        ledger.post_event(eid, vno)
+        existing = ledger.db.execute(
+            "SELECT event_id FROM postings WHERE voucher_no=? LIMIT 1",
+            (vno,),
+        ).fetchone()
+        if existing:
+            stats["opening_events"] = 1
+            stats["events"] += 1
+            stats["vouchers"] += 1
+            stats["postings"] += ledger.db.execute(
+                "SELECT COUNT(*) FROM postings WHERE voucher_no=?", (vno,)
+            ).fetchone()[0]
+        else:
+            eid = ledger.append_event(
+                "OPENING_BALANCE", f"{period}-01",
+                {"v1_total_minor": sum(abs(x["debit_minor"]) + abs(x["credit_minor"]) for x in payload_lines),
+                 "opening": payload_lines, "v1_version": version},
+                status="POSTED", occurred=period + "-01")
+            stats["opening_events"] = 1
+            stats["events"] += 1
+            ledger.add_voucher(vno, f"{period}-01", "OPENING_BALANCE", status="POSTED")
+            stats["vouchers"] += 1
+            for i, rec in enumerate(payload_lines, start=1):
+                if rec["debit_minor"]:
+                    ledger.add_posting(vno, i * 2 - 1, rec["account_code"], "D", rec["debit_minor"], eid,
+                                       memo=f"期初余额-{rec['subject']}")
+                    stats["postings"] += 1
+                if rec["credit_minor"]:
+                    ledger.add_posting(vno, i * 2, rec["account_code"], "C", rec["credit_minor"], eid,
+                                       memo=f"期初余额-{rec['subject']}")
+                    stats["postings"] += 1
+            ledger.post_event(eid, vno)
 
     # 2 v1 凭证 → 事件 + 凭证 + 分录
     grouped: dict[str, list[dict]] = {}
@@ -132,6 +161,26 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
 
     for vno, recs in grouped.items():
         posted = any(str(r.get("status") or "") != UNPOSTED for r in recs)
+        existing = ledger.db.execute(
+            "SELECT DISTINCT event_id FROM postings WHERE voucher_no=?",
+            (vno,),
+        ).fetchall()
+        if existing:
+            existing_postings = ledger.db.execute(
+                "SELECT side, amount_minor FROM postings WHERE voucher_no=?",
+                (vno,),
+            ).fetchall()
+            stats["events"] += len(existing)
+            stats["vouchers"] += 1
+            stats["postings"] += len(existing_postings)
+            stats["amount_minor_total"] += sum(
+                int(item["amount_minor"]) for item in existing_postings
+            )
+            key = str(recs[0].get("source") or "")
+            stats["source_types"][key] = stats["source_types"].get(key, 0) + 1
+            if not posted:
+                stats["skipped_unposted"] += 1
+            continue
         date_ = str(recs[0].get("date") or "")[:10] or None
         period = str(recs[0].get("period") or "")[:7] or (date_[:7] if date_ else "")
         if not date_:
@@ -169,8 +218,14 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
 
     # 3 发票 → documents
     for inv_idx, inv in enumerate(invoices if isinstance(invoices, list) else []):
-        doc_id = "doc-" + ulid()[:16]
-        doc_key = str(inv.get("invoice_no") or inv.get("id") or doc_id)
+        doc_key = str(
+            inv.get("invoice_no") or inv.get("id") or f"invoice-{inv_idx}"
+        )
+        doc_id = _doc_id("INVOICE", doc_key)
+        ledger.db.execute(
+            "DELETE FROM documents WHERE doc_type=? AND doc_key=?",
+            ("INVOICE", doc_key),
+        )
         ledger.db.execute(
             """INSERT OR REPLACE INTO documents(doc_id, artifact_sha256, doc_type, doc_key,
                     issuer, receiver, business_date, parser_version, facts_json)
@@ -201,12 +256,17 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
         if not isinstance(rows, list):
             continue
         for row_idx, row in enumerate(rows):
-            doc_id = "doc-" + ulid()[:16]
-            doc_key = str(row.get(keyfield) or doc_id)
+            raw_key = str(row.get(keyfield) or f"{doctype}-{row_idx}")
+            doc_key = raw_key
+            doc_id = _doc_id(doctype, doc_key)
             facts = dict(row)
             facts["origin_index"] = row_idx
             if doctype == "BANK_TXN":
                 facts.pop("fingerprint", None)
+            ledger.db.execute(
+                "DELETE FROM documents WHERE doc_type=? AND doc_key=?",
+                (doctype, doc_key),
+            )
             ledger.db.execute(
                 """INSERT OR REPLACE INTO documents(doc_id, artifact_sha256, doc_type, doc_key,
                         issuer, receiver, business_date, parser_version, facts_json)
@@ -231,10 +291,15 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
             else:
                 facts = {"_scalar": facts, "origin_index": doc_idx}
             ledger.db.execute(
+                "DELETE FROM documents WHERE doc_type=? AND doc_key=?",
+                (doctype, str(doc_key)),
+            )
+            ledger.db.execute(
                 """INSERT OR REPLACE INTO documents(doc_id, artifact_sha256, doc_type, doc_key,
                         issuer, receiver, business_date, parser_version, facts_json)
                    VALUES(?,?,?,?,?,?,?,?,?)""",
-                ("doc-" + ulid()[:16], None, doctype, str(doc_key), "", "", None,
+                (_doc_id(doctype, str(doc_key)),
+                 None, doctype, str(doc_key), "", "", None,
                  "v1-import", json.dumps(facts, ensure_ascii=False, sort_keys=True)))
             stats["side_documents"] += 1
     ledger.db.commit()
@@ -261,7 +326,6 @@ def migrate(v1_dir: Path, ledger_path: Path, device: str | None = None,
     stats["violations"] = violations
     stats["schema_version"] = ledger.db.execute(
         "SELECT value FROM schema_meta WHERE key='schema_version'").fetchone()["value"]
-    ledger.close()
     return stats
 
 

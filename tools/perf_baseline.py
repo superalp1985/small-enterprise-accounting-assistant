@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -168,8 +169,11 @@ def run(events: int, out_dir: Path) -> Dict[str, Any]:
     ledger.close()
 
     start = time.perf_counter()
-    proc = subprocess.run([PY, "tools/golden.py", "--check", "--via-v2"],
-                          cwd=REPO, capture_output=True, text=True)
+    proc = subprocess.run(
+        [PY, "tools/golden.py", "--check", "--via-v2"],
+        cwd=REPO, capture_output=True, encoding="utf-8", errors="replace",
+        env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
+    )
     timings["export30"] = round(time.perf_counter() - start, 3)
     tail = ((proc.stdout or "") + (proc.stderr or "")).strip().splitlines()
     counts["export30_rc"] = proc.returncode

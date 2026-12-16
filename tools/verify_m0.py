@@ -7,6 +7,7 @@
     tools/verify_m1.py …         # 后续里程碑同构
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -28,7 +29,11 @@ REQUIRED_DOCS = [
 
 
 def run(cmd, timeout=1800):
-    p = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(
+        cmd, cwd=REPO, capture_output=True, encoding="utf-8", errors="replace",
+        env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
+        timeout=timeout,
+    )
     return p.returncode, p.stdout, p.stderr
 
 

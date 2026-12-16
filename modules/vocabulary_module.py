@@ -155,6 +155,16 @@ def parse_terms(value) -> List[str]:
     return terms
 
 
+def layer_words(value) -> List[str]:
+    """Normalize v1 delimiter text and v2 term arrays to a clean word list."""
+    return parse_terms(value)
+
+
+def join_layer_words(words) -> str:
+    """Serialize an editable vocabulary layer using the v1-compatible format."""
+    return "、".join(layer_words(words))
+
+
 def split_layer3(value):
     """Separate editable colloquial terms from preserved conflict metadata.
 
