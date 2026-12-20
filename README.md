@@ -393,5 +393,5 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_windows_release.ps1
 </p>
 
 <p align="center">
-  README 人物视觉由 Dream2 API · <code>gpt-image-2</code> 生成
+
 </p>
