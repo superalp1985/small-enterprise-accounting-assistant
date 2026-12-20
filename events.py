@@ -19,6 +19,8 @@
 from __future__ import annotations
 
 import json
+import sqlite3
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 from fractions import Fraction
@@ -307,15 +309,6 @@ class EventEngine:
         return legs
 
     def _dynamic_legs(self, code, kind, spec, p, roundings, occurred_at) -> list:
-        if kind == "json":
-            if isinstance(value, str):
-                try:
-                    value = json.loads(value)
-                except Exception as exc:
-                    raise TemplateError(f"{code}.{name} 不是合法 JSON：{exc}") from exc
-            if not isinstance(value, dict):
-                raise TemplateError(f"{code}.{name} 必须是对象")
-            return dict(value)
         if kind == "lines":
             return self._lines_legs(code, p["lines"], roundings, occurred_at)
         if kind == "period_close":
@@ -366,55 +359,253 @@ class EventEngine:
     def _period_close_legs(self, period: str) -> list:
         mov = self._movements(period)
         legs: list[Leg] = []
-        for acc in PL_CREDIT:
+        enterprise_income = {"6001", "6051", "6111", "6301"}
+        enterprise_expense = {
+            "6401", "6402", "6403", "6601", "6602", "6603",
+            "6701", "6711", "6801", "6901",
+        }
+        all_mov = set(mov)
+        standard = ""
+        try:
+            row = self.led.db.execute(
+                "SELECT value FROM schema_meta "
+                "WHERE key='accounting_standard'"
+            ).fetchone()
+            if row and str(row["value"] or "").strip():
+                standard = str(row["value"]).strip()
+        except (sqlite3.Error, TypeError):
+            standard = ""
+        try:
+            for row in self.led.db.execute(
+                "SELECT facts_json FROM documents "
+                "WHERE doc_type='SETTINGS'"
+            ):
+                facts = json.loads(row["facts_json"] or "{}")
+                if str(facts.get("standard") or "") == "企业会计准则":
+                    standard = "企业会计准则"
+                    break
+        except (sqlite3.Error, TypeError, json.JSONDecodeError):
+            pass
+        # The product default is 小企业会计准则.  Never infer the accounting
+        # standard from whichever account codes happen to have movements.
+        use_enterprise = standard == "企业会计准则"
+        profit_account = "4103" if use_enterprise else "3103"
+        credit_accounts = (
+            enterprise_income if use_enterprise else set(PL_CREDIT)
+        )
+        debit_accounts = (
+            enterprise_expense if use_enterprise else set(PL_DEBIT)
+        )
+        for acc in sorted(credit_accounts):
             d, c = mov.get(acc, (0, 0))
-            if c - d > 0:                      # 贷方余额 → 结转：借该科目，贷本年利润
-                legs.append(Leg(acc, "D", c - d, "period_close"))
-                legs.append(Leg("3103", "C", c - d, "period_close"))
-        for acc in PL_DEBIT:
+            net = c - d
+            if net > 0:
+                legs.append(Leg(acc, "D", net, "period_close"))
+                legs.append(Leg(profit_account, "C", net, "period_close"))
+            elif net < 0:
+                legs.append(Leg(acc, "C", -net, "period_close"))
+                legs.append(Leg(profit_account, "D", -net, "period_close"))
+        for acc in sorted(debit_accounts):
             d, c = mov.get(acc, (0, 0))
-            if d - c > 0:                      # 借方余额 → 结转：借本年利润，贷该科目
-                legs.append(Leg("3103", "D", d - c, "period_close"))
-                legs.append(Leg(acc, "C", d - c, "period_close"))
+            net = d - c
+            if net > 0:
+                legs.append(Leg(profit_account, "D", net, "period_close"))
+                legs.append(Leg(acc, "C", net, "period_close"))
+            elif net < 0:
+                legs.append(Leg(profit_account, "C", -net, "period_close"))
+                legs.append(Leg(acc, "D", -net, "period_close"))
         if not legs:
             raise TemplateError(f"{period} 没有需要结转的损益科目")
         return legs
 
     def _year_close_legs(self, period: str) -> list:
-        d, c = self._movements(period, upto=True).get("3103", (0, 0))
+        movements = self._movements(period, upto=True)
+        standard = ""
+        try:
+            row = self.led.db.execute(
+                "SELECT value FROM schema_meta "
+                "WHERE key='accounting_standard'"
+            ).fetchone()
+            standard = str(row["value"] or "") if row else ""
+        except (sqlite3.Error, TypeError):
+            standard = ""
+        if not standard:
+            try:
+                row = self.led.db.execute(
+                    "SELECT facts_json FROM documents "
+                    "WHERE doc_type='SETTINGS' LIMIT 1"
+                ).fetchone()
+                if row:
+                    standard = str(
+                        json.loads(row["facts_json"] or "{}").get(
+                            "standard"
+                        ) or ""
+                    )
+            except (sqlite3.Error, TypeError, json.JSONDecodeError):
+                standard = ""
+        profit_account = "4103" if standard == "企业会计准则" else "3103"
+        undistributed = "4104" if profit_account == "4103" else "3104"
+        d, c = movements.get(profit_account, (0, 0))
         net = c - d                            # 贷方余额 = 累计净利润
         if net == 0:
             raise TemplateError(f"{period} 本年利润为零，无需结转")
         if net > 0:
-            return [Leg("3103", "D", net, "year_close"), Leg("3104", "C", net, "year_close")]
-        return [Leg("3104", "D", -net, "year_close"), Leg("3103", "C", -net, "year_close")]
+            return [
+                Leg(profit_account, "D", net, "year_close"),
+                Leg(undistributed, "C", net, "year_close"),
+            ]
+        return [
+            Leg(undistributed, "D", -net, "year_close"),
+            Leg(profit_account, "C", -net, "year_close"),
+        ]
 
     def _reversal_legs(self, original_voucher: str, ratio: Fraction) -> list:
-        """整单/部分冲销：原凭证每条腿反向，金额按 ratio 缩放（最大余数法保证两侧各自守恒）。"""
-        rows = self.led.db.execute(
-            """SELECT p.account_code AS code, p.side AS side, p.amount_minor AS minor,
-                      p.line_no AS line_no
-               FROM postings p WHERE p.voucher_no = ? ORDER BY p.line_no""",
-            (original_voucher,)).fetchall()
-        if not rows:
+        """Reverse the currently effective posted business, never raw stale rows.
+
+        The original voucher stays immutable. Bridge corrections are folded
+        into its effective balance, and prior REVERSAL events consume the
+        remaining reversible balance so repeated or partial reversals cannot
+        over-reverse or reverse an already fully reversed voucher.
+        """
+        try:
+            ratio = Fraction(ratio)
+        except (TypeError, ValueError, ZeroDivisionError) as exc:
+            raise TemplateError(f"冲销比例非法：{ratio!r}") from exc
+        if ratio <= 0 or ratio > 1:
+            raise TemplateError("冲销比例必须在 0 到 1 之间")
+        voucher = self.led.db.execute(
+            "SELECT status FROM vouchers WHERE voucher_no=?",
+            (str(original_voucher),),
+        ).fetchone()
+        if voucher is None:
+            raise TemplateError(f"原凭证不存在：{original_voucher}")
+        if str(voucher["status"] or "").upper() != "POSTED":
+            raise TemplateError(
+                f"原凭证 {original_voucher} 尚未正式过账，不能冲销"
+            )
+        base_rows = self.led.db.execute(
+            """SELECT p.account_code AS code, p.side AS side,
+                      p.amount_minor AS minor
+                 FROM postings p JOIN vouchers v ON v.voucher_no=p.voucher_no
+                WHERE p.voucher_no=? AND UPPER(v.status)='POSTED'
+                ORDER BY p.line_no""",
+            (str(original_voucher),),
+        ).fetchall()
+        if not base_rows:
             raise TemplateError(f"原凭证没有分录，无法冲销：{original_voucher}")
+        effective: dict[str, int] = defaultdict(int)
+        dynamic_effective = False
+        for row in base_rows:
+            signed = int(row["minor"]) * (
+                1 if str(row["side"]).upper() == "D" else -1
+            )
+            effective[str(row["code"])] += signed
+
+        # Fold posted runtime bridge corrections and already-issued
+        # REVERSAL events into the remaining reversible amount.
+        for posting in self.led.db.execute(
+            """SELECT p.account_code, p.side, p.amount_minor, e.type,
+                      e.payload_json
+                 FROM postings p JOIN vouchers v ON v.voucher_no=p.voucher_no
+                 JOIN events e ON e.event_id=p.event_id
+                WHERE UPPER(v.status)='POSTED' AND UPPER(e.status)='POSTED'
+                  AND e.type IN ('ADJUSTMENT', 'REVERSAL')"""
+        ):
+            payload = {}
+            try:
+                value = json.loads(posting["payload_json"] or "{}")
+                if isinstance(value, dict):
+                    payload = value
+            except (TypeError, json.JSONDecodeError):
+                payload = {}
+            logical_target = str(payload.get("adjusted_voucher_no") or "")
+            is_bridge_adjustment = (
+                payload.get("runtime_v1_sync")
+                and logical_target == str(original_voucher)
+                and str(posting["type"] or "").upper() == "ADJUSTMENT"
+            )
+            is_prior_reversal = (
+                str(posting["type"] or "").upper() == "REVERSAL"
+                and payload.get("template") == "REVERSAL"
+                and str(
+                    (payload.get("params") or {}).get("original_voucher")
+                    or ""
+                ) == str(original_voucher)
+            )
+            if not (is_bridge_adjustment or is_prior_reversal):
+                continue
+            dynamic_effective = True
+            signed = int(posting["amount_minor"]) * (
+                1 if str(posting["side"]).upper() == "D" else -1
+            )
+            effective[str(posting["account_code"])] += signed
+        effective = {
+            account: amount for account, amount in effective.items()
+            if int(amount) != 0
+        }
+        if not effective:
+            raise TemplateError(
+                f"原凭证 {original_voucher} 已无可冲销余额"
+            )
+        if not dynamic_effective:
+            legs: list[Leg] = []
+            for side in ("D", "C"):
+                sel = [
+                    row for row in base_rows
+                    if str(row["side"]).upper() == side
+                ]
+                if not sel:
+                    continue
+                exact = sum(Fraction(int(r["minor"])) for r in sel) * ratio
+                minor, _ev = _round_units(
+                    exact, scope="EVENT", rule_id="REVERSAL"
+                )
+                scaled, _ = allocate(
+                    minor, [Fraction(int(r["minor"])) for r in sel]
+                )
+                for row, amount in zip(sel, scaled):
+                    legs.append(
+                        Leg(
+                            str(row["code"]),
+                            _flip(side),
+                            amount,
+                            "reversal:effective",
+                        )
+                    )
+            return [leg for leg in legs if leg.minor != 0]
         legs: list[Leg] = []
         for side in ("D", "C"):
-            sel = [r for r in rows if r["side"] == side]
+            sel = [
+                (account, amount if side == "D" else -amount)
+                for account, amount in sorted(effective.items())
+                if (amount > 0 if side == "D" else amount < 0)
+            ]
             if not sel:
                 continue
-            exact = sum(Fraction(r["minor"]) for r in sel) * ratio   # 已是「分」量级
+            exact = sum(Fraction(value) for _account, value in sel) * ratio
             minor, _ev = _round_units(exact, scope="EVENT", rule_id="REVERSAL")
-            scaled, _ = allocate(minor, [Fraction(r["minor"]) for r in sel])
-            for r, value in zip(sel, scaled):
-                legs.append(Leg(r["code"], _flip(side), value, f"reversal:{r['line_no']}"))
-        return legs
+            scaled, _ = allocate(
+                minor, [Fraction(value) for _account, value in sel]
+            )
+            for (account, _value), amount in zip(sel, scaled):
+                legs.append(
+                    Leg(account, _flip(side), amount, "reversal:effective")
+                )
+        return [leg for leg in legs if leg.minor != 0]
 
     # ------------------------------------------------------------------ 过账
     def _next_voucher_no(self, period: str) -> str:
         row = self.led.db.execute(
-            "SELECT COUNT(*) AS n FROM vouchers WHERE period = ?", (period,)).fetchone()
-        return f"V-{period}-{row['n'] + 1:04d}"
+            "SELECT last_number FROM voucher_sequence WHERE period=?", (period,)
+        ).fetchone()
+        prefix = f"V-{period}-"
+        candidate = (row[0] if row else 0) + 1
+        while self.led.db.execute(
+            "SELECT 1 FROM vouchers WHERE voucher_no=?",
+            (f"{prefix}{candidate:04d}",),
+        ).fetchone():
+            candidate += 1
+        return f"{prefix}{candidate:04d}"
 
     def post(self, code: str, params: dict, *, occurred_at: str,
              voucher_no: Optional[str] = None, status: str = "POSTED",
@@ -423,20 +614,50 @@ class EventEngine:
         """渲染并落库：事件 + 凭证 + 分录 + 分摊。返回 event_id。"""
         if not occurred_at or len(occurred_at) < 7:
             raise TemplateError("occurred_at 至少要精确到月（YYYY-MM）")
-        rendered = self.render(code, params, occurred_at=occurred_at)
-        period = occurred_at[:7]
-        vn = voucher_no or self._next_voucher_no(period)
-        self.led.add_voucher(vn, occurred_at, source or code,
-                             status="POSTED" if status == "POSTED" else "DRAFT")
-        event_id = self.led.append_event(code, occurred_at, rendered.payload, status="DRAFT")
-        for line_no, leg in enumerate(rendered.legs, start=1):
-            posting_id = self.led.add_posting(vn, line_no, leg.account, leg.side,
-                                              leg.minor, event_id, memo=memo)
-            self.led.add_allocation(event_id, "POSTING", posting_id, leg.minor, rule_id=code)
-        if status == "POSTED":
-            self.led.post_event(event_id, vn)
+        if self.led.db.in_transaction:
+            raise TemplateError(
+                "账本连接存在未提交事务，不能执行独立过账"
+            )
+        with self.led.db:
+            self.led.db.execute("BEGIN IMMEDIATE")
+            period = occurred_at[:7]
+            try:
+                self.led.assert_open(period)
+            except LedgerError as exc:
+                raise TemplateError(str(exc)) from exc
+            rendered = self.render(code, params, occurred_at=occurred_at)
+            vn = voucher_no or self._next_voucher_no(period)
+            if memo:
+                rendered.payload["memo"] = memo
+            self.led.add_voucher(
+                vn, occurred_at, source or code,
+                status="POSTED" if status == "POSTED" else "DRAFT",
+                commit=False,
+            )
+            event_id = self.led.append_event(
+                code, occurred_at, rendered.payload,
+                status="POSTED" if status == "POSTED" else "DRAFT",
+                commit=False,
+            )
+            for line_no, leg in enumerate(rendered.legs, start=1):
+                posting_id = self.led.add_posting(
+                    vn, line_no, leg.account, leg.side,
+                    leg.minor, event_id, memo=memo, commit=False,
+                )
+                self.led.add_allocation(
+                    event_id, "POSTING", posting_id, leg.minor,
+                    rule_id=code, commit=False,
+                )
+            if status == "POSTED":
+                self.led.post_event(event_id, vn, commit=False)
         if audit_rounding:
-            self._audit_roundings(code, event_id, vn, rendered)
+            try:
+                self._audit_roundings(code, event_id, vn, rendered)
+            except Exception:
+                # Posting is already authoritative; a non-critical rounding
+                # diagnostics write must not report the accounting commit as
+                # failed or invite a duplicate retry.
+                pass
         return event_id
 
     def _audit_roundings(self, code, event_id, voucher_no, rendered) -> None:

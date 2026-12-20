@@ -385,6 +385,10 @@ def run_acceptance(
                 tax_xlsx, company["credit_code"], company["industry"], company["name"]
             )
             xlsx_parse_seconds = round(time.perf_counter() - started, 3)
+            # The workbook contains a 5,827-row authoritative invoice base
+            # sheet plus a 6,783-row line-item sheet. Reading the base sheet is
+            # the correct behavior and avoids counting multi-line invoices
+            # multiple times.
             _assert(len(tax_rows_xls) == 5827, f"税务XLS发票数异常：{len(tax_rows_xls)}")
             _assert(
                 len(tax_rows_xlsx) == 1613,
@@ -394,9 +398,15 @@ def run_acceptance(
                 all(row.get("invoice_type") == "进项" for row in tax_rows_xls),
                 "当前企业作为购方的真实发票被错误识别为销项",
             )
+            duplicate_xls = sum(bool(row.get("duplicate_invoice")) for row in tax_rows_xls)
+            unique_xls = len(tax_rows_xls) - duplicate_xls
             _assert(
-                len(tax_rows_xls) - sum(not row.get("non_postable") for row in tax_rows_xls) == 0,
-                "税务XLS存在未说明的不可入账发票",
+                unique_xls == 5827 and duplicate_xls == 0,
+                f"税务XLS去重计数异常：unique={unique_xls}, duplicate={duplicate_xls}",
+            )
+            _assert(
+                sum(bool(row.get("non_postable")) for row in tax_rows_xls) == 0,
+                "税务XLS基础表存在不可入账记录",
             )
             _assert(
                 sum(bool(row.get("non_postable")) for row in tax_rows_xlsx) == 7,
@@ -451,6 +461,8 @@ def run_acceptance(
                 },
                 "tax_invoices": {
                     "xls_rows": len(tax_rows_xls),
+                    "xls_unique_rows": unique_xls,
+                    "xls_duplicate_rows_visible": duplicate_xls,
                     "xlsx_rows": len(tax_rows_xlsx),
                     "xlsx_blocked": 7,
                     "direction_verified_as_purchase": True,
@@ -613,6 +625,11 @@ def run_acceptance(
         def cloud_updates_acceptance() -> dict:
             vocab_copy = run_root / "vocab_acceptance.json"
             shutil.copy2(REPO / "vocab_library_small_enterprise.json", vocab_copy)
+            semantic_copy = run_root / "semantic_categories_small_enterprise.json"
+            shutil.copy2(
+                REPO / "semantic_categories_small_enterprise.json",
+                semantic_copy,
+            )
             source_file = run_root / "政策原文上传样例.txt"
             source_file.write_text(
                 "财政部 税务总局公告2023年第19号 《关于增值税小规模纳税人减免增值税政策的公告》\n"
@@ -625,6 +642,7 @@ def run_acceptance(
             updates = CloudUpdateStore(
                 bridge.ledger,
                 vocab_path=vocab_copy,
+                semantic_categories_path=semantic_copy,
                 finance_store=store,
             )
             policy = create_candidate(
@@ -729,7 +747,7 @@ def run_acceptance(
             matcher = MR.SemanticMatcher(
                 None,
                 vocab_copy,
-                REPO / "semantic_categories_small_enterprise.json",
+                semantic_copy,
                 REPO / "account_catalog_small_enterprise.json",
             )
             reloaded = matcher.reload()

@@ -180,6 +180,38 @@ class RuleStoreTests(unittest.TestCase):
         activate_rule(self.led, RULE_ID_BY_KIND["vat"], v, on="2026-07-01")
         self.assertEqual(tax_rates(self.led, "2026-06-30")["vat_rate"], 0.01)
         self.assertEqual(tax_rates(self.led, "2026-07-01")["vat_rate"], 0.015)
+        self.assertEqual(
+            tax_rates(self.led, "2026-07-01")["vat_quarterly_exemption"],
+            300000.0,
+        )
+
+    def test_backward_overlap_with_scheduled_policy_is_rejected(self):
+        seed_builtin_rules(self.led, SETTINGS, effective_from="2026-01-01")
+        future = propose_rule(
+            self.led, "vat", {"rate": 0.02}, "2027-07-01",
+        )
+        activate_rule(
+            self.led, RULE_ID_BY_KIND["vat"], future, on="2027-07-01"
+        )
+        non_overlapping = propose_rule(
+            self.led, "vat", {"rate": 0.01}, "2027-01-01",
+            effective_to="2027-04-01",
+        )
+        activate_rule(
+            self.led, RULE_ID_BY_KIND["vat"], non_overlapping,
+            on="2027-01-01",
+        )
+        self.assertEqual(
+            tax_rates(self.led, "2027-08-01")["vat_rate"], 0.02
+        )
+        with self.assertRaisesRegex(ValueError, "继承字段不能越过来源规则失效日"):
+            propose_rule(
+                self.led, "vat", {"rate": 0.015}, "2027-01-01",
+                effective_to="2027-08-01",
+            )
+        self.assertEqual(
+            tax_rates(self.led, "2027-08-01")["vat_rate"], 0.02
+        )
 
     # ---------- 三税试算 ----------
     def _store(self, sales=500000.0, tax_amount=5000.0, cost=300000.0):
@@ -235,6 +267,70 @@ class RuleStoreTests(unittest.TestCase):
         self.assertEqual(preview["period"], "2026-12")
         self.assertIn("computed", preview)
         store.close()
+
+    def test_tax_preview_uses_rule_threshold_for_cit_qualification(self):
+        from policy_pack import PolicyPackStore
+
+        store = self._store()
+        seed_builtin_rules(self.led, SETTINGS, effective_from="2026-01-01")
+        settings = store.get_settings()
+        settings["tax"]["cit_taxable_income_limit"] = 100000
+        store.save_settings(settings)
+        pack = {
+            "pack_id": "pack-cit-threshold-preview",
+            "version": "2026.12",
+            "issued_at": "2026-11-20",
+            "effective_from": "2026-12-01",
+            "basis": [{
+                "doc_no": "财政部 税务总局公告2026年第99号",
+                "title": "小型微利企业所得税资格测试",
+                "date": "2026-11-20",
+            }],
+            "rules": [{
+                "rule_id": "cit-small-micro", "kind": "THRESHOLD",
+                "effective_from": "2026-12-01",
+                "body": {"threshold": 100000, "unit": "元"},
+            }],
+        }
+        store_pack = PolicyPackStore(self.led)
+        out = store_pack.propose(pack)
+        self.assertTrue(out["valid"], out["errors"])
+        store_pack.confirm(out["id"])
+        preview = tax_preview(self.led, store, "2026-12")
+        self.assertEqual(preview["rates"]["cit_taxable_threshold"], 100000)
+        self.assertFalse(preview["qualification"]["cit_small_micro"])
+        self.assertIsNone(preview["computed"]["cit_payable"])
+        self.assertFalse(preview["agreement"]["cit_payable"])
+        store.close()
+
+    def test_seed_preserves_false_qualification_and_income_limit_alias(self):
+        settings = {
+            "tax": {
+                "vat_rate": 0.01,
+                "surcharge_rate": 0.07,
+                "cit_rate": 0.25,
+                "small_low_profit": False,
+                "cit_taxable_income_limit": 1234567,
+                "vat_filing_frequency": "按月",
+                "vat_monthly_exemption_threshold": 80000,
+                "vat_quarterly_exemption_threshold": 250000,
+            },
+            "accounting": {"opening_date": "2026-01-01"},
+        }
+        seed_builtin_rules(self.led, settings)
+        rates = tax_rates(self.led, "2026-06-01")
+        self.assertFalse(rates["cit_small_micro"])
+        self.assertEqual(rates["cit_taxable_threshold"], 1234567)
+        self.assertEqual(rates["vat_frequency"], "按月")
+        self.assertEqual(rates["vat_monthly_exemption"], 80000)
+
+    def test_partial_rule_without_active_baseline_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "缺少完整有效基线字段"):
+            propose_rule(self.led, "vat", {"rate": 0.01}, "2027-01-01")
+        self.assertEqual(
+            self.led.db.execute("SELECT COUNT(*) FROM rules").fetchone()[0],
+            0,
+        )
 
     # ---------- CLI ----------
     def test_cli_seed_and_report(self):

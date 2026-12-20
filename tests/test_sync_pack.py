@@ -17,6 +17,7 @@ import sync_pack
 from finance_store import FinanceDataStore
 from ledger import Ledger
 from migrate_v1_v2 import migrate
+from tax_rules import seed_builtin_rules
 
 
 def build_v1(root: Path) -> Path:
@@ -454,7 +455,6 @@ class SyncPackTests(unittest.TestCase):
                         "body": {"rate": "1/100", "note": "同步包税率"}}]},
             source="unit-test")
         store.confirm(cand["id"] if isinstance(cand, dict) else cand, by="王秉钦")
-        store.apply(store.active_pack()["pack_id"], by="王秉钦")
         m = sync_pack.export_bundle(self.led_a, self.root / "withpack.zip")
         self.assertTrue(any(e["path"].startswith("packs/") for e in m["files"]))
         out = sync_pack.import_bundle(self.led_b, self.root / "withpack.zip")
@@ -471,6 +471,12 @@ class SyncPackTests(unittest.TestCase):
     def test_pack_conflict_different_sha(self):
         from policy_pack import PolicyPackStore
         for led, rate in ((self.led_a, "1/100"), (self.led_b, "3/100")):
+            seed_builtin_rules(led, {"tax": {
+                "vat_rate": 0.03, "surcharge_rate": 0.06, "cit_rate": 0.05,
+                "vat_monthly_exemption_threshold": 100000,
+                "vat_quarterly_exemption_threshold": 300000,
+                "vat_filing_frequency": "按季",
+            }})
             store = PolicyPackStore(led)
             cand = store.propose(
                 {"pack_id": "pack-same-id", "version": "v1", "issued_at": "2026-12-15",
@@ -480,7 +486,6 @@ class SyncPackTests(unittest.TestCase):
                  "rules": [{"rule_id": "vat-levy", "kind": "TAX_RATE",
                             "body": {"rate": rate}}]}, source="unit-test")
             store.confirm(cand["id"] if isinstance(cand, dict) else cand, by="王秉钦")
-            store.apply(store.active_pack()["pack_id"], by="王秉钦")
         sync_pack.export_bundle(self.led_a, self.root / "pa.zip")
         sync_pack.import_bundle(self.led_b, self.bundle)
         out = sync_pack.import_bundle(self.led_b, self.root / "pa.zip")

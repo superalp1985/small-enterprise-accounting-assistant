@@ -55,7 +55,6 @@
    "出差跑腿",
    "旅费",
    "盘缠",
-   "路费",
    "川资",
    "差旅补贴",
    "出差报销",
@@ -153,7 +152,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 2,
@@ -324,7 +326,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 3,
@@ -481,20 +486,7 @@
    "路费转账",
    "路费结算",
    "路费明细",
-   "交通费",
-   "会议费",
-   "办公用品",
-   "办公用品采购",
-   "打印耗材",
-   "咨询费",
-   "交通住宿费",
-   "出差费用",
-   "差旅费",
-   "技术服务费",
-   "培训费",
-   "教育经费",
-   "职工培训经费",
-   "通讯费"
+   "交通费"
   ],
   "logic": "与培训费在\"培训出行\"场景可能重合",
   "overlap_risk": "低",
@@ -502,7 +494,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 4,
@@ -669,7 +664,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 5,
@@ -829,7 +827,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 6,
@@ -905,7 +906,6 @@
    "师资费",
    "教材费",
    "课件费",
-   "资料费",
    "书本费",
    "培训资料",
    "考试费",
@@ -989,7 +989,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 7,
@@ -1144,19 +1147,7 @@
    "会务费付款",
    "会务费转账",
    "会务费结算",
-   "会务费明细",
-   "办公用品",
-   "办公用品采购",
-   "打印耗材",
-   "咨询费",
-   "交通住宿费",
-   "出差费用",
-   "差旅费",
-   "技术服务费",
-   "培训费",
-   "教育经费",
-   "职工培训经费",
-   "通讯费"
+   "会务费明细"
   ],
   "logic": "与培训费在\"培训会议\"、\"研讨班\"等场景高度重合",
   "overlap_risk": "高风险",
@@ -1164,7 +1155,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 8,
@@ -1313,11 +1307,7 @@
    "技术咨询费明细",
    "开发",
    "研发",
-   "技术服务费",
-   "培训费",
-   "教育经费",
-   "职工培训经费",
-   "通讯费"
+   "技术服务费"
   ],
   "logic": "与培训费在\"技术培训\"场景可能重合",
   "overlap_risk": "中",
@@ -1325,7 +1315,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 9,
@@ -1387,13 +1380,11 @@
    "律师服务",
    "法务费",
    "法律服务",
-   "诉讼费",
    "仲裁费",
    "公证费",
    "见证费",
    "尽职调查",
    "法律尽职",
-   "审计费",
    "审计服务",
    "会计服务",
    "代理记账",
@@ -1402,7 +1393,6 @@
    "代理报税",
    "税务代理",
    "税务筹划",
-   "评估费",
    "评估服务",
    "资产评估",
    "房产评估",
@@ -1479,15 +1469,7 @@
    "顾问费转账",
    "顾问费结算",
    "顾问费明细",
-   "咨询费",
-   "交通住宿费",
-   "出差费用",
-   "差旅费",
-   "技术服务费",
-   "培训费",
-   "教育经费",
-   "职工培训经费",
-   "通讯费"
+   "咨询费"
   ],
   "logic": "与培训费在\"咨询培训\"场景可能重合",
   "overlap_risk": "中",
@@ -1495,7 +1477,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 10,
@@ -1577,7 +1562,6 @@
    "专利维护",
    "商标费",
    "版权费",
-   "著作权",
    "知识产权",
    "发明费",
    "市场调研",
@@ -1656,7 +1640,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 11,
@@ -1764,7 +1751,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 12,
@@ -1869,7 +1859,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 13,
@@ -1972,7 +1965,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 14,
@@ -2089,7 +2085,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 15,
@@ -2192,7 +2191,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 16,
@@ -2297,7 +2299,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 17,
@@ -2399,7 +2404,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 18,
@@ -2504,7 +2512,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 19,
@@ -2607,7 +2618,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 20,
@@ -2710,7 +2724,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 21,
@@ -2814,7 +2831,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 22,
@@ -2856,7 +2876,6 @@
    "计提税金",
    "待缴税款",
    "增值税",
-   "所得税",
    "应交税费报销",
    "应交税费发票",
    "应交税费付款",
@@ -2916,7 +2935,8 @@
    "应交所得税付款",
    "应交所得税转账",
    "应交所得税结算",
-   "应交所得税明细"
+   "应交所得税明细",
+   "所得税"
   ],
   "logic": "企业基础负债科目",
   "overlap_risk": "高",
@@ -2924,7 +2944,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 23,
@@ -3041,7 +3064,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 24,
@@ -3141,7 +3167,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 25,
@@ -3240,7 +3269,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 26,
@@ -3340,7 +3372,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 27,
@@ -3450,7 +3485,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 28,
@@ -3557,8 +3595,7 @@
    "成本",
    "结转",
    "生产",
-   "主营业务成本",
-   "内容合作方分成成本"
+   "主营业务成本"
   ],
   "logic": "企业基础成本科目",
   "overlap_risk": "中",
@@ -3566,7 +3603,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 29,
@@ -3675,7 +3715,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 30,
@@ -3786,7 +3829,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 31,
@@ -3899,7 +3945,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 32,
@@ -4008,7 +4057,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 33,
@@ -4045,7 +4097,6 @@
    "交了管理费用",
    "买了管理费用",
    "买了管理费用的钱",
-   "上月管理费用",
    "管理费用费用",
    "老板管理费用",
    "管理费用怎么记",
@@ -4053,7 +4104,6 @@
    "管理费用要不要发票",
    "管理费用计入",
    "一笔管理费用",
-   "日常管理费用",
    "本月管理费用",
    "咨询管理费用",
    "软件管理费用",
@@ -4100,7 +4150,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 34,
@@ -4209,7 +4262,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 35,
@@ -4318,7 +4374,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 36,
@@ -4427,7 +4486,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 37,
@@ -4532,7 +4594,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 38,
@@ -4637,7 +4702,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 39,
@@ -4674,7 +4742,6 @@
    "相关营业外收入"
   ],
   "layer3": [
-   "政府补助",
    "违约金收入",
    "资产处置利得",
    "无需支付款项",
@@ -4745,7 +4812,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 40,
@@ -4856,7 +4926,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 41,
@@ -4959,7 +5032,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 42,
@@ -5062,7 +5138,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 43,
@@ -5165,7 +5244,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 44,
@@ -5268,7 +5350,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 45,
@@ -5374,7 +5459,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 46,
@@ -5480,7 +5568,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 47,
@@ -5583,7 +5674,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 48,
@@ -5688,7 +5782,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 49,
@@ -5791,7 +5888,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 50,
@@ -5894,7 +5994,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 51,
@@ -5997,7 +6100,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 52,
@@ -6100,7 +6206,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 53,
@@ -6203,7 +6312,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 54,
@@ -6306,7 +6418,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 55,
@@ -6409,7 +6524,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 56,
@@ -6512,7 +6630,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 57,
@@ -6615,7 +6736,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 58,
@@ -6718,7 +6842,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 59,
@@ -6821,7 +6948,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 60,
@@ -6924,7 +7054,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 61,
@@ -7032,7 +7165,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 62,
@@ -7135,7 +7271,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 63,
@@ -7238,7 +7377,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 64,
@@ -7341,7 +7483,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 65,
@@ -7444,7 +7589,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 66,
@@ -7547,7 +7695,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 67,
@@ -7650,7 +7801,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 68,
@@ -7761,7 +7915,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 69,
@@ -7861,7 +8018,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 70,
@@ -7961,7 +8121,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 71,
@@ -8070,7 +8233,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 72,
@@ -8177,7 +8343,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 73,
@@ -8280,7 +8449,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 74,
@@ -8386,7 +8558,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 75,
@@ -8492,7 +8667,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 76,
@@ -8601,7 +8779,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 77,
@@ -8721,7 +8902,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 78,
@@ -8832,11 +9016,7 @@
    "快手小店自营商品销售转账",
    "快手小店自营商品销售结算",
    "快手小店自营商品销售明细",
-   "平台商品销售收入",
-   "优选联盟佣金",
-   "平台带货佣金收入",
-   "快分销佣金",
-   "平台销售退回"
+   "平台商品销售收入"
   ],
   "logic": "公司作为销售方在平台自营店铺或直播间销售商品，按订单和履约资料确认主营业务收入",
   "overlap_risk": "不得把平台净提现额直接作为收入，应按订单含税金额、退款和平台扣费分别核对",
@@ -8844,7 +9024,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 79,
@@ -8966,7 +9149,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 80,
@@ -9015,7 +9201,6 @@
    "聚星商单",
    "互选广告",
    "蒲公英报备",
-   "花火商单",
    "品牌植入",
    "定制内容",
    "商务合作费",
@@ -9079,16 +9264,7 @@
    "磁力聚星商单收入转账",
    "磁力聚星商单收入结算",
    "磁力聚星商单收入明细",
-   "内容商业合作收入",
-   "蒲公英商单",
-   "充电计划",
-   "创作激励",
-   "创作者激励与打赏收入",
-   "平台商品销售收入",
-   "优选联盟佣金",
-   "平台带货佣金收入",
-   "快分销佣金",
-   "平台销售退回"
+   "内容商业合作收入"
   ],
   "logic": "公司按合同为品牌提供广告植入、定制视频、图文种草或其他内容商业合作，作为主营服务收入核算",
   "overlap_risk": "应结合合同、交付验收、平台结算单和发票确认收入时点及含税口径",
@@ -9096,7 +9272,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 81,
@@ -9217,7 +9396,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 82,
@@ -9265,7 +9447,6 @@
    "交易扣费",
    "渠道服务费",
    "商家佣金",
-   "技术费",
    "软件服务年费",
    "平台技术服务费报销",
    "平台技术服务费发票",
@@ -9327,10 +9508,7 @@
    "快手小店技术服务费明细",
    "快手小店技术服务费台账",
    "快手小店技术服务费入账",
-   "平台技术服务费",
-   "万相台推广",
-   "平台推广投流费",
-   "抖店投流"
+   "平台技术服务费"
   ],
   "logic": "平台为交易、店铺、支付或结算提供服务而向公司收取的技术服务费、交易服务费等，计入销售费用",
   "overlap_risk": "平台净额结算时必须从收入和退款中拆出，不得只按银行净到账额确认收入",
@@ -9338,7 +9516,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 83,
@@ -9459,7 +9640,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 84,
@@ -9577,7 +9761,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 85,
@@ -9694,7 +9881,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 86,
@@ -9813,7 +10003,10 @@
   "negative": [],
   "reviewed": true,
   "source": "内置",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "builtin",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 87,
@@ -9906,9 +10099,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 88,
@@ -10000,9 +10196,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 89,
@@ -10095,9 +10294,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 90,
@@ -10190,9 +10392,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 91,
@@ -10286,9 +10491,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 92,
@@ -10381,9 +10589,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 93,
@@ -10476,9 +10687,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 94,
@@ -10571,9 +10785,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 95,
@@ -10666,9 +10883,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 96,
@@ -10758,17 +10978,18 @@
    "平台结算单销售服务费",
    "保险费",
    "包装费",
-   "宣传费",
-   "平台技术服务费",
-   "万相台推广"
+   "宣传费"
   ],
   "logic": "《小企业会计准则》销售费用 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 97,
@@ -10844,9 +11065,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 98,
@@ -10939,9 +11163,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 99,
@@ -11034,9 +11261,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 100,
@@ -11129,9 +11359,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 101,
@@ -11224,9 +11457,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 102,
@@ -11319,9 +11555,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 103,
@@ -11409,9 +11648,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 104,
@@ -11504,9 +11746,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 105,
@@ -11599,9 +11844,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 106,
@@ -11694,9 +11942,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 107,
@@ -11789,9 +12040,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 108,
@@ -11884,9 +12138,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 109,
@@ -11979,9 +12236,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 110,
@@ -12074,9 +12334,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 111,
@@ -12169,9 +12432,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 112,
@@ -12264,9 +12530,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 113,
@@ -12357,15 +12626,6 @@
    "中介机构费",
    "代理费",
    "办公费",
-   "业务招待费",
-   "交通费",
-   "会议费",
-   "办公用品",
-   "咨询费",
-   "交通住宿费",
-   "技术服务费",
-   "培训费",
-   "通讯费",
    "咨询服务收入",
    "项目预收款",
    "差旅与招待",
@@ -12375,9 +12635,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 114,
@@ -12465,9 +12728,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 115,
@@ -12555,9 +12821,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 116,
@@ -12643,19 +12912,18 @@
    "打印",
    "办公用品",
    "办公用品采购",
-   "打印耗材",
-   "咨询费",
-   "交通住宿费",
-   "技术服务费",
-   "通讯费"
+   "打印耗材"
   ],
   "logic": "《小企业会计准则》管理费用-办公费 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 117,
@@ -12748,9 +13016,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 118,
@@ -12841,18 +13112,18 @@
    "宴请",
    "交通住宿费",
    "出差费用",
-   "差旅费",
-   "技术服务费",
-   "培训费",
-   "通讯费"
+   "差旅费"
   ],
   "logic": "《小企业会计准则》管理费用-差旅费 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 119,
@@ -12945,9 +13216,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 120,
@@ -13037,23 +13311,18 @@
    "平台结算单商务接待费",
    "业务招待费",
    "商务接待费",
-   "客情维护费",
-   "交通费",
-   "会议费",
-   "办公用品",
-   "咨询费",
-   "交通住宿费",
-   "技术服务费",
-   "培训费",
-   "通讯费"
+   "客情维护费"
   ],
   "logic": "《小企业会计准则》管理费用-业务招待费 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 121,
@@ -13148,9 +13417,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 122,
@@ -13242,16 +13514,18 @@
    "平台结算单职工培训经费",
    "培训费",
    "教育经费",
-   "职工培训经费",
-   "通讯费"
+   "职工培训经费"
   ],
   "logic": "《小企业会计准则》管理费用-职工教育经费 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 123,
@@ -13316,9 +13590,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 124,
@@ -13384,9 +13661,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 125,
@@ -13474,9 +13754,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 126,
@@ -13564,9 +13847,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 127,
@@ -13659,9 +13945,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 128,
@@ -13753,9 +14042,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 129,
@@ -13848,9 +14140,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 130,
@@ -13911,9 +14206,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 131,
@@ -13974,9 +14272,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 132,
@@ -14064,9 +14365,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 133,
@@ -14154,9 +14458,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 134,
@@ -14244,9 +14551,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 135,
@@ -14334,9 +14644,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 136,
@@ -14424,9 +14737,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 137,
@@ -14519,9 +14835,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 138,
@@ -14614,9 +14933,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 139,
@@ -14709,9 +15031,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 140,
@@ -14799,9 +15124,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 141,
@@ -14889,9 +15217,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 142,
@@ -14985,9 +15316,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 143,
@@ -15080,9 +15414,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 144,
@@ -15179,9 +15516,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 145,
@@ -15270,9 +15610,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 146,
@@ -15367,9 +15710,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 147,
@@ -15459,9 +15805,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 148,
@@ -15556,9 +15905,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 149,
@@ -15653,9 +16005,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 150,
@@ -15745,16 +16100,18 @@
    "政府",
    "接受捐赠",
    "政府补助收入",
-   "无需支付款项",
-   "政府补助"
+   "无需支付款项"
   ],
   "logic": "《小企业会计准则》营业外收入 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 151,
@@ -15817,9 +16174,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 152,
@@ -15887,9 +16247,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 153,
@@ -15984,9 +16347,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 154,
@@ -16081,9 +16447,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 155,
@@ -16178,9 +16547,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 156,
@@ -16275,9 +16647,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 157,
@@ -16370,23 +16745,25 @@
    "主营业务收入",
    "会员收入",
    "劳务收入",
-   "内容商业合作收入",
-   "花火商单",
-   "充电计划",
-   "平台商品销售收入",
-   "优选联盟佣金",
-   "平台销售退回",
    "增值税普通发票",
    "开票",
-   "预收"
+   "预收",
+   "增值税专用发票",
+   "数电票",
+   "红字发票",
+   "未开票收入",
+   "平台结算单"
   ],
   "logic": "《小企业会计准则》主营业务收入 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 158,
@@ -16476,9 +16853,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 159,
@@ -16573,9 +16953,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 160,
@@ -16670,9 +17053,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 161,
@@ -16767,9 +17153,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 162,
@@ -16864,9 +17253,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 163,
@@ -16961,9 +17353,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 164,
@@ -17023,9 +17418,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 165,
@@ -17117,9 +17515,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 166,
@@ -17210,9 +17611,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 167,
@@ -17304,9 +17708,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 168,
@@ -17401,9 +17808,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 169,
@@ -17438,7 +17848,6 @@
    "交了职工教育经费",
    "买了职工教育经费",
    "买了职工教育经费的钱",
-   "上月职工教育经费",
    "职工教育经费费用",
    "老板职工教育经费",
    "职工教育经费怎么记",
@@ -17482,9 +17891,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 170,
@@ -17573,9 +17985,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 171,
@@ -17666,9 +18081,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 172,
@@ -17728,9 +18146,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 173,
@@ -17817,9 +18238,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 174,
@@ -17906,9 +18330,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 175,
@@ -17968,9 +18395,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 176,
@@ -18057,9 +18487,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 177,
@@ -18146,9 +18579,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 178,
@@ -18235,9 +18671,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 179,
@@ -18319,18 +18758,18 @@
    "红字发票应交房产税",
    "未开票收入应交房产税",
    "平台结算单应交房产税",
-   "增值税",
-   "所得税",
-   "城建税",
-   "印花税"
+   "增值税"
   ],
   "logic": "《小企业会计准则》应交税费 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 180,
@@ -18424,9 +18863,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 181,
@@ -18491,9 +18933,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 182,
@@ -18585,9 +19030,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 183,
@@ -18679,9 +19127,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 184,
@@ -18778,16 +19229,18 @@
    "平台结算单存出保证金",
    "代垫款",
    "其他应收款",
-   "员工借支",
-   "平台店铺保证金"
+   "员工借支"
   ],
   "logic": "《小企业会计准则》其他应收款 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 185,
@@ -18852,9 +19305,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 186,
@@ -18919,9 +19375,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 187,
@@ -19015,9 +19474,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 188,
@@ -19111,9 +19573,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 189,
@@ -19213,9 +19678,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 190,
@@ -19315,9 +19783,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 191,
@@ -19417,9 +19888,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 192,
@@ -19508,9 +19982,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 193,
@@ -19570,9 +20047,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 194,
@@ -19661,9 +20141,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 195,
@@ -19758,9 +20241,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 196,
@@ -19849,9 +20335,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 197,
@@ -19911,9 +20400,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 198,
@@ -20002,9 +20494,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 199,
@@ -20093,9 +20588,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 200,
@@ -20184,9 +20682,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 201,
@@ -20272,16 +20773,18 @@
    "平台结算单定金",
    "预收",
    "预付",
-   "订金",
    "定金"
   ],
   "logic": "《小企业会计准则》预收账款 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 202,
@@ -20340,9 +20843,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 203,
@@ -20436,9 +20942,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 204,
@@ -20532,9 +21041,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 205,
@@ -20628,9 +21140,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 206,
@@ -20724,9 +21239,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 207,
@@ -20813,9 +21331,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 208,
@@ -20902,9 +21423,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 209,
@@ -20998,9 +21522,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 210,
@@ -21094,9 +21621,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 211,
@@ -21183,9 +21713,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 212,
@@ -21272,9 +21805,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 213,
@@ -21368,9 +21904,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 214,
@@ -21467,9 +22006,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 215,
@@ -21556,9 +22098,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 216,
@@ -21645,9 +22190,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 217,
@@ -21734,9 +22282,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 218,
@@ -21823,9 +22374,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 219,
@@ -21912,9 +22466,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 220,
@@ -21974,9 +22531,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 221,
@@ -22036,9 +22596,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 222,
@@ -22098,9 +22661,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 223,
@@ -22187,9 +22753,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 224,
@@ -22280,9 +22849,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 225,
@@ -22342,9 +22914,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 226,
@@ -22431,9 +23006,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 227,
@@ -22520,9 +23098,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 228,
@@ -22614,9 +23195,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 229,
@@ -22708,9 +23292,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 230,
@@ -22802,9 +23389,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 231,
@@ -22864,9 +23454,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 232,
@@ -22926,9 +23519,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 233,
@@ -23015,9 +23611,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 234,
@@ -23077,9 +23676,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 235,
@@ -23139,9 +23741,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 236,
@@ -23201,9 +23806,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 237,
@@ -23290,9 +23898,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 238,
@@ -23382,9 +23993,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 239,
@@ -23471,9 +24085,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 240,
@@ -23560,9 +24177,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 241,
@@ -23649,9 +24269,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 242,
@@ -23737,9 +24360,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 243,
@@ -23826,9 +24452,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 244,
@@ -23915,9 +24544,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 245,
@@ -24009,9 +24641,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 246,
@@ -24076,9 +24711,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 247,
@@ -24169,9 +24807,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 248,
@@ -24266,9 +24907,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 249,
@@ -24363,9 +25007,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 250,
@@ -24427,9 +25074,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 251,
@@ -24491,9 +25141,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 252,
@@ -24560,9 +25213,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 253,
@@ -24646,16 +25302,18 @@
    "平台结算单外埠存款",
    "其他货币资金",
    "外埠存款",
-   "微信商户余额",
-   "B站结算"
+   "微信商户余额"
   ],
   "logic": "《小企业会计准则》其他货币资金 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 254,
@@ -24750,9 +25408,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 255,
@@ -24839,9 +25500,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 256,
@@ -24928,9 +25592,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 257,
@@ -25025,9 +25692,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 258,
@@ -25114,9 +25784,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 259,
@@ -25203,9 +25876,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 260,
@@ -25294,9 +25970,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 261,
@@ -25391,9 +26070,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 262,
@@ -25480,9 +26162,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 263,
@@ -25569,9 +26254,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 264,
@@ -25669,9 +26357,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 265,
@@ -25758,9 +26449,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 266,
@@ -25847,9 +26541,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 267,
@@ -25936,9 +26633,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 268,
@@ -26025,9 +26725,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 269,
@@ -26094,9 +26797,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 270,
@@ -26191,9 +26897,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 271,
@@ -26280,9 +26989,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 272,
@@ -26369,9 +27081,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 273,
@@ -26466,9 +27181,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 274,
@@ -26525,9 +27243,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 275,
@@ -26584,9 +27305,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 276,
@@ -26674,9 +27398,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 277,
@@ -26763,9 +27490,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 278,
@@ -26822,9 +27552,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 279,
@@ -26881,9 +27614,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 280,
@@ -26967,9 +27703,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 281,
@@ -27026,9 +27765,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 282,
@@ -27085,9 +27827,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 283,
@@ -27182,9 +27927,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 284,
@@ -27241,9 +27989,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 285,
@@ -27327,9 +28078,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 286,
@@ -27416,9 +28170,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 287,
@@ -27475,9 +28232,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 288,
@@ -27534,9 +28294,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 289,
@@ -27623,9 +28386,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 290,
@@ -27713,9 +28479,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 291,
@@ -27810,9 +28579,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 292,
@@ -27902,9 +28674,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 293,
@@ -27970,9 +28745,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 294,
@@ -28032,9 +28810,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 295,
@@ -28121,9 +28902,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 296,
@@ -28210,9 +28994,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 297,
@@ -28299,9 +29086,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 298,
@@ -28388,9 +29178,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 299,
@@ -28477,9 +29270,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 300,
@@ -28539,9 +29335,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 301,
@@ -28628,9 +29427,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 302,
@@ -28690,9 +29492,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 303,
@@ -28781,9 +29586,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 304,
@@ -28870,9 +29678,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 305,
@@ -28964,9 +29775,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 306,
@@ -29061,9 +29875,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 307,
@@ -29151,9 +29968,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 308,
@@ -29242,9 +30062,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 309,
@@ -29331,9 +30154,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 310,
@@ -29428,9 +30254,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 311,
@@ -29525,9 +30354,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 312,
@@ -29615,9 +30447,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 313,
@@ -29706,9 +30541,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 314,
@@ -29803,9 +30641,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 315,
@@ -29900,9 +30741,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 316,
@@ -30000,9 +30844,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 317,
@@ -30091,9 +30938,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 318,
@@ -30188,9 +31038,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 319,
@@ -30280,9 +31133,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 320,
@@ -30370,9 +31226,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 321,
@@ -30460,9 +31319,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 322,
@@ -30551,9 +31413,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 323,
@@ -30639,21 +31504,18 @@
    "未开票收入花火商单",
    "平台结算单花火商单",
    "花火商单",
-   "蒲公英商单",
-   "充电计划",
-   "创作激励",
-   "平台商品销售收入",
-   "优选联盟佣金",
-   "平台带货佣金收入",
-   "平台销售退回"
+   "蒲公英商单"
   ],
   "logic": "《小企业会计准则》主营业务收入-内容商业合作收入 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 324,
@@ -30743,9 +31605,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 325,
@@ -30835,9 +31700,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 326,
@@ -30924,18 +31792,18 @@
    "平台结算单直播打赏",
    "充电计划",
    "创作激励",
-   "创作者激励与打赏收入",
-   "平台商品销售收入",
-   "优选联盟佣金",
-   "平台销售退回"
+   "创作者激励与打赏收入"
   ],
   "logic": "《小企业会计准则》主营业务收入-创作者激励与打赏 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 327,
@@ -31022,15 +31890,25 @@
    "钱包",
    "可提现",
    "结算账户",
-   "待结算"
+   "待结算",
+   "抖店",
+   "提现",
+   "快手小店",
+   "视频号小店",
+   "小红书店铺",
+   "B站",
+   "淘宝直播"
   ],
   "logic": "《小企业会计准则》其他货币资金-平台待结算款 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 328,
@@ -31125,9 +32003,12 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 329,
@@ -31220,16 +32101,18 @@
    "充值",
    "优选联盟佣金",
    "平台带货佣金收入",
-   "快分销佣金",
-   "平台销售退回"
+   "快分销佣金"
   ],
   "logic": "《小企业会计准则》主营业务收入-平台带货佣金 的标准说法",
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  },
  {
   "id": 330,
@@ -31321,8 +32204,11 @@
   "overlap_risk": "低",
   "distinction_rule": "",
   "negative": [],
-  "reviewed": false,
+  "reviewed": true,
   "source": "生成器",
-  "version": 2
+  "version": 2,
+  "review_status": "approved",
+  "reviewed_by": "curated-2.0.2",
+  "reviewed_at": "2026-12-19"
  }
 ]

@@ -5,7 +5,7 @@
     ../.venv/bin/python tools/verify_m8.py --full     # 10000 事件性能基线
 
 检查项
-  1 版本统一 2.0.1（config.json / README / CHANGELOG）
+  1 版本统一 2.0.2（config.json / README / CHANGELOG）
   2 打包清单含 v2 资产（schema/ 与 event_types_builtin.json）
   3 打包清单逐项存在（解析 small_enterprise.spec 的 datas）
   4 发布自检脚本的必需文件都在（check_public_release.ps1）
@@ -35,6 +35,10 @@ from typing import Any, Dict, List, Tuple
 REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
+TOOLS = Path(__file__).resolve().parent
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+from gate_utils import coverage_gates, format_coverage, suite_gate  # noqa: E402
 PY = sys.executable
 
 CONFIG = REPO / "config.json"
@@ -48,10 +52,10 @@ WINDOWS_DOC = REPO / "docs" / "v2" / "11-Windows打包与测试.md"
 STATE = REPO / "docs" / "v2" / "STATE.md"
 M8_REPORT = REPO / "docs" / "reports" / "M8-发布.md"
 
-MIN_TESTS = 760
+MIN_TESTS = 1043
 MIN_COVERAGE = 85.0
 MIN_V2 = 90.0
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 
 OMIT = ("modules/*,main.py,management_dialogs.py,text_context_menu.py,tests/*,"
         "installer/*,scripts/*,tools/*,ocr_service.py,model_runner.py")
@@ -64,6 +68,7 @@ SPEC_REQUIRED = ("schema", "event_types_builtin.json", "config.json",
                  "vocab_library_small_enterprise.json",
                  "semantic_categories_small_enterprise.json",
                  "account_catalog_small_enterprise.json",
+                 "models", "runtime",
                  "LICENSE", "NOTICE", "README.md")
 
 WINDOWS_DOC_KEYS = ("Inno Setup", "pyinstaller", "94 类", "30 张",
@@ -102,9 +107,10 @@ def pct(text: str) -> float:
 
 
 def spec_datas() -> List[str]:
-    """从 spec 里抓出所有 `project_root / "X"` 的资产名。"""
+    """解析实际 datas 中的资源根与文件，不依赖完整 Python 求值。"""
     text = SPEC.read_text(encoding="utf-8") if SPEC.exists() else ""
-    return re.findall(r'project_root\s*/\s*"([^"]+)"', text)
+    block = text.split("datas = [", 1)[-1].split("]", 1)[0]
+    return re.findall(r'/\s*"([^"]+)"', block)
 
 
 def ps1_required() -> List[str]:
@@ -171,12 +177,15 @@ def main(argv: List[str] | None = None) -> int:
     check("升级迁移（备份 → 迁移 → 校验）跑通", code_u == 0, summary)
 
     # ---------- 6 性能基线 ----------
+    gate_dir = REPO / "build" / "gate-m8"
+    gate_dir.mkdir(parents=True, exist_ok=True)
+    perf_output = gate_dir / "perf.json"
     code_p, out_p, err_p = run(
         [PY, "tools/perf_baseline.py", "--events", str(events),
-         "--out", "/tmp/m8-perf.json"], timeout=3600)
+         "--out", str(perf_output)], timeout=3600)
     perf: Dict[str, Any] = {}
     try:
-        perf = json.loads(Path("/tmp/m8-perf.json").read_text(encoding="utf-8"))
+        perf = json.loads(perf_output.read_text(encoding="utf-8"))
     except (ValueError, OSError):
         pass
     timings = perf.get("timings") or {}
@@ -193,40 +202,29 @@ def main(argv: List[str] | None = None) -> int:
           last_line(out_g + err_g))
 
     # ---------- 8 全量测试 ----------
-    code_t, out_t, err_t = run([PY, "-m", "unittest", "discover", "-s", "tests"])
     artifact_dir = REPO / "build"
     artifact_dir.mkdir(parents=True, exist_ok=True)
-    (artifact_dir / "m8-full-tests.log").write_text(
-        out_t + err_t, encoding="utf-8"
+    ok_t, test_summary, _ = suite_gate(
+        MIN_TESTS, artifact_dir / "m8-full-tests.log"
     )
-    if code_t != 0:
-        (artifact_dir / "m8-full-tests-failure.log").write_text(
-            out_t + err_t, encoding="utf-8"
-        )
-    m = re.search(r"Ran (\d+) tests", out_t + err_t)
-    ran = int(m.group(1)) if m else 0
-    check(f"全量测试 {ran} 用例全绿（≥{MIN_TESTS}）",
-          code_t == 0 and ran >= MIN_TESTS, last_line(out_t + err_t))
+    ran = int(test_summary.get("testsRun") or 0)
+    check(f"结构化全量测试 {ran} 项全绿且 skipped=0（≥{MIN_TESTS}）",
+          ok_t,
+          f"testsRun={ran} failures={test_summary.get('failures')} "
+          f"errors={test_summary.get('errors')} skipped={test_summary.get('skipped')} "
+          f"expectedFailures={test_summary.get('expectedFailures')}")
 
     # ---------- 9–10 覆盖率 ----------
-    code_cov, out_cov, err_cov = run(
-        [PY, "-m", "coverage", "run", "--source=.", "-m", "unittest",
-         "discover", "-s", "tests"]
-    )
-    if code_cov != 0:
-        artifact_dir = REPO / "build"
-        artifact_dir.mkdir(parents=True, exist_ok=True)
-        (artifact_dir / "m8-coverage-tests-failure.log").write_text(
-            out_cov + err_cov, encoding="utf-8"
-        )
-    _, out9, _ = run([PY, "-m", "coverage", "report", f"--omit={OMIT}"])
-    cov9 = pct(out9)
-    check(f"非 GUI 覆盖率 {cov9:.0f}% ≥ {MIN_COVERAGE:.0f}%", cov9 >= MIN_COVERAGE,
-          last_line(out9))
-    _, out10, _ = run([PY, "-m", "coverage", "report", "--include=" + V2_MODULES])
-    cov10 = pct(out10)
-    check(f"v2 新模块覆盖率 {cov10:.0f}% ≥ {MIN_V2:.0f}%", cov10 >= MIN_V2,
-          last_line(out10))
+    cov_results = coverage_gates(MIN_TESTS, [
+        {"label": "core", "omit": OMIT, "min_percent": MIN_COVERAGE},
+        {"label": "v2", "include": V2_MODULES, "min_percent": MIN_V2},
+    ])
+    ok9, cov9 = cov_results["core"]
+    ok10, cov10 = cov_results["v2"]
+    check(f"核心模块综合覆盖率 ≥ {MIN_COVERAGE:.0f}%（coverage 运行成功）",
+          ok9, format_coverage(cov9))
+    check(f"v2 模块综合覆盖率 ≥ {MIN_V2:.0f}%（coverage 运行成功）",
+          ok10, format_coverage(cov10))
 
     # ---------- 11 Windows 说明 ----------
     doc = WINDOWS_DOC.read_text(encoding="utf-8") if WINDOWS_DOC.exists() else ""
@@ -238,6 +236,7 @@ def main(argv: List[str] | None = None) -> int:
 
     # ---------- 12 文档齐备 ----------
     v2_docs = sorted((REPO / "docs" / "v2").glob("[01][0-9]-*.md"))
+    v2_numbers = {int(p.name[:2]) for p in v2_docs}
     reports = sorted((REPO / "docs" / "reports").glob("M[0-8]-*.md"))
     ms = set()
     for p in reports:
@@ -245,9 +244,10 @@ def main(argv: List[str] | None = None) -> int:
         if hit:
             ms.add(int(hit.group(1)))
     check("文档齐备（规范 00–11 + 里程碑报告 M0–M8）",
-          len(v2_docs) >= 12 and M8_REPORT.exists() and ms >= set(range(9)),
+          v2_numbers == set(range(12)) and M8_REPORT.exists() and ms == set(range(9)),
           f"规范={len(v2_docs)} 份；报告={len(reports)} 份"
-          f"（缺 {sorted(set(range(9)) - ms) or '无'}）")
+          f"（规范缺 {sorted(set(range(12)) - v2_numbers) or '无'}；"
+          f"报告缺 {sorted(set(range(9)) - ms) or '无'}）")
 
     # ---------- 13 PATENTS 收口 ----------
     notice = NOTICE.read_text(encoding="utf-8") if NOTICE.exists() else ""

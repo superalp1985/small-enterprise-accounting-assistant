@@ -7,7 +7,7 @@
 - 税率、阈值超范围（> 50%、< 0、单位不明）→ 拒
 - 未知 rule kind、未知 rule_id → 拒
 - 幻觉字段（pack 或 rule body 里多出白名单外的键）→ 拒
-- 生效日早于发文日、发文年份与文号年份差 > 2 → 拒
+- 生效日早于发文日、发文年份与文号年份差 > 10 → 拒
 - 提取不出任何规则（纯通知）→ 拒
 
 模型不可达或输出不是合法 JSON 时，降级为本地强解析器
@@ -18,6 +18,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import math
 import re
 import urllib.error
 import urllib.request
@@ -25,7 +26,15 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, Optional
 
-from policy_pack import PACK_KINDS, RULE_ID_BY_KIND, canonical_json, pack_sha256
+from policy_pack import (
+    ALLOWED_INCOMING_KEYS_BY_KIND,
+    ALLOWED_PACK_KINDS_BY_RULE,
+    PACK_KINDS,
+    RULE_ID_BY_KIND,
+    canonical_json,
+    pack_sha256,
+    validate_threshold_contract,
+)
 
 # ------------------------------------------------------------------ 常量
 MAX_RATE = Fraction(1, 2)          # 税率上限 50%
@@ -38,7 +47,7 @@ PACK_KEYS = {"pack_id", "version", "issued_at", "effective_from", "effective_to"
 BASIS_KEYS = {"doc_no", "title", "date", "expires", "url", "issuer"}
 RULE_KEYS = {"rule_id", "kind", "body", "effective_from", "effective_to", "note"}
 BODY_KEYS = {"rate", "threshold", "unit", "note", "applies_to", "form", "formula",
-             "mapping", "window", "expires", "title", "doc_no", "date"}
+             "mapping", "window", "expires", "title", "doc_no", "date", "period"}
 RULE_IDS = set(RULE_ID_BY_KIND.values())
 
 DOC_NO_RE = re.compile(
@@ -46,16 +55,19 @@ DOC_NO_RE = re.compile(
     r"\s*(\d{4})\s*年第\s*(\d+)\s*号")
 TITLE_RE = re.compile(r"《([^》\n]{4,80})》")
 DATE_RE = re.compile(r"(\d{4})\s*[年\-/.]\s*(\d{1,2})\s*[月\-/.]\s*(\d{1,2})\s*日?")
-RATE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*%")
+RATE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*([%‰])")
 THRESHOLD_RE = re.compile(
-    r"(?:年应纳税所得额|应纳税所得额|销售额|资产总额|从业人数|所得额|营业额)"
-    r"[^\d\n]{0,12}?(\d+(?:\.\d+)?)\s*(万元|亿元|元|万|亿)?")
+    r"(年应纳税所得额|应纳税所得额|销售额|资产总额|从业人数|所得额|营业额)"
+    r"[^\d\n]{0,12}?(\d+(?:\.\d+)?)\s*(万元|亿元|元|万|亿|万名|千人|人)?")
 EXPIRES_RE = re.compile(r"(?:执行至|有效期至|截至|施行到|适用到)"
                         r"\s*(\d{4})\s*[年\-/.]\s*(\d{1,2})?\s*[月\-/.]?(\d{1,2})?\s*日?")
+START_RE = re.compile(
+    r"(?:自|从)\s*(\d{4})\s*[年\-/.]\s*(\d{1,2})\s*[月\-/.]\s*(\d{1,2})日?\s*起"
+)
 
 KEYWORDS = {
     "vat-levy": ("增值税", "征收率", "简易计税", "小规模纳税人"),
-    "surtax-levy": ("城建税", "城市维护建设税", "教育费附加", "地方教育附加"),
+    "surtax-levy": ("城建税", "城市维护建设税", "教育费附加", "地方教育附加", "附加率"),
     "cit-small-micro": ("小型微利", "企业所得税", "应纳税所得额", "所得税"),
     "stamp-duty-rates": ("印花税", "印花税率", "购销合同"),
 }
@@ -73,15 +85,75 @@ def _date(year: str, month: str | None, day: str | None) -> Optional[str]:
         return None
 
 
-def _rate(number_text: str) -> Fraction:
+def _rate(number_text: str, symbol: str = "%") -> Fraction:
     """「3」这种百分数前缀数字 → Fraction(3, 100)。"""
-    return Fraction(number_text) / 100
+    return Fraction(number_text) / (1000 if symbol == "‰" else 100)
+
+
+def _nearest_tax(text: str, start: int, end: int) -> str:
+    best = ("", 10**9)
+    for tax_id, words in KEYWORDS.items():
+        for word in words:
+            cursor = 0
+            while True:
+                found = text.find(word, cursor)
+                if found < 0:
+                    break
+                if found + len(word) <= start:
+                    distance = start - (found + len(word))
+                elif found >= end:
+                    distance = found - end
+                else:
+                    distance = 0
+                if distance < best[1]:
+                    best = (tax_id, distance)
+                cursor = found + len(word)
+    return best[0] if best[1] <= 80 else ""
+
+
+def _tax_for_rate(text: str, start: int, end: int) -> str:
+    """Assign a rate using the governing tax phrase before it."""
+    delimiters = "。；;\n，,"
+    clause_start = max(
+        (text.rfind(delim, 0, start) + 1 for delim in delimiters),
+        default=0,
+    )
+    clause_end_candidates = [
+        text.find(delim, end) for delim in delimiters
+        if text.find(delim, end) >= 0
+    ]
+    clause_end = min(clause_end_candidates) if clause_end_candidates else len(text)
+    segment = text[clause_start:clause_end]
+    local_start = start - clause_start
+    local_end = end - clause_start
+    best = ("", -1)
+    for tax_id, words in KEYWORDS.items():
+        for word in words:
+            cursor = 0
+            while True:
+                found = segment.find(word, cursor)
+                if found < 0:
+                    break
+                cursor = found + len(word)
+                if found + len(word) > local_start:
+                    continue
+                # "增值税额" is usually the surtax calculation base, not a
+                # statement that the nearby rate belongs to VAT itself.
+                if word == "增值税" and segment.startswith("增值税额", found):
+                    continue
+                if local_start - (found + len(word)) <= 80 and found > best[1]:
+                    best = (tax_id, found)
+    if best[0]:
+        return best[0]
+    return _nearest_tax(segment, local_start, local_end)
 
 
 def parse_policy_text(text: str) -> dict:
     """从政策原文里抠出：文号、标题、发文日、税率、阈值、有效期、涉及税种。"""
     out: dict = {"doc_no": "", "title": "", "date": "", "expires": "",
-                 "rates": {}, "thresholds": {}, "taxes": [], "errors": []}
+                 "source_text": str(text or ""),
+                 "rates": {}, "thresholds": {}, "rate_entries": [],
+                 "threshold_entries": [], "rate_markers": [], "taxes": [], "errors": []}
     if not (text or "").strip():
         out["errors"].append("政策原文为空")
         return out
@@ -117,25 +189,84 @@ def parse_policy_text(text: str) -> dict:
     ex = EXPIRES_RE.search(text)
     if ex:
         out["expires"] = _date(ex.group(1), ex.group(2), ex.group(3)) or ""
+    start_date = START_RE.search(text)
+    if start_date:
+        out["effective_from"] = (
+            _date(
+                start_date.group(1),
+                start_date.group(2),
+                start_date.group(3),
+            )
+            or ""
+        )
 
     for rule_id, words in KEYWORDS.items():
         if any(w in text for w in words):
             out["taxes"].append(rule_id)
 
-    for raw in RATE_RE.findall(text):
+    for match in RATE_RE.finditer(text):
+        raw, symbol = match.group(1), match.group(2)
         try:
-            out["rates"][raw + "%"] = _rate(raw)
+            value = _rate(raw, symbol)
+            out["rates"][raw + symbol] = value
+            out["rate_entries"].append({
+                "raw": raw + symbol,
+                "value": value,
+                "start": match.start(),
+                "end": match.end(),
+                "tax": _tax_for_rate(text, match.start(), match.end()),
+            })
         except (ValueError, ZeroDivisionError):
-            out["errors"].append(f"税率无法解析：{raw}%")
+            out["errors"].append(f"税率无法解析：{raw}{symbol}")
+    # A regional variant such as “市区7%，县城5%” shares the tax identity
+    # of the preceding rate in the same sentence. Assigning it to that tax
+    # makes the later uniqueness check fail closed instead of silently
+    # keeping only the first/last region rate.
+    for index, entry in enumerate(out["rate_entries"]):
+        if entry.get("tax"):
+            continue
+        for previous in reversed(out["rate_entries"][:index]):
+            between = text[int(previous.get("end", 0)):int(entry.get("start", 0))]
+            if any(delimiter in between for delimiter in "。；;\n"):
+                break
+            if previous.get("tax"):
+                entry["tax"] = previous["tax"]
+                break
+    out["rate_markers"] = [
+        {"marker": item.group(0), "pos": item.start()}
+        for item in re.finditer(r"调整为|调整至|减按|改为|降至|提高至|恢复按", text)
+    ]
 
     for match in THRESHOLD_RE.finditer(text):
-        number, unit = match.group(1), match.group(2) or ""
-        scale = {"万元": 10_000, "万": 10_000, "亿元": 100_000_000,
-                 "亿": 100_000_000, "元": 1}.get(unit, 0)
+        metric, number, unit = match.group(1), match.group(2), match.group(3) or ""
+        scale = {
+            "万元": 10_000, "万": 10_000, "亿元": 100_000_000,
+            "亿": 100_000_000, "元": 1, "万名": 10_000,
+            "千人": 1_000, "人": 1,
+        }.get(unit, 0)
         if not scale:
             out["errors"].append(f"阈值单位不明：{match.group(0)}")
             continue
-        out["thresholds"][match.group(1) + unit] = float(number) * scale
+        is_people = metric == "从业人数"
+        people_units = {"人", "万名", "千人"}
+        if (is_people and unit not in people_units) or (
+            not is_people and unit in people_units
+        ):
+            out["errors"].append(
+                f"阈值指标与单位不匹配：{match.group(0)}"
+            )
+            continue
+        out["thresholds"][metric + unit] = float(number) * scale
+        out["threshold_entries"].append({
+            "raw": match.group(0),
+            "value": float(number) * scale,
+            "metric": metric,
+            "dimension": "person" if is_people else "money",
+            "unit": "人" if is_people else "元",
+            "raw_unit": unit,
+            "start": match.start(),
+            "end": match.end(),
+        })
 
     out["doc_no"] = (out["doc_no"] or "").strip()
     return out
@@ -154,6 +285,18 @@ def validate_candidate(pack: dict) -> list:
     for key in ("pack_id", "version", "issued_at", "effective_from"):
         if not str(pack.get(key) or "").strip():
             errors.append(f"缺必填：{key}")
+    for key in ("issued_at", "effective_from", "effective_to"):
+        value = str(pack.get(key) or "").strip()
+        if value and not _valid_date(value):
+            errors.append(f"{key} 日期非法：{value}")
+    pack_eff = str(pack.get("effective_from") or "").strip()
+    pack_to = str(pack.get("effective_to") or "").strip()
+    if (
+        _valid_date(pack_eff)
+        and _valid_date(pack_to)
+        and pack_to <= pack_eff
+    ):
+        errors.append("包失效日必须晚于生效日")
 
     basis = pack.get("basis")
     if not isinstance(basis, list) or not basis:
@@ -205,6 +348,14 @@ def validate_candidate(pack: dict) -> list:
             errors.append(f"rules[{i}] 未知 rule_id：{rule_id}")
         elif rule_id in seen_ids:
             errors.append(f"rules[{i}] rule_id 重复：{rule_id}")
+        elif (
+            kind in PACK_KINDS
+            and rule_id in ALLOWED_PACK_KINDS_BY_RULE
+            and kind not in ALLOWED_PACK_KINDS_BY_RULE[rule_id]
+        ):
+            errors.append(
+                f"rules[{i}] rule_id 与 kind 不兼容：{rule_id}/{kind}"
+            )
         seen_ids.add(rule_id)
         body = rule.get("body")
         if not isinstance(body, dict) or not body:
@@ -213,14 +364,43 @@ def validate_candidate(pack: dict) -> list:
         bad_body = set(body) - BODY_KEYS
         if bad_body:
             errors.append(f"幻觉字段（rules[{i}].body）：{sorted(bad_body)}")
+        if (
+            rule_id in ALLOWED_PACK_KINDS_BY_RULE
+            and kind in ALLOWED_INCOMING_KEYS_BY_KIND
+        ):
+            unexpected = sorted(
+                set(body) - ALLOWED_INCOMING_KEYS_BY_KIND[kind]
+            )
+            if unexpected:
+                errors.append(
+                    f"rules[{i}] kind={kind} 携带未授权字段：{unexpected}"
+                )
         errors.extend(_validate_body(rule_id, kind, body, errors_prefix=f"rules[{i}]"))
         eff = str(rule.get("effective_from") or "")
+        if eff and not _valid_date(eff):
+            errors.append(f"rules[{i}] 生效日非法：{eff}")
         issued = str(pack.get("issued_at") or "")
         if eff and issued and eff < issued:
             errors.append(f"rules[{i}] 生效日早于发文日：{eff} < {issued}")
         rule_to = str(rule.get("effective_to") or "")
+        if rule_to and not _valid_date(rule_to):
+            errors.append(f"rules[{i}] 失效日非法：{rule_to}")
         if eff and rule_to and rule_to < eff:
             errors.append(f"rules[{i}] 失效日早于生效日")
+        effective_start = max(pack_eff, eff) if pack_eff and eff else (pack_eff or eff)
+        effective_end = min(
+            [value for value in (pack_to, rule_to) if value]
+        ) if (pack_to or rule_to) else ""
+        if (
+            effective_start
+            and effective_end
+            and _valid_date(effective_start)
+            and _valid_date(effective_end)
+            and effective_end <= effective_start
+        ):
+            errors.append(
+                f"rules[{i}] 有效窗口为空：{effective_start}–{effective_end}"
+            )
 
     eff_from = str(pack.get("effective_from") or "")
     issued = str(pack.get("issued_at") or "")
@@ -250,6 +430,15 @@ def _valid_date(value: str) -> bool:
 def _validate_body(rule_id: str, kind: str, body: dict,
                    errors_prefix: str) -> list:
     errors: list = []
+    if kind != "TAX_RATE" and any(
+        key in body for key in (
+            "rate", "levy_rate", "surcharge_rate", "cit_rate",
+            "stamp_rate", "ratio", "loan_rate",
+        )
+    ):
+        errors.append(f"{errors_prefix} {kind} 规则不允许携带税率字段")
+    if kind == "THRESHOLD" and "threshold" not in body:
+        errors.append(f"{errors_prefix} THRESHOLD 缺 threshold")
     if kind == "TAX_RATE":
         raw = body.get("rate")
         if raw is None:
@@ -266,20 +455,13 @@ def _validate_body(rule_id: str, kind: str, body: dict,
                 if value > MAX_RATE:
                     errors.append(f"{errors_prefix} rate 超上限 {MAX_RATE}：{value}")
     elif kind == "THRESHOLD":
-        raw = body.get("threshold")
-        if raw is None:
-            errors.append(f"{errors_prefix} 缺 threshold")
-        else:
-            try:
-                value = float(raw)
-            except (TypeError, ValueError):
-                errors.append(f"{errors_prefix} threshold 无法解析：{raw}")
-                value = None
-            if value is not None and not (0 < value <= MAX_THRESHOLD):
-                errors.append(f"{errors_prefix} threshold 超范围：{value}")
-        unit = str(body.get("unit") or "")
-        if unit and unit not in ("元", "万元", "亿元", "人", "%"):
-            errors.append(f"{errors_prefix} unit 非法：{unit}")
+        errors.extend(
+            validate_threshold_contract(
+                rule_id,
+                body,
+                prefix=errors_prefix,
+            )
+        )
     elif kind == "POLICY_WINDOW":
         if not body.get("expires") and not body.get("window"):
             errors.append(f"{errors_prefix} POLICY_WINDOW 缺 expires/window")
@@ -303,32 +485,201 @@ def _rate_str(value: Fraction) -> str:
 def rules_from_text(parsed: dict) -> list:
     """按原文里出现的税种与数字，拼出规则体（rate 用分数串，与 M4 桥接同构）。"""
     rules: list = []
-    rates = sorted(parsed.get("rates", {}).items(),
-                   key=lambda kv: _rate_sort_key(kv[1]))
+    rate_entries = parsed.get("rate_entries") or []
+    text = str(parsed.get("source_text") or "")
+
+    def rate_for(rule_id: str):
+        assigned = []
+        if rate_entries:
+            assigned = [
+                item for item in rate_entries
+                if str(item.get("tax") or "") == rule_id
+            ]
+        elif rule_id in (parsed.get("taxes") or []) and len(parsed.get("rates") or {}) == 1:
+            raw, value = next(iter((parsed.get("rates") or {}).items()))
+            assigned = [{"raw": raw, "value": value}]
+        if not assigned:
+            return None
+        markers = parsed.get("rate_markers") or []
+        marked = []
+        for item in assigned:
+            item_start = int(item.get("start", -1))
+            clause_start = max(
+                (
+                    text.rfind(delim, 0, item_start) + 1
+                    for delim in "。；;\n，,"
+                ),
+                default=0,
+            )
+            prior = [
+                m for m in markers
+                if clause_start <= int(m.get("pos", 0)) < item_start
+            ]
+            if prior:
+                nearest = max(prior, key=lambda marker: int(marker["pos"]))
+                if int(item["start"]) - int(nearest["pos"]) <= 80:
+                    marked.append((int(nearest["pos"]), int(item["start"]), item))
+        if marked:
+            marked.sort(key=lambda row: (row[0], row[1]))
+            marked_values = {item[2]["value"] for item in marked}
+            if len(marked_values) != 1:
+                parsed.setdefault("errors", []).append(
+                    f"{rule_id} 的同一调整语义对应多个不同税率，"
+                    "无法唯一确定适用范围"
+                )
+                return None
+            selected = marked[-1][2]
+            marker_pos = marked[-1][0]
+            old_base_count = 0
+            unexpected_rate = False
+            for item in assigned:
+                if item is selected or item.get("value") == selected.get("value"):
+                    continue
+                item_start = int(item.get("start", 0))
+                sentence_start = max(
+                    (text.rfind(delim, 0, marker_pos) + 1 for delim in "。；;\n"),
+                    default=0,
+                )
+                between = text[int(item.get("end", 0)):marker_pos + 4]
+                if not (
+                    sentence_start <= item_start < marker_pos
+                    and len(between) <= 40
+                    and any(word in between for word in ("由", "减按", "调整为", "调整至", "改为"))
+                ):
+                    unexpected_rate = True
+                    break
+                old_base_count += 1
+            if unexpected_rate or old_base_count > 1:
+                parsed.setdefault("errors", []).append(
+                    f"{rule_id} 存在未标记税率与调整后税率并存，无法确定适用范围"
+                )
+                return None
+            return marked[-1][2]
+        if len({item["value"] for item in assigned}) > 1:
+            # Multiple distinct rates without an explicit adjustment marker
+            # cannot be ordered safely by magnitude.
+            parsed.setdefault("errors", []).append(
+                f"{rule_id} 存在多个不同税率，无法唯一确定，请人工补充适用范围"
+            )
+            return None
+        assigned.sort(key=lambda item: item["value"])
+        return assigned[0]
+
     for rule_id in parsed.get("taxes") or []:
-        if rule_id == "vat-levy" and rates:
+        selected = rate_for(rule_id)
+        if rule_id == "vat-levy" and selected:
             rules.append({"rule_id": rule_id, "kind": "TAX_RATE",
-                          "body": {"rate": _rate_str(rates[0][1]),
-                                   "note": f"征收率 {rates[0][0]}（自动提取）"}})
-        elif rule_id == "surtax-levy" and len(rates) > 1:
+                          "body": {"rate": _rate_str(selected["value"]),
+                                   "note": f"征收率 {selected['raw']}（自动提取）"}})
+            sale_entries = [
+                item for item in (parsed.get("threshold_entries") or [])
+                if item.get("metric") in {"销售额", "营业额"}
+                and item.get("dimension") == "money"
+            ]
+            if sale_entries:
+                parsed.setdefault("errors", []).append(
+                    "同一原文同时包含征收率与销售额阈值，请人工拆分并确认"
+                )
+        elif rule_id == "vat-levy":
+            sale_entries = [
+                item for item in (parsed.get("threshold_entries") or [])
+                if item.get("metric") in {"销售额", "营业额"}
+                and item.get("dimension") == "money"
+            ]
+            periods = []
+            for item in sale_entries:
+                local = text[max(0, int(item.get("start", 0)) - 24):
+                             int(item.get("start", 0)) + 32]
+                if "季度" in local or "按季" in local:
+                    periods.append("按季")
+                elif (
+                    "月度" in local or "每月" in local or "按月" in local
+                    or "月销售" in local
+                ):
+                    periods.append("按月")
+            source_text = str(parsed.get("source_text") or "")
+            exempt_semantics = any(
+                word in source_text
+                for word in ("免征", "免税", "起征点", "减征范围")
+            )
+            local_ok = all(
+                any(
+                    word in source_text[
+                        max(0, int(entry.get("start", 0)) - 45):
+                        int(entry.get(
+                            "end",
+                            int(entry.get("start", 0))
+                            + len(str(entry.get("raw") or "")),
+                        )) + 45
+                    ]
+                    for word in ("免征", "免税", "起征点", "减征范围")
+                )
+                and not any(
+                    word in source_text[
+                        max(0, int(entry.get("start", 0)) - 45):
+                        int(entry.get(
+                            "end",
+                            int(entry.get("start", 0))
+                            + len(str(entry.get("raw") or "")),
+                        )) + 45
+                    ]
+                    for word in ("报送", "登记", "统计", "举例", "不含税销售额")
+                )
+                and not re.search(
+                    r"(?<![<≤])<(?!=)",
+                    source_text[
+                        int(entry.get("start", 0)):
+                        int(entry.get(
+                            "end",
+                            int(entry.get("start", 0))
+                            + len(str(entry.get("raw") or "")),
+                        )) + 10
+                    ],
+                )
+                for entry in sale_entries
+            )
+            if sale_entries and (not exempt_semantics or not local_ok):
+                parsed.setdefault("errors", []).append(
+                    "销售额阈值缺少免征/免税语义，不能编译为免征额度"
+                )
+            elif sale_entries and len(sale_entries) == 1 and len(set(periods)) == 1:
+                rules.append({
+                    "rule_id": rule_id,
+                    "kind": "THRESHOLD",
+                    "body": {
+                        "threshold": float(sale_entries[0]["value"]),
+                        "unit": "元",
+                        "period": periods[0],
+                        "note": f"{sale_entries[0]['metric']}免税额度（自动提取）",
+                    },
+                })
+        elif rule_id == "surtax-levy" and selected:
             rules.append({"rule_id": rule_id, "kind": "TAX_RATE",
-                          "body": {"rate": _rate_str(rates[1][1]),
-                                   "note": f"附加率 {rates[1][0]}（自动提取）"}})
+                          "body": {"rate": _rate_str(selected["value"]),
+                                   "note": f"附加率 {selected['raw']}（自动提取）"}})
         elif rule_id == "cit-small-micro":
             body: dict = {"note": "小型微利所得优惠（自动提取）"}
-            for key, value in (parsed.get("thresholds") or {}).items():
-                body["threshold"] = value
-                body["unit"] = "元" if key.endswith("元") else "万元"
-                break
-            rules.append({"rule_id": rule_id, "kind": "THRESHOLD", "body": body})
-        elif rule_id == "stamp-duty-rates" and rates:
+            threshold_entries = parsed.get("threshold_entries") or []
+            if threshold_entries:
+                preferred = [
+                    item for item in threshold_entries
+                    if item.get("metric") in {"年应纳税所得额", "应纳税所得额"}
+                    and item.get("dimension") == "money"
+                ]
+                if preferred:
+                    body["threshold"] = preferred[0]["value"]
+                    body["unit"] = "元"
+            else:
+                for _key, value in (parsed.get("thresholds") or {}).items():
+                    body["threshold"] = value
+                    body["unit"] = "元"
+                    break
+            if "threshold" in body:
+                rules.append({"rule_id": rule_id, "kind": "THRESHOLD", "body": body})
+        elif rule_id == "stamp-duty-rates" and selected:
             rules.append({"rule_id": rule_id, "kind": "TAX_RATE",
-                          "body": {"rate": _rate_str(rates[0][1]),
-                                   "note": f"印花税 {rates[0][0]}（自动提取）"}})
-    if not rules and rates:
-        rules.append({"rule_id": "vat-levy", "kind": "TAX_RATE",
-                      "body": {"rate": _rate_str(rates[0][1]),
-                               "note": f"税率 {rates[0][0]}（自动提取）"}})
+                          "body": {"rate": _rate_str(selected["value"]),
+                                   "note": f"印花税 {selected['raw']}（自动提取）"}})
     return rules
 
 
@@ -356,7 +707,8 @@ def build_candidate(text: str, *, llm: Optional[dict] = None, source: str = "clo
         llm_pack = _normalize_pack(llm_pack, parsed, source=source)
         llm_errors = validate_candidate(llm_pack)
         if not llm_errors:
-            return {"pack": llm_pack, "errors": [], "degraded": degraded,
+            return {"pack": llm_pack, "errors": errors,
+                    "blocking_errors": errors, "degraded": degraded,
                     "source": source, "device": device,
                     "sha256": pack_sha256(llm_pack), "used": "llm"}
         errors.extend(f"云端候选被拒：{e}" for e in llm_errors)
@@ -364,7 +716,8 @@ def build_candidate(text: str, *, llm: Optional[dict] = None, source: str = "clo
     else:
         errors.extend(local_errors)
         degraded = degraded or True
-    return {"pack": local_pack, "errors": errors, "degraded": True,
+    return {"pack": local_pack, "errors": errors,
+            "blocking_errors": errors, "degraded": True,
             "source": source, "device": device,
             "sha256": pack_sha256(local_pack) if not local_errors else "",
             "used": "local"}
@@ -373,7 +726,17 @@ def build_candidate(text: str, *, llm: Optional[dict] = None, source: str = "clo
 def _local_pack(parsed: dict, *, issued_at: str, effective_from: str,
                 source: str) -> dict:
     issued = issued_at or parsed.get("date") or ""
-    effective = effective_from or issued
+    effective = effective_from or parsed.get("effective_from") or issued
+    effective_to = ""
+    if parsed.get("expires"):
+        try:
+            # Human policy wording "执行至 YYYY-MM-DD" is inclusive; the
+            # execution engine stores a half-open effective_to boundary.
+            effective_to = (
+                dt.date.fromisoformat(parsed["expires"]) + dt.timedelta(days=1)
+            ).isoformat()
+        except ValueError:
+            effective_to = ""
     basis = []
     if parsed.get("doc_no"):
         basis.append({"doc_no": parsed["doc_no"],
@@ -385,6 +748,7 @@ def _local_pack(parsed: dict, *, issued_at: str, effective_from: str,
         "version": (issued[:7] or "draft").replace("-", "."),
         "issued_at": issued,
         "effective_from": effective,
+        **({"effective_to": effective_to} if effective_to else {}),
         "basis": basis,
         "rules": rules_from_text(parsed),
         "note": f"云端候选（{source}）",
@@ -401,14 +765,72 @@ def _normalize_pack(pack: dict, parsed: dict, *, source: str) -> dict:
         first = dict(basis[0])
         if not first.get("doc_no") and parsed.get("doc_no"):
             first["doc_no"] = parsed["doc_no"]
-        if not first.get("date") and parsed.get("date"):
+        if parsed.get("date") or not first.get("date"):
             first["date"] = parsed["date"]
         basis[0] = first
     out["basis"] = basis
-    if not out.get("issued_at") and parsed.get("date"):
+    normalized_rules = []
+    for rule in out.get("rules") or []:
+        if not isinstance(rule, dict):
+            normalized_rules.append(rule)
+            continue
+        copied = dict(rule)
+        body = dict(copied.get("body") or {}) if isinstance(copied.get("body"), dict) else copied.get("body")
+        if copied.get("kind") == "TAX_RATE" and isinstance(body, dict):
+            raw_rate = str(body.get("rate") or "").strip()
+            try:
+                if raw_rate.endswith("%"):
+                    body["rate"] = _rate_str(Fraction(raw_rate[:-1]) / 100)
+                elif raw_rate.endswith("‰"):
+                    body["rate"] = _rate_str(Fraction(raw_rate[:-1]) / 1000)
+            except (ValueError, ZeroDivisionError):
+                pass
+        if (
+            copied.get("kind") == "THRESHOLD"
+            and isinstance(body, dict)
+            and str(body.get("unit") or "") in {"万元", "亿元"}
+        ):
+            raw_threshold = body.get("threshold")
+            valid_raw_number = (
+                not isinstance(raw_threshold, bool)
+                and isinstance(raw_threshold, (int, float))
+                and math.isfinite(float(raw_threshold))
+            )
+            try:
+                if not valid_raw_number:
+                    raise TypeError("原始 threshold 类型非法")
+                scale = 10_000 if body.get("unit") == "万元" else 100_000_000
+                body["threshold"] = float(raw_threshold) * scale
+                body["unit"] = "元"
+            except (KeyError, TypeError, ValueError):
+                # Leave the invalid raw value/unit intact so the shared
+                # candidate validator rejects it instead of laundering a
+                # bool or string into a legal numeric threshold.
+                pass
+        copied["body"] = body
+        normalized_rules.append(copied)
+    if "rules" in out:
+        out["rules"] = normalized_rules
+    if parsed.get("date"):
         out["issued_at"] = parsed["date"]
-    if not out.get("effective_from"):
+    elif not out.get("issued_at"):
+        out["issued_at"] = ""
+    if parsed.get("effective_from"):
+        out["effective_from"] = parsed["effective_from"]
+    elif not out.get("effective_from"):
         out["effective_from"] = out.get("issued_at") or ""
+    if parsed.get("expires"):
+        try:
+            out["effective_to"] = (
+                dt.date.fromisoformat(parsed["expires"])
+                + dt.timedelta(days=1)
+            ).isoformat()
+        except ValueError:
+            pass
+    elif isinstance(out.get("effective_to"), str):
+        out["effective_to"] = out["effective_to"].strip() or None
+        if out["effective_to"] is None:
+            out.pop("effective_to", None)
     if not out.get("pack_id"):
         out["pack_id"] = _auto_pack_id(str(basis[0].get("doc_no", "")) if basis else "",
                                        str(out.get("issued_at") or ""))
@@ -430,12 +852,13 @@ def llm_candidate(text: str, *, model: str = "hermes-current",
         '{"pack_id": str, "version": str, "issued_at": "YYYY-MM-DD", '
         '"effective_from": "YYYY-MM-DD", "effective_to": str|null, '
         '"basis": [{"doc_no": str, "title": str, "date": "YYYY-MM-DD", '
-        '"expires": str|null}], '
+        '"expires": str|null, "url": "https://*.gov.cn/..."}], '
         '"rules": [{"rule_id": str, "kind": str, "body": dict, "note": str}]}\n'
         f"kind 只能是 {sorted(PACK_KINDS)}；rule_id 只能是 {sorted(RULE_IDS)}。\n"
         "TAX_RATE 的 body.rate 用 \"1/100\" 这种分数串或百分数；"
         "THRESHOLD 的 body.threshold 用数字、body.unit 用 元/万元/亿元/人。\n"
-        "文号必须是原文里出现过的，不许编；提取不出就返回空 rules。"
+        "文号和 basis.url 必须是原文里出现过的，不许编；"
+        "URL 必须为 https 官方 .gov.cn 地址。提取不出就返回空 rules。"
     )
     payload = {"model": model, "temperature": 0,
                "messages": [{"role": "system", "content": system},
@@ -511,7 +934,11 @@ def main(argv: Optional[list] = None) -> int:
         led = Ledger(args.ledger)
         try:
             store = PolicyPackStore(led)
-            cid = store.propose(result["pack"], source=args.source)
+            cid = store.propose(
+                result["pack"], source=args.source,
+                extra_errors=result.get("blocking_errors") or result.get("errors") or [],
+                refs=result.get("source_refs") or [],
+            )
             result["candidate_id"] = cid if isinstance(cid, str) else cid.get("id")
         finally:
             led.close()

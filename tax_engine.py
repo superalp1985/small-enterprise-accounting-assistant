@@ -4,6 +4,8 @@
 """Deterministic tax-period and calculation helpers for supported small firms."""
 
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import re
 from typing import Any, Dict, Iterable, List, Optional
 
 
@@ -91,39 +93,114 @@ def supported_scope(settings: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def price_tax_split(*, amount: Any = 0, tax_amount: Any = 0,
-                    total_amount: Any = 0, rate: Any = 0.01,
+_MONEY_PATTERN = re.compile(
+    r"^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$"
+)
+
+
+def parse_decimal_money(value: Any) -> Optional[Decimal]:
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    raw = str(value).strip()
+    if not _MONEY_PATTERN.fullmatch(raw):
+        raise ValueError(f"金额格式不正确：{value!r}")
+    try:
+        number = Decimal(raw.replace(",", ""))
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError(f"金额格式不正确：{value!r}") from exc
+    if not number.is_finite():
+        raise ValueError(f"金额格式不正确：{value!r}")
+    if abs(number) > Decimal("999999999999.99"):
+        raise ValueError(f"金额超出允许范围：{value!r}")
+    try:
+        return number.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except InvalidOperation as exc:
+        raise ValueError(f"金额格式不正确：{value!r}") from exc
+
+
+_decimal_money = parse_decimal_money
+
+
+def price_tax_split(*, amount: Any = None, tax_amount: Any = None,
+                    total_amount: Any = None, rate: Any = 0.01,
                     price_tax_mode: str = "不含税") -> Dict[str, float]:
-    """Return a reconciled net/tax/gross triple without changing its sign."""
-    net = money(amount)
-    tax = money(tax_amount)
-    total = money(total_amount)
-    levy_rate = max(0.0, float(rate or 0))
+    """Reconcile net/tax/gross while preserving an explicit zero tax amount.
 
-    sign = -1.0 if min(net, tax, total) < 0 else 1.0
-    net, tax, total = abs(net), abs(tax), abs(total)
-    if price_tax_mode == "含税" and not total and net:
-        total, net = net, 0.0
+    ``None`` or an empty string means the field was omitted. A numeric zero is
+    an explicit fact (for example a tax-exempt invoice). When all three
+    supplied amounts disagree, the input is rejected instead of silently
+    changing the tax amount.
+    """
+    net_raw = parse_decimal_money(amount)
+    tax_raw = parse_decimal_money(tax_amount)
+    total_raw = parse_decimal_money(total_amount)
+    try:
+        levy_rate = Decimal(str(rate if rate is not None else 0))
+    except InvalidOperation as exc:
+        raise ValueError(f"税率格式不正确：{rate!r}") from exc
+    if not levy_rate.is_finite() or levy_rate < Decimal("0"):
+        raise ValueError(f"税率必须是非负有限数值：{rate!r}")
+    if levy_rate > Decimal("1"):
+        raise ValueError(f"税率不能超过100%：{rate!r}")
+    supplied = [value for value in (net_raw, tax_raw, total_raw) if value is not None]
+    if any(value > 0 for value in supplied) and any(value < 0 for value in supplied):
+        raise ValueError("金额、税额与价税合计的正负号不一致")
+    sign = Decimal("-1") if any(value < 0 for value in supplied) else Decimal("1")
+    net = abs(net_raw) if net_raw is not None else None
+    tax = abs(tax_raw) if tax_raw is not None else None
+    total = abs(total_raw) if total_raw is not None else None
 
-    if total and not net and not tax:
-        net = round(total / (1 + levy_rate), 2) if levy_rate else total
-        tax = round(total - net, 2)
-    elif net and not tax:
-        tax = round(net * levy_rate, 2)
-        total = round(net + tax, 2)
-    elif tax and not net and total:
-        net = round(total - tax, 2)
-    elif net and tax:
-        total = round(net + tax, 2)
-    elif total and net:
-        tax = round(total - net, 2)
+    if price_tax_mode == "含税" and total is None and net is not None:
+        if tax is not None:
+            total = net
+            net = max(Decimal("0"), total - tax)
+        else:
+            total, net = net, None
 
-    if total and abs(total - net - tax) >= 0.01:
-        tax = round(total - net, 2)
+    if net is not None and tax is not None and total is not None:
+        if abs(net + tax - total) >= Decimal("0.01"):
+            raise ValueError(
+                "价款、税额与价税合计不一致："
+                f"{net:.2f} + {tax:.2f} ≠ {total:.2f}"
+            )
+    elif total is not None and net is None and tax is None:
+        if levy_rate:
+            net = (total / (Decimal("1") + levy_rate)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            tax = total - net
+        else:
+            net, tax = total, Decimal("0.00")
+    elif total is not None and net is None and tax is not None:
+        if abs(tax) > abs(total):
+            raise ValueError("税额不能大于价税合计")
+        net = total - tax
+    elif total is None and net is not None and tax is None:
+        tax = (net * levy_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total = net + tax
+    elif total is None and net is not None and tax is not None:
+        total = net + tax
+    elif total is not None and net is not None and tax is None:
+        tax = total - net
+        if tax < 0:
+            raise ValueError("价税合计不能小于不含税金额")
+    elif total is None and net is None and tax is not None:
+        if tax == 0:
+            net = total = Decimal("0.00")
+        else:
+            raise ValueError("缺少不含税金额或价税合计")
+    else:
+        net = net or Decimal("0.00")
+        tax = tax or Decimal("0.00")
+        total = total or Decimal("0.00")
+
+    net = (net or Decimal("0.00")) * sign
+    tax = (tax or Decimal("0.00")) * sign
+    total = (total or Decimal("0.00")) * sign
     return {
-        "amount": round(net * sign, 2),
-        "tax_amount": round(tax * sign, 2),
-        "total_amount": round(total * sign, 2),
+        "amount": float(net),
+        "tax_amount": float(tax),
+        "total_amount": float(total),
     }
 
 

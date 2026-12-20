@@ -1,0 +1,18 @@
+[PASS] 版本统一 2.0.2 — config=2.0.2；README 含 2.0.2=True；CHANGELOG 有段落=True
+[PASS] 打包清单含 v2 资产（schema/ + 事件全集 + 词库三件套） — 清单=14 项；缺=无
+[PASS] 打包清单逐项在仓库里存在 — 缺文件=无；Windows 侧预置（本机可无）=['models', 'runtime']；共核 14 项
+[PASS] check_public_release.ps1 必需文件都在 — 必需=8 项；缺=无
+[PASS] 升级迁移（备份 → 迁移 → 校验）跑通 — upgrade=0 事件=3 分录=8 追溯=3 违例=0 备份=1
+[PASS] 性能基线 10000 事件达标（无违例、无超阈值） — 录入=24.414s 重放=1.158s 投影=2.898s 30表=20.626s 违例=0 超限=无
+[PASS] 黄金快照 0 差异（发布口径不破坏报表） — 黄金快照：0 差异 PASS
+[PASS] 结构化全量测试 1043 项全绿且 skipped=0（≥1043） — testsRun=1043 failures=0 errors=0 skipped=0 expectedFailures=0
+[PASS] 核心模块综合覆盖率 ≥ 85%（coverage 运行成功） — 综合=86.12% 语句=88.40% 分支=80.57% (11991/13565 行, 4488/5570 分支)
+[PASS] v2 模块综合覆盖率 ≥ 90%（coverage 运行成功） — 综合=90.06% 语句=92.08% 分支=85.29% (6490/7048 行, 2557/2998 分支)
+[PASS] Windows 打包说明 + 测试清单齐备 — 文档=有；缺关键条目=无；5649 字符
+[PASS] 文档齐备（规范 00–11 + 里程碑报告 M0–M8） — 规范=12 份；报告=10 份（规范缺 无；报告缺 无）
+[PASS] PATENTS 收口（NOTICE 披露专利、脚本不要求、文件已删） — PATENTS.md=已删；NOTICE 披露专利=True；spec/ps1 残留=False
+[PASS] 里程碑提交齐（M0–M8 各有 commit） — git log 命中 M=[0, 1, 2, 3, 4, 5, 6, 7, 8]；缺=无
+[PASS] STATE.md：M0–M8 全 ✅ — 已标完成=[0, 1, 2, 3, 4, 5, 6, 7, 8]；缺=无
+
+15/15 PASS
+{"timings": {"opening": 0.003, "event_append": 24.414, "rebuild": 1.158, "projection": 2.898, "export30": 20.626}, "counts": {"event_types": 12, "events": 10000, "errors": 0, "seconds_per_event": 0.00244, "violations": 0, "export30_rc": 0, "export30_tail": "黄金快照：0 差异 PASS"}}

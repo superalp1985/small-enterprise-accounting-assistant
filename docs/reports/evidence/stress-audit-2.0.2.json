@@ -1,0 +1,153 @@
+{
+  "generated_at": "2026-12-20T15:51:09",
+  "environment": {
+    "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "win32"
+  },
+  "checks": [
+    {
+      "name": "事件链压力",
+      "ok": true,
+      "seconds": 165.895,
+      "detail": {
+        "events_requested": 50000,
+        "events_persisted": 50000,
+        "postings": 100000,
+        "append_seconds": 159.042,
+        "events_per_second": 314.4,
+        "verify_seconds": 5.509,
+        "violations": [],
+        "integrity": "ok",
+        "journal_mode": "wal"
+      }
+    },
+    {
+      "name": "旧账升级重复执行",
+      "ok": true,
+      "seconds": 7.03,
+      "detail": {
+        "first_postings": 300,
+        "second_postings": 300,
+        "counts": {
+          "events": 150,
+          "vouchers": 150,
+          "postings": 300,
+          "documents": 6
+        },
+        "violations": []
+      }
+    },
+    {
+      "name": "双设备迁移包合并",
+      "ok": true,
+      "seconds": 3.056,
+      "detail": {
+        "events_per_device": 300,
+        "bundle_added": 300,
+        "bundle_skipped": 0,
+        "conflicts_open": 0,
+        "right_events": 600,
+        "violations": []
+      }
+    },
+    {
+      "name": "多客户端并发同步",
+      "ok": true,
+      "seconds": 1.111,
+      "detail": {
+        "workers": 4,
+        "events_per_worker": 50,
+        "results": [
+          {
+            "worker": 0,
+            "added": 50,
+            "skipped": 0
+          },
+          {
+            "worker": 1,
+            "added": 50,
+            "skipped": 0
+          },
+          {
+            "worker": 2,
+            "added": 50,
+            "skipped": 0
+          },
+          {
+            "worker": 3,
+            "added": 50,
+            "skipped": 0
+          }
+        ],
+        "hub_events": 200,
+        "violations": []
+      }
+    },
+    {
+      "name": "运行时双账桥接",
+      "ok": true,
+      "seconds": 3.538,
+      "detail": {
+        "rows": 300,
+        "seconds": 1.995,
+        "legacy_lines": 600,
+        "ledger_events": 300,
+        "ledger_postings": 600,
+        "violations": []
+      }
+    },
+    {
+      "name": "事件中心界面链路",
+      "ok": true,
+      "seconds": 2.15,
+      "detail": {
+        "event_count": 1,
+        "legacy_voucher_lines": 2,
+        "violations": []
+      }
+    },
+    {
+      "name": "云端更新确认回滚",
+      "ok": true,
+      "seconds": 10.826,
+      "detail": {
+        "iterations": 20,
+        "candidates": 60,
+        "states": [
+          "ROLLED_BACK"
+        ],
+        "audit_events": 280,
+        "audit_errors": [],
+        "seconds": 10.381,
+        "candidates_per_second": 5.78
+      }
+    },
+    {
+      "name": "v2账本备份恢复",
+      "ok": true,
+      "seconds": 0.918,
+      "detail": {
+        "v2_included": true,
+        "backup_bytes": 30913,
+        "restore_removed_post_backup_change": true,
+        "violations": []
+      }
+    },
+    {
+      "name": "真实平台订单Excel",
+      "ok": true,
+      "seconds": 0.519,
+      "detail": {
+        "source": "C:\\Users\\王秉钦\\Documents\\xwechat_files\\wxid_da4bhvfo483e22_815a\\msg\\file\\2026-07\\ExportOrderList26704189950(1).xlsx",
+        "rows": 1592,
+        "postable": 1271,
+        "blocked": 321,
+        "seconds": 0.517,
+        "rows_per_second": 3078.9
+      }
+    }
+  ],
+  "passed": 9,
+  "total": 9,
+  "ok": true
+}

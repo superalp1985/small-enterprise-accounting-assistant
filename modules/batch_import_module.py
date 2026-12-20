@@ -14,10 +14,12 @@ import multiprocessing
 import queue
 import threading
 import traceback
+import uuid
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
 from datetime import datetime
+from decimal import Decimal
 from typing import List, Dict, Any, Optional
 import logger as L
 
@@ -50,6 +52,15 @@ from ocr_service import OcrRecognitionError, OcrService
 from modules.loading_dialog import ApproxProgressDialog
 from modules.vocabulary_module import load_vocab
 from invoice_excel_import import InvoiceExcelImportError, read_tax_invoice_workbook
+from invoice_validation import (
+    InvoiceIdentityRegistry,
+    build_confirmation_snapshot,
+    invoice_identity_key,
+    invoice_keys_compatible,
+    validate_entry_pair,
+    validate_posting_item,
+)
+from tax_engine import _decimal_money
 from platform_order_excel_import import (
     PlatformOrderExcelImportError,
     read_platform_order_workbook,
@@ -107,18 +118,22 @@ def make_btn(parent, text, cmd, color=BLUE, width=12):
 
 
 def _invoice_identity(item: Dict[str, Any]) -> Optional[tuple[str, str]]:
-    code = str(item.get("invoice_code", "")).strip().upper()
-    number = str(item.get("invoice_no", "")).strip().upper()
-    return (code, number) if code or number else None
+    return invoice_identity_key(item)
 
 
 def _register_invoice_identity(
-    item: Dict[str, Any], known_keys: set[tuple[str, str]],
+    item: Dict[str, Any], known_keys: Any,
 ) -> tuple[Optional[tuple[str, str]], bool]:
     key = _invoice_identity(item)
     if key is None:
         return None, False
-    if key in known_keys:
+    if isinstance(known_keys, InvoiceIdentityRegistry):
+        if known_keys.contains(key):
+            return key, True
+        known_keys.add(key)
+        return key, False
+    # Backward-compatible set input (used by older callers/tests).
+    if key in known_keys or any(invoice_keys_compatible(key, other) for other in known_keys):
         return key, True
     known_keys.add(key)
     return key, False
@@ -126,22 +141,29 @@ def _register_invoice_identity(
 
 def review_snapshot(item: Dict[str, Any]) -> Dict[str, Any]:
     """Return the business fields that must be visible in the audit trail."""
+    def snapshot_amount(value):
+        parsed = _decimal_money(value)
+        return float(parsed) if parsed is not None else 0.0
+
     return {
         "文件名": str(item.get("file_name", "")),
         "来源标识": str(item.get("source_reference", "")),
         "发票代码": str(item.get("invoice_code", "")),
         "发票号码": str(item.get("invoice_no", "")),
+        "原蓝字发票号码": str(item.get("original_invoice_no", "")),
         "开票日期": str(item.get("invoice_date", "")),
         "销售方": str(item.get("seller", "")),
         "购买方": str(item.get("buyer", "")),
-        "价税合计": round(float(item.get("amount", 0) or 0), 2),
-        "税额": round(float(item.get("tax_amount", 0) or 0), 2),
-        "不含税金额": round(float(item.get("net_amount", 0) or 0), 2),
+        "价税合计": snapshot_amount(item.get("amount", 0)),
+        "税额": snapshot_amount(item.get("tax_amount", 0)),
+        "不含税金额": snapshot_amount(item.get("net_amount", 0)),
+        "金额已人工重算": bool(item.get("amount_reconciled")),
         "业务摘要": str(item.get("description", "")),
         "会计科目": str(item.get("matched_subject", "")),
         "对方科目": str(item.get("counter_subject", "")),
         "票据方向": str(item.get("invoice_type", "")),
         "借贷方向": str(item.get("direction", "")),
+        "跨企业方向确认": bool(item.get("manual_direction_confirmed")),
         "状态": str(item.get("status", "")),
     }
 
@@ -150,23 +172,84 @@ def changed_review_fields(before: Dict[str, Any], after: Dict[str, Any]) -> List
     return [key for key in after if before.get(key) != after.get(key)]
 
 
+def original_amount_error(item: Dict[str, Any]) -> str:
+    """Reject an inconsistent original amount triple before any recomputation."""
+    if item.get("amount_reconciled"):
+        return ""
+    amount = _decimal_money(item.get("amount"))
+    tax = _decimal_money(item.get("tax_amount", 0)) or Decimal("0.00")
+    net = _decimal_money(item.get("net_amount"))
+    total = _decimal_money(item.get("total_amount"))
+    if amount is None:
+        return ""
+    expected_total = total if total is not None else amount
+    if net is None:
+        if abs(amount - expected_total) >= Decimal("0.01"):
+            return "原始金额与价税合计不一致，请人工核对并修改金额后重新确认"
+        return ""
+    if abs(net + tax - expected_total) >= Decimal("0.01"):
+        return (
+            "原始价税金额不平：不含税金额+税额≠价税合计，"
+            "请人工核对并修改金额后重新确认"
+        )
+    if abs(amount - expected_total) >= Decimal("0.01"):
+        return (
+            "原始金额与价税合计不一致，请人工核对并修改金额后重新确认"
+        )
+    return ""
+
+
+def _revenue_codes_for_store(store) -> Optional[List[str]]:
+    if store is None or not hasattr(store, "revenue_codes"):
+        return None
+    return sorted(store.revenue_codes())
+
+
 def apply_confirmed_review_data(item: Dict[str, Any], data: Dict[str, Any]) -> None:
     mappings = {
         "invoice_code": "invoice_code",
         "invoice_no": "invoice_no",
+        "original_invoice_no": "original_invoice_no",
         "invoice_date": "invoice_date",
         "seller": "seller",
         "buyer": "buyer",
         "description": "description",
         "subject": "matched_subject",
+        "counter_subject": "counter_subject",
+        "invoice_type": "invoice_type",
+        "direction": "direction",
         "amount": "amount",
         "total_amount": "total_amount",
         "tax_amount": "tax_amount",
         "net_amount": "net_amount",
     }
+    previous_identity = {
+        target: str(item.get(target) or "").strip()
+        for target in ("invoice_code", "invoice_no", "seller", "buyer")
+    }
+    previous_type = str(item.get("invoice_type") or "").strip()
+    previous_direction = str(item.get("direction") or "").strip()
+    previous_amount = _decimal_money(item.get("amount"))
     for source, target in mappings.items():
         if source in data:
             item[target] = data[source]
+    identity_changed = any(
+        str(item.get(target) or "").strip() != previous_identity[target]
+        for target in ("invoice_code", "invoice_no", "seller", "buyer")
+    )
+    pair_changed = (
+        str(item.get("invoice_type") or "").strip() != previous_type
+        or str(item.get("direction") or "").strip() != previous_direction
+    )
+    if identity_changed or pair_changed:
+        item["manual_direction_confirmed"] = False
+    current_amount = _decimal_money(item.get("amount"))
+    if previous_amount is not None and current_amount is not None and current_amount != previous_amount:
+        item["amount_reconciled"] = True
+    elif "amount_reconciled" in data:
+        item["amount_reconciled"] = bool(data.get("amount_reconciled"))
+    if "manual_direction_confirmed" in data:
+        item["manual_direction_confirmed"] = bool(data.get("manual_direction_confirmed"))
 
 
 def restore_review_snapshot(item: Dict[str, Any], snapshot: Dict[str, Any]) -> None:
@@ -175,17 +258,20 @@ def restore_review_snapshot(item: Dict[str, Any], snapshot: Dict[str, Any]) -> N
         "来源标识": "source_reference",
         "发票代码": "invoice_code",
         "发票号码": "invoice_no",
+        "原蓝字发票号码": "original_invoice_no",
         "开票日期": "invoice_date",
         "销售方": "seller",
         "购买方": "buyer",
         "价税合计": "amount",
         "税额": "tax_amount",
         "不含税金额": "net_amount",
+        "金额已人工重算": "amount_reconciled",
         "业务摘要": "description",
         "会计科目": "matched_subject",
         "对方科目": "counter_subject",
         "票据方向": "invoice_type",
         "借贷方向": "direction",
+        "跨企业方向确认": "manual_direction_confirmed",
         "状态": "status",
     }
     for source, target in mappings.items():
@@ -202,16 +288,45 @@ def apply_bulk_review_updates(
     changed = []
     for item in items:
         before = review_snapshot(item)
+        old_identity = {
+            key: str(item.get(key) or "").strip()
+            for key in (
+                "invoice_code", "invoice_no", "seller", "buyer",
+                "seller_tax_id", "buyer_tax_id",
+            )
+        }
+        old_type = item.get("invoice_type")
+        old_direction = item.get("direction")
         for key, value in updates.items():
             item[key] = value
             if key == "invoice_type" and value in {"进项", "销项"}:
                 item["direction"] = "贷方" if value == "销项" else "借方"
+        new_identity = {
+            key: str(item.get(key) or "").strip()
+            for key in old_identity
+        }
+        if (
+            item.get("invoice_type") != old_type
+            or item.get("direction") != old_direction
+            or new_identity != old_identity
+        ):
+            item["manual_direction_confirmed"] = False
         item["needs_review"] = True
         item["match_type"] = "manual_override"
         item["status"] = "待定"
         if changed_review_fields(before, review_snapshot(item)):
             changed.append(item)
     return changed
+
+
+def disable_combobox_wheel(combobox) -> None:
+    """Keep mouse-wheel scrolling from changing a focused accounting field."""
+    def block_wheel(_event=None):
+        return "break"
+
+    combobox.bind("<MouseWheel>", block_wheel)
+    combobox.bind("<Button-4>", block_wheel)
+    combobox.bind("<Button-5>", block_wheel)
 
 
 class BatchImportModule(tk.Frame):
@@ -275,20 +390,21 @@ class BatchImportModule(tk.Frame):
         if not self.store:
             return
         restored = 0
-        posted_keys = {
-            key for row in self.store.list_invoices()
-            if (key := _invoice_identity(row)) is not None
-        }
+        posted_index = self.store.posted_invoice_registry()
         stale_draft_ids = []
+        assigned_request_ids = []
         for draft in self.store.list_drafts():
             if draft.get("type") != "batch":
                 continue
             draft_key = _invoice_identity(draft)
-            if draft_key is not None and draft_key in posted_keys:
+            if draft_key is not None and posted_index.contains(draft_key):
                 stale_draft_ids.append(str(draft.get("id", "")))
                 continue
             item = dict(draft)
             item["_draft_id"] = item.get("id", "")
+            if not str(item.get("_posting_request_id") or "").strip():
+                item["_posting_request_id"] = uuid.uuid4().hex
+                assigned_request_ids.append(item)
             item["status"] = "待定"
             item.setdefault("file_name", item.get("source_reference", "已保存票据"))
             item.setdefault("filepath", "")
@@ -298,6 +414,8 @@ class BatchImportModule(tk.Frame):
             restored += 1
         if stale_draft_ids:
             self.store.delete_drafts(stale_draft_ids)
+        if assigned_request_ids:
+            self._persist_review_drafts(assigned_request_ids)
         if restored:
             self.list_filter_var.set("待复核")
             self._refresh_tree()
@@ -666,6 +784,7 @@ class BatchImportModule(tk.Frame):
                                                  width=35, state="readonly")
         self.confirm_subject_combo.pack(fill="x", padx=8, pady=(0, 6))
         self.confirm_subject_combo.bind("<<ComboboxSelected>>", self._on_editor_changed)
+        disable_combobox_wheel(self.confirm_subject_combo)
 
         tk.Label(parent, text="对方科目：", font=FONT_B, bg=BG).pack(anchor="w", padx=8)
         self.confirm_counter_subject_var = tk.StringVar()
@@ -674,6 +793,8 @@ class BatchImportModule(tk.Frame):
             values=self.subject_options, font=FONT, width=35, state="readonly"
         )
         self.confirm_counter_subject_combo.pack(fill="x", padx=8, pady=(0, 6))
+        disable_combobox_wheel(self.confirm_counter_subject_combo)
+        self.confirm_counter_subject_combo.bind("<<ComboboxSelected>>", self._on_editor_changed)
         if self.store:
             default_counter = self.store.get_settings()["accounting"].get(
                 "default_cash_subject", ""
@@ -695,14 +816,32 @@ class BatchImportModule(tk.Frame):
         )
         self.confirm_invoice_type_combo.pack(fill="x", padx=8, pady=(0, 6))
         self.confirm_invoice_type_combo.bind("<<ComboboxSelected>>", self._on_editor_changed)
+        disable_combobox_wheel(self.confirm_invoice_type_combo)
 
         # 借贷方向
         tk.Label(parent, text="借贷方向：", font=FONT_B, bg=BG).pack(anchor="w", padx=8)
         self.confirm_dir_var = tk.StringVar(value="借方")
         dir_row = tk.Frame(parent, bg=BG)
         dir_row.pack(fill="x", padx=8, pady=(0, 6))
-        ttk.Radiobutton(dir_row, text="借方", variable=self.confirm_dir_var, value="借方").pack(side="left")
-        ttk.Radiobutton(dir_row, text="贷方", variable=self.confirm_dir_var, value="贷方").pack(side="left", padx=20)
+        ttk.Radiobutton(
+            dir_row, text="借方", variable=self.confirm_dir_var,
+            value="借方", command=self._on_direction_changed,
+        ).pack(side="left")
+        ttk.Radiobutton(
+            dir_row, text="贷方", variable=self.confirm_dir_var,
+            value="贷方", command=self._on_direction_changed,
+        ).pack(side="left", padx=20)
+
+        self.confirm_direction_ack_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            parent,
+            text="已人工核对购销双方与票据方向（跨企业票据必选）",
+            variable=self.confirm_direction_ack_var,
+            bg=BG,
+            font=FONT_S,
+            anchor="w",
+            command=self._on_editor_changed,
+        ).pack(fill="x", padx=8, pady=(0, 4))
 
         # 按钮行
         btn_row = tk.Frame(parent, bg=BG)
@@ -773,17 +912,13 @@ class BatchImportModule(tk.Frame):
         self._recognition_failures = []
         self._recognition_duplicates = []
         self._batch_ai_deferred_files = []
-        known_invoice_keys = set()
-        if self.store:
-            known_invoice_keys = {
-                key for row in self.store.list_invoices()
-                if (key := _invoice_identity(row)) is not None
-            }
-        known_invoice_keys.update(
-            key for row in self.imported_items
-            if not row.get("duplicate_invoice")
-            if (key := _invoice_identity(row)) is not None
+        known_invoice_keys = (
+            self.store.posted_invoice_registry()
+            if self.store else InvoiceIdentityRegistry()
         )
+        for row in self.imported_items:
+            if not row.get("duplicate_invoice"):
+                known_invoice_keys.add(_invoice_identity(row))
         settings = self.store.get_settings() if self.store else {}
         company = settings.get("company", {})
         company_tax_id = str(company.get("credit_code", ""))
@@ -1022,6 +1157,7 @@ class BatchImportModule(tk.Frame):
             })
         else:
             for item in items:
+                item.setdefault("_posting_request_id", uuid.uuid4().hex)
                 item["_audit_snapshot"] = review_snapshot(item)
                 self.imported_items.append(item)
                 if item.get("duplicate_invoice"):
@@ -1139,7 +1275,15 @@ class BatchImportModule(tk.Frame):
                 cached = self._subject_match_cache[cache_key]
                 matches = [cached] if cached else []
             else:
-                ai_matches = self.semantic_matcher.match_with_ai(query)
+                try:
+                    ai_matches = self.semantic_matcher.match_with_ai(query)
+                except Exception as exc:
+                    item["model_error"] = str(exc)
+                    item.setdefault("warnings", []).append(
+                        f"本地模型查询失败：{exc}。已保留待复核占位推荐，可人工选科目或稍后重试"
+                    )
+                    self._apply_fallback_recommendation(item)
+                    return
                 cached = ai_matches[0] if ai_matches else None
                 self._subject_match_cache[cache_key] = cached
                 matches = [cached] if cached else []
@@ -1162,10 +1306,25 @@ class BatchImportModule(tk.Frame):
         item["match_details"] = MR.format_match_details(best)
 
     def _apply_platform_order_recommendation(self, item: Dict):
+        revenue_codes = set()
+        if getattr(self, "store", None) is not None:
+            revenue_codes = set(
+                self.store.standard_code_set.get("operating_revenue", set())
+            )
         subject = next(
             (
                 option for option in self.subject_options
-                if option == "5001 主营业务收入" or option.startswith("5001 主营业务收入-")
+                if (
+                    not revenue_codes
+                    and (
+                        option == "5001 主营业务收入"
+                        or option.startswith("5001 主营业务收入-")
+                    )
+                )
+                or (
+                    revenue_codes
+                    and str(option).split(" ", 1)[0] in revenue_codes
+                )
             ),
             self.subject_options[0] if self.subject_options else "5001 主营业务收入",
         )
@@ -1186,18 +1345,25 @@ class BatchImportModule(tk.Frame):
 
     def _apply_fallback_recommendation(self, item: Dict):
         invoice_type = str(item.get("invoice_type", "进项"))
-        preferred = (
-            ("5001 主营业务收入", "主营业务收入")
-            if invoice_type == "销项"
-            else ("5602 管理费用-其他", "5602 管理费用")
-        )
-        subject = next(
-            (
-                option for candidate in preferred for option in self.subject_options
-                if option == candidate or option.startswith(candidate + "-")
-            ),
-            self.subject_options[0] if self.subject_options else "",
-        )
+        if invoice_type == "销项":
+            codes = (
+                set(self.store.standard_code_set.get("operating_revenue", set()))
+                if getattr(self, "store", None) is not None else {"5001"}
+            )
+            subject = next((
+                option for option in self.subject_options
+                if str(option).split(" ", 1)[0] in codes
+            ), self.subject_options[0] if self.subject_options else "")
+        else:
+            management = (
+                self.store.management_expense_subject
+                if getattr(self, "store", None) is not None
+                else "5602 管理费用"
+            )
+            subject = next((
+                option for option in self.subject_options
+                if str(option).startswith(management)
+            ), self.subject_options[0] if self.subject_options else "")
         item["matched_subject"] = subject
         item["match_score"] = 0.0
         item["match_type"] = "review_fallback"
@@ -1460,26 +1626,42 @@ class BatchImportModule(tk.Frame):
         pending_index = next(
             (index for index, pending in enumerate(self.pending_items) if pending is item), None
         )
+        target = item
         if pending_index is not None:
-            self._load_item(pending_index)
-        if not self._sync_editor_to_item(item):
+            if not self._load_item(pending_index):
+                return
+            target = self._loaded_item if self._loaded_item is not None else item
+        working = dict(target)
+        if not self._sync_editor_to_item(working, require_loaded=False):
             return
 
-        before = review_snapshot(item)
+        before = review_snapshot(target)
         preview_data = {
-            "file_name": item.get("file_name", ""),
-            "invoice_code": item.get("invoice_code", ""),
-            "invoice_no": item.get("invoice_no", ""),
-            "invoice_date": item.get("invoice_date", ""),
-            "amount": item.get("amount", 0),
-            "total_amount": item.get("amount", 0),
-            "tax_amount": item.get("tax_amount", 0),
-            "seller": item.get("seller", ""),
-            "buyer": item.get("buyer", ""),
-            "description": item.get("description", ""),
-            "matched_subject": item.get("matched_subject", ""),
-            "law": item.get("law", ""),
-            "confidence": item.get("confidence", 0.0),
+            "file_name": working.get("file_name", ""),
+            "invoice_code": working.get("invoice_code", ""),
+            "invoice_no": working.get("invoice_no", ""),
+            "original_invoice_no": working.get("original_invoice_no", ""),
+            "invoice_date": working.get("invoice_date", ""),
+            "document_type": working.get("document_type", "正常发票"),
+            "amount": working.get("amount", 0),
+            "total_amount": working.get("amount", 0),
+            "tax_amount": working.get("tax_amount", 0),
+            "seller": working.get("seller", ""),
+            "buyer": working.get("buyer", ""),
+            "description": working.get("description", ""),
+            "matched_subject": working.get("matched_subject", ""),
+            "counter_subject": working.get("counter_subject", ""),
+            "invoice_type": working.get("invoice_type", ""),
+            "direction": working.get("direction", ""),
+            "subject_options": list(self.subject_options),
+            "confidence_label": (
+                "Excel字段解析置信度（不代表科目准确率）"
+                if working.get("source_type") in {"tax_excel", "platform_excel"}
+                else "OCR字段识别置信度（不代表科目准确率）"
+            ),
+            "law": working.get("law", ""),
+            "confidence": working.get("confidence", 0.0),
+            "revenue_codes": _revenue_codes_for_store(getattr(self, "store", None)),
         }
         confirmed = show_invoice_preview(
             self,
@@ -1495,18 +1677,26 @@ class BatchImportModule(tk.Frame):
             str(confirmed.get("invoice_code", "")).strip().upper(),
             str(confirmed.get("invoice_no", "")).strip().upper(),
         )
-        old_key = _invoice_identity(item)
-        if any(new_key) and new_key != old_key:
-            existing_keys = {
-                key for other in self.imported_items if other is not item
-                if (key := _invoice_identity(other)) is not None
-            }
-            if self.store:
-                existing_keys.update(
-                    key for row in self.store.list_invoices()
-                    if (key := _invoice_identity(row)) is not None
-                )
-            if new_key in existing_keys:
+        old_key = _invoice_identity(target)
+        if new_key[1] and new_key != old_key:
+            posted_rows = (
+                self.store.list_vouchers(include_unposted=True)
+                if self.store else []
+            )
+            posted_index = InvoiceIdentityRegistry(
+                row for row in posted_rows
+                if str(row.get("status") or "") != self.store.UNPOSTED_STATUS
+            )
+            existing_index = InvoiceIdentityRegistry(
+                [row for row in self.imported_items if row is not item]
+                + [
+                    row for row in posted_rows
+                    if str(row.get("status") or "") != self.store.UNPOSTED_STATUS
+                ]
+            )
+            if posted_index.contains(new_key):
+                existing_index.add(new_key)
+            if existing_index.contains(new_key):
                 messagebox.showwarning(
                     "发票号码重复",
                     "修改后的发票代码和号码已存在，未保存本次修改。",
@@ -1514,16 +1704,19 @@ class BatchImportModule(tk.Frame):
                 )
                 return
 
-        apply_confirmed_review_data(item, confirmed)
-        item["status"] = "待定"
-        item["needs_review"] = True
-        item["match_type"] = "manual_override"
+        candidate = dict(working)
+        apply_confirmed_review_data(candidate, confirmed)
+        candidate["status"] = "待定"
+        candidate["needs_review"] = True
+        candidate["match_type"] = "manual_override"
         try:
-            changed = self._audit_review_change(item, "票据信息补充修改", before=before)
-            self._persist_review_draft(item)
+            changed = self._audit_review_change(candidate, "票据信息补充修改", before=before)
+            self._persist_review_draft(candidate)
         except Exception as exc:
             messagebox.showerror("修改未保存", str(exc), parent=self)
             return
+        target.clear()
+        target.update(candidate)
         self._load_item(self.current_index)
         self._refresh_tree()
         self._update_stats()
@@ -1549,6 +1742,8 @@ class BatchImportModule(tk.Frame):
             self.bulk_post_btn.configure(
                 state="normal" if self.pending_items else "disabled"
             )
+        if hasattr(self, "selected_post_btn"):
+            self._update_selection_state()
 
     def _on_tree_click(self, event):
         """列表点击"""
@@ -1682,62 +1877,168 @@ class BatchImportModule(tk.Frame):
         dialog.bind("<Return>", confirm)
 
     def _on_editor_changed(self, _event=None):
-        if self.current_index >= len(self.pending_items):
-            return
-        item = self.pending_items[self.current_index]
-        item["matched_subject"] = self.confirm_subject_var.get().strip()
+        if _event is not None and getattr(_event, "widget", None) is self.confirm_invoice_type_combo:
+            invoice_type = self.confirm_invoice_type_var.get().strip()
+            if invoice_type in {"进项", "销项"}:
+                expected_direction = "贷方" if invoice_type == "销项" else "借方"
+                if self.confirm_dir_var.get().strip() != expected_direction:
+                    self.confirm_dir_var.set(expected_direction)
+                    if self.confirm_direction_ack_var.get():
+                        self.confirm_direction_ack_var.set(False)
+        if self.current_index < len(self.pending_items):
+            self.status_var.set(
+                "右侧面板有未保存修改；点击“保存修改”或入账确认后才会写入票据"
+            )
+
+    def _on_direction_changed(self):
         invoice_type = self.confirm_invoice_type_var.get().strip()
-        if invoice_type in {"进项", "销项"}:
-            item["invoice_type"] = invoice_type
-            if _event is not None and getattr(_event, "widget", None) is self.confirm_invoice_type_combo:
-                direction = "贷方" if invoice_type == "销项" else "借方"
-                item["direction"] = direction
-                self.confirm_dir_var.set(direction)
-        item["needs_review"] = True
-        item["match_type"] = "manual_override"
-        item["status"] = "待定"
-        self._refresh_tree()
-        self._update_stats()
+        direction = self.confirm_dir_var.get().strip()
+        expected_type = "销项" if direction == "贷方" else "进项"
+        if invoice_type != expected_type:
+            self.confirm_invoice_type_var.set(expected_type)
+        if self.confirm_direction_ack_var.get():
+            self.confirm_direction_ack_var.set(False)
+        self.status_var.set(
+            f"借贷方向已设为{direction}，票据方向联动为{expected_type}；确认入账后才写入"
+        )
+
+    def _editor_snapshot(self) -> Dict[str, Any]:
+        try:
+            decimal_value = _decimal_money(self.confirm_amount_var.get())
+            amount = float(decimal_value) if decimal_value is not None else -1.0
+        except (TypeError, ValueError):
+            amount = -1.0
+        return {
+            "description": self.confirm_desc_var.get().strip(),
+            "matched_subject": self.confirm_subject_var.get().strip(),
+            "counter_subject": self.confirm_counter_subject_var.get().strip(),
+            "invoice_type": self.confirm_invoice_type_var.get().strip(),
+            "direction": self.confirm_dir_var.get().strip(),
+            "amount": amount,
+            "manual_direction_confirmed": bool(self.confirm_direction_ack_var.get()),
+        }
+
+    def _editor_has_uncommitted_changes(self, item: Optional[Dict]) -> bool:
+        if item is None or item is not self._loaded_item:
+            return False
+        current = self._editor_snapshot()
+        baseline = getattr(self, "_loaded_editor_baseline", None)
+        if baseline and baseline[0] == id(item):
+            target = baseline[1]
+        else:
+            target = {
+                "description": str(item.get("description", "") or "").strip(),
+                "matched_subject": str(item.get("matched_subject", "") or "").strip(),
+                "counter_subject": str(item.get("counter_subject", "") or "").strip(),
+                "invoice_type": str(item.get("invoice_type", "") or "").strip(),
+                "direction": str(item.get("direction", "") or "").strip(),
+                "amount": (
+                    float(_decimal_money(item.get("amount", 0)))
+                    if _decimal_money(item.get("amount", 0)) is not None else -1.0
+                ),
+                "manual_direction_confirmed": bool(item.get("manual_direction_confirmed")),
+            }
+        return current != target
+
+    def _mark_editor_clean(self):
+        if self._loaded_item is not None:
+            self._loaded_editor_baseline = (id(self._loaded_item), self._editor_snapshot())
+
+    def _resolve_editor_before_switch(self, next_item: Optional[Dict]) -> bool:
+        """Ask before switching away from an edited row; never write silently."""
+        if not self._editor_has_uncommitted_changes(self._loaded_item):
+            return True
+        choice = messagebox.askyesnocancel(
+            "有未保存修改",
+            "右侧面板中的修改尚未保存。\n\n"
+            "“是”：保存修改后切换\n"
+            "“否”：放弃修改后切换\n"
+            "“取消”：留在当前票据",
+            parent=self,
+        )
+        if choice is None:
+            return False
+        if choice:
+            item = self._loaded_item
+            before = dict(item.get("_audit_snapshot") or review_snapshot(item))
+            candidate = dict(item)
+            if not self._sync_editor_to_item(candidate, require_loaded=False):
+                return False
+            try:
+                self._audit_review_change(candidate, "切换前保存右侧修改", before=before)
+                self._persist_review_draft(candidate)
+            except Exception as exc:
+                messagebox.showerror("修改未保存", str(exc), parent=self)
+                return False
+            item.clear()
+            item.update(candidate)
+            self._mark_editor_clean()
+            self._refresh_tree()
+            self._update_stats()
+        else:
+            # Discard visual edits by reloading from the still-unchanged item.
+            self._populate_editor_from_item(self._loaded_item)
+        return True
 
     def _load_item(self, idx: int):
         """加载指定索引的项目"""
         if 0 <= idx < len(self.pending_items):
             next_item = self.pending_items[idx]
             if self._loaded_item is not None and self._loaded_item is not next_item:
-                self._sync_editor_to_item(self._loaded_item, show_errors=False)
+                if not self._resolve_editor_before_switch(next_item):
+                    return False
             self.current_index = idx
             item = next_item
             self._loaded_item = item
+            self._populate_editor_from_item(item, idx)
+        return True
 
-            self.index_var.set(f"当前：{idx+1} / {len(self.pending_items)}")
-            self.confirm_file_var.set(item["file_name"])
-            self.confirm_desc_var.set(item["description"])
-            self.confirm_amount_var.set(str(item["amount"]))
-            self.confirm_subject_var.set(item.get("matched_subject", ""))
-            counter_subject = item.get("counter_subject", "")
-            if not counter_subject and self.store:
-                counter_subject = self.store.get_settings()["accounting"].get(
-                    "default_cash_subject", ""
-                )
-            if counter_subject in self.subject_options:
-                self.confirm_counter_subject_var.set(counter_subject)
-            else:
-                self.confirm_counter_subject_var.set("")
-            self.confirm_invoice_type_var.set(item.get("invoice_type", "进项"))
-            self.confirm_dir_var.set(item.get("direction", "借方"))
-
-            self.match_result_text.configure(state="normal")
-            self.match_result_text.delete("1.0", "end")
-            if item.get("matched_subject"):
-                details = item.get("match_details") or (
-                    f"科目：{item['matched_subject']}\n"
-                    f"置信度：{item.get('match_score', 0):.1f}\n"
-                    f"匹配类型：{item.get('match_type', '')}"
-                )
-                self.match_result_text.insert("1.0", details)
-            else:
-                self.match_result_text.insert("1.0", "尚未匹配，请点击「重新匹配」")
-            self.match_result_text.configure(state="disabled")
+    def _populate_editor_from_item(self, item: Dict, idx: Optional[int] = None):
+        """Render one item into the editor without mutating the item."""
+        if idx is None:
+            idx = self.current_index
+        self.index_var.set(f"当前：{idx+1} / {len(self.pending_items)}")
+        self.confirm_file_var.set(str(item.get("file_name", "")))
+        self.confirm_desc_var.set(str(item.get("description", "")))
+        self.confirm_amount_var.set(str(item.get("amount", 0)))
+        self.confirm_subject_var.set(str(item.get("matched_subject", "")))
+        counter_subject = str(item.get("counter_subject", ""))
+        if not counter_subject and self.store:
+            counter_subject = self.store.get_settings()["accounting"].get(
+                "default_cash_subject", ""
+            )
+        self.confirm_counter_subject_var.set(
+            counter_subject if counter_subject in self.subject_options else ""
+        )
+        self.confirm_invoice_type_var.set(item.get("invoice_type", "进项"))
+        self.confirm_dir_var.set(item.get("direction", "借方"))
+        confirmation_valid = False
+        if item.get("manual_direction_confirmed") and self.store:
+            settings = self.store.get_settings()
+            company = settings.get("company", {})
+            expected_confirmation = build_confirmation_snapshot(
+                item,
+                str(company.get("credit_code") or ""),
+                str(company.get("name") or ""),
+            )
+            confirmation_valid = (
+                item.get("manual_direction_confirmation")
+                == expected_confirmation
+            )
+        self.confirm_direction_ack_var.set(confirmation_valid)
+        self.match_result_text.configure(state="normal")
+        self.match_result_text.delete("1.0", "end")
+        if item.get("matched_subject"):
+            details = item.get("match_details") or (
+                f"科目：{item['matched_subject']}\n"
+                f"匹配类型：{item.get('match_type', '')}\n"
+                f"自动建议分：{item.get('match_score', 0):.1f}"
+            )
+            self.match_result_text.insert("1.0", details)
+        else:
+            self.match_result_text.insert("1.0", "尚未匹配，请点击「重新匹配」")
+        self.match_result_text.configure(state="disabled")
+        self._loaded_editor_baseline = (id(item), self._editor_snapshot())
 
     def _re_match(self):
         """重新匹配 - 增强模糊引导"""
@@ -2081,34 +2382,79 @@ class BatchImportModule(tk.Frame):
         else:
             messagebox.showinfo("法律依据", "未找到该科目的法律依据")
 
-    def _sync_editor_to_item(self, item: Dict, show_errors: bool = True) -> bool:
-        if item is not self._loaded_item:
+    def _sync_editor_to_item(
+        self, item: Dict, show_errors: bool = True, *,
+        require_loaded: bool = True,
+    ) -> bool:
+        if require_loaded and item is not self._loaded_item:
             return True
         description = self.confirm_desc_var.get().strip()
         subject = self.confirm_subject_var.get().strip()
         counter_subject = self.confirm_counter_subject_var.get().strip()
         invoice_type = self.confirm_invoice_type_var.get().strip()
+        direction = self.confirm_dir_var.get().strip()
         try:
-            amount = float(self.confirm_amount_var.get())
-        except ValueError:
+            amount_decimal = _decimal_money(self.confirm_amount_var.get())
+            if amount_decimal is None:
+                raise ValueError("empty")
+            tax_decimal = _decimal_money(item.get("tax_amount", 0) or 0) or 0
+        except (TypeError, ValueError):
             if show_errors:
                 messagebox.showwarning("金额格式", "金额应填写为数字，例如 128.50")
             return False
-        if show_errors and (not description or not subject or not counter_subject):
-            messagebox.showwarning("信息不完整", "摘要、会计科目和对方科目不能为空")
+        if not description:
+            if show_errors:
+                messagebox.showwarning("信息不完整", "业务摘要不能为空")
             return False
-        if show_errors and subject == counter_subject:
-            messagebox.showwarning("科目错误", "会计科目和对方科目不能相同")
+        if amount_decimal <= 0:
+            if show_errors:
+                messagebox.showwarning("金额错误", "入账金额必须大于0")
             return False
-        if show_errors and amount <= 0:
-            messagebox.showwarning("金额错误", "入账金额必须大于0")
+        if tax_decimal < 0 or tax_decimal > amount_decimal:
+            if show_errors:
+                messagebox.showwarning("税额错误", "税额应大于等于0，且不能超过价税合计")
             return False
+        previous_amount = _decimal_money(item.get("amount", 0) or 0) or Decimal("0.00")
+        if amount_decimal == previous_amount:
+            amount_error = original_amount_error(item)
+            if amount_error:
+                if show_errors:
+                    messagebox.showwarning("原始金额不平", amount_error)
+                return False
+        revenue_codes = _revenue_codes_for_store(getattr(self, "store", None))
+        pair_errors = validate_entry_pair(
+            subject, counter_subject, invoice_type, direction,
+            revenue_codes=revenue_codes,
+        )
+        if show_errors and pair_errors:
+            messagebox.showwarning("复核信息有误", "\n".join(pair_errors))
+            return False
+        if pair_errors:
+            return False
+        amount = float(amount_decimal)
         item["description"] = description
         item["matched_subject"] = subject
         item["counter_subject"] = counter_subject
-        item["invoice_type"] = invoice_type if invoice_type in {"进项", "销项"} else "进项"
-        item["direction"] = self.confirm_dir_var.get()
+        item["invoice_type"] = invoice_type
+        item["direction"] = direction
         item["amount"] = amount
+        item["total_amount"] = amount
+        item["net_amount"] = float(amount_decimal - tax_decimal)
+        if amount_decimal != previous_amount:
+            item["amount_reconciled"] = True
+        item["manual_direction_confirmed"] = bool(
+            self.confirm_direction_ack_var.get()
+        )
+        if item["manual_direction_confirmed"]:
+            settings = self.store.get_settings() if getattr(self, "store", None) else {}
+            company = settings.get("company", {}) if isinstance(settings, dict) else {}
+            item["manual_direction_confirmation"] = build_confirmation_snapshot(
+                item,
+                str(company.get("credit_code") or ""),
+                str(company.get("name") or ""),
+            )
+        else:
+            item.pop("manual_direction_confirmation", None)
         return True
 
     def _save_pending(self):
@@ -2119,15 +2465,19 @@ class BatchImportModule(tk.Frame):
             return
         item = self.pending_items[self.current_index]
         before = dict(item.get("_audit_snapshot") or review_snapshot(item))
-        if not self._sync_editor_to_item(item):
+        candidate = dict(item)
+        if not self._sync_editor_to_item(candidate, require_loaded=False):
             return
-        item["status"] = "待定"
+        candidate["status"] = "待定"
         try:
-            changed = self._audit_review_change(item, "单张复核保存", before=before)
-            self._persist_review_draft(item)
+            changed = self._audit_review_change(candidate, "单张复核保存", before=before)
+            self._persist_review_draft(candidate)
         except Exception as exc:
             messagebox.showerror("修改未保存", str(exc), parent=self)
             return
+        item.clear()
+        item.update(candidate)
+        self._mark_editor_clean()
         self._refresh_tree()
         self._update_stats()
         self.status_var.set(
@@ -2137,10 +2487,20 @@ class BatchImportModule(tk.Frame):
         self.next_step_var.set("修改已保存；继续复核其他票据，完成后点击“3 全部确认入账”")
 
     def _build_posting_entry(self, item: Dict) -> Dict[str, Any]:
-        amount = round(float(item.get("amount", 0) or 0), 2)
-        tax_amount = min(amount, round(abs(float(item.get("tax_amount", 0) or 0)), 2))
-        net_amount = round(amount - tax_amount, 2)
+        amount_error = original_amount_error(item)
+        if amount_error:
+            raise ValueError(amount_error)
+        amount_decimal = _decimal_money(item.get("amount", 0)) or 0
+        tax_decimal = _decimal_money(item.get("tax_amount", 0)) or 0
+        if amount_decimal <= 0:
+            raise ValueError("入账金额必须大于0")
+        if tax_decimal < 0 or tax_decimal > amount_decimal:
+            raise ValueError("税额必须大于等于0且不能超过价税合计")
+        amount = float(amount_decimal)
+        tax_amount = float(tax_decimal)
+        net_amount = float(amount_decimal - tax_decimal)
         direction = str(item.get("direction", "借方"))
+        declared_direction = direction
         is_red = item.get("document_type") == "红字发票"
         if is_red:
             direction = "贷方" if direction == "借方" else "借方"
@@ -2151,25 +2511,32 @@ class BatchImportModule(tk.Frame):
         subject = str(item.get("matched_subject", "")).strip()
         counter_subject = str(item.get("counter_subject", "")).strip()
         source_type = str(item.get("source_type", ""))
+        invoice_type = str(item.get("invoice_type") or (
+            "销项" if "收入" in subject and direction == "贷方" else "进项"
+        ))
+        counterparty = (
+            item.get("counterparty")
+            or (item.get("buyer") if invoice_type == "销项" else item.get("seller"))
+            or ""
+        )
         common = {
             "摘要": str(item.get("description", "")).strip(),
             "date": voucher_date,
             "状态": "已记账",
             "source": "batch",
-            "counterparty": item.get("seller", ""),
+            "counterparty": counterparty,
             "attachment": item.get("filepath", ""),
+            "invoice_no": item.get("invoice_no", ""),
+            "invoice_code": item.get("invoice_code", ""),
+            "posting_request_id": str(item.get("_posting_request_id") or ""),
         }
         if source_type == "platform_excel":
             common["source"] = "batch_platform"
-        common["counterparty"] = (
-            item.get("counterparty") or item.get("buyer") or item.get("seller", "")
-        )
-        invoice_type = str(item.get("invoice_type") or (
-            "销项" if "收入" in subject and direction == "贷方" else "进项"
-        ))
         settings = self.store.get_settings() if self.store else {"tax": {}}
         split_output_tax = invoice_type == "销项" and tax_amount > 0
         if split_output_tax:
+            if net_amount <= 0:
+                raise ValueError("销项票税额不能等于或超过价税合计，缺少不含税收入金额")
             subject_debit = net_amount if direction == "借方" else 0.0
             subject_credit = net_amount if direction == "贷方" else 0.0
             tax_debit = tax_amount if direction == "借方" else 0.0
@@ -2179,8 +2546,7 @@ class BatchImportModule(tk.Frame):
             lines = [
                 {
                     **common, "科目": subject, "借方": subject_debit,
-                    "贷方": subject_credit, "invoice_no": item.get("invoice_no", ""),
-                    "invoice_code": item.get("invoice_code", ""),
+                    "贷方": subject_credit,
                     "tax_amount": tax_amount,
                 },
                 {
@@ -2196,8 +2562,6 @@ class BatchImportModule(tk.Frame):
             lines = [
                 {
                     **common, "科目": subject, "借方": debit, "贷方": credit,
-                    "invoice_no": item.get("invoice_no", ""),
-                    "invoice_code": item.get("invoice_code", ""),
                     "tax_amount": tax_amount,
                 },
                 {
@@ -2218,11 +2582,17 @@ class BatchImportModule(tk.Frame):
                 "invoice_no": item.get("invoice_no", ""),
                 "invoice_date": voucher_date,
                 "invoice_type": invoice_type,
+                "direction": declared_direction,
                 "document_type": item.get("document_type", "正常发票"),
+                "original_invoice_no": item.get("original_invoice_no", ""),
                 "invoice_form": item.get("invoice_form", "普通发票"),
+                "price_tax_mode": item.get("price_tax_mode", "含税"),
+                "tax_treatment": item.get("tax_treatment", "自动判断"),
                 "seller": item.get("seller", ""),
+                "seller_tax_id": item.get("seller_tax_id", ""),
                 "buyer": item.get("buyer", ""),
-                "amount": abs(float(item.get("net_amount", net_amount) or net_amount)),
+                "buyer_tax_id": item.get("buyer_tax_id", ""),
+                "amount": abs(net_amount),
                 "tax_amount": tax_amount,
                 "total_amount": amount,
                 "deductible": bool(
@@ -2233,6 +2603,13 @@ class BatchImportModule(tk.Frame):
                 "source": invoice_source,
                 "file_path": item.get("filepath", ""),
                 "source_reference": item.get("source_reference", ""),
+                "posting_request_id": str(item.get("_posting_request_id") or ""),
+                "manual_direction_confirmed": bool(
+                    item.get("manual_direction_confirmed")
+                ),
+                "manual_direction_confirmation": item.get(
+                    "manual_direction_confirmation"
+                ),
                 "order_status": item.get("invoice_status", ""),
                 "risk_level": item.get("risk_level", ""),
                 "review_note": "；".join(item.get("warnings") or []),
@@ -2241,8 +2618,17 @@ class BatchImportModule(tk.Frame):
 
     def _posting_errors(self, items: List[Dict]) -> List[str]:
         errors = []
+        settings = self.store.get_settings() if self.store else {}
+        company = settings.get("company", {})
+        company_tax_id = str(company.get("credit_code", "") or "")
+        company_name = str(company.get("name", "") or "")
+        revenue_codes = _revenue_codes_for_store(getattr(self, "store", None))
         for index, item in enumerate(items, start=1):
             missing = []
+            if item.get("non_postable") or item.get("duplicate_invoice") or str(
+                item.get("status", "")
+            ) in {"重复票据", "不可入账"}:
+                missing.append("票据状态不可入账")
             if not str(item.get("description", "")).strip():
                 missing.append("摘要")
             if not str(item.get("matched_subject", "")).strip():
@@ -2252,16 +2638,46 @@ class BatchImportModule(tk.Frame):
             if str(item.get("invoice_type", "")).strip() not in {"进项", "销项"}:
                 missing.append("票据方向")
             try:
-                if float(item.get("amount", 0) or 0) <= 0:
+                amount_decimal = _decimal_money(item.get("amount", 0))
+                if amount_decimal is None or amount_decimal <= 0:
                     missing.append("有效金额")
+                    amount_decimal = Decimal("0.00")
             except (TypeError, ValueError):
                 missing.append("有效金额")
+                amount_decimal = Decimal("0.00")
+            try:
+                tax_decimal = _decimal_money(item.get("tax_amount", 0))
+                tax_decimal = tax_decimal if tax_decimal is not None else Decimal("0.00")
+                if tax_decimal < 0 or tax_decimal > amount_decimal:
+                    missing.append("有效税额")
+                elif (
+                    str(item.get("invoice_type") or "").strip() == "销项"
+                    and tax_decimal > 0
+                    and tax_decimal >= amount_decimal
+                ):
+                    missing.append("有效不含税金额")
+            except (TypeError, ValueError):
+                missing.append("有效税额")
+                tax_decimal = Decimal("0.00")
+            try:
+                amount_error = original_amount_error(item)
+                if amount_error:
+                    missing.append(amount_error)
+            except (TypeError, ValueError):
+                missing.append("原始价税金额格式错误")
             try:
                 datetime.strptime(str(item.get("invoice_date", "")), "%Y-%m-%d")
             except ValueError:
                 missing.append("有效开票日期")
-            if item.get("matched_subject") == item.get("counter_subject"):
-                missing.append("不同的借贷科目")
+            validation = validate_posting_item(
+                item,
+                company_tax_id=company_tax_id,
+                company_name=company_name,
+                revenue_codes=revenue_codes,
+            )
+            for message in validation:
+                if message not in missing:
+                    missing.append(message)
             if missing:
                 errors.append(
                     f"第{index}张 {item.get('invoice_no') or item.get('file_name', '')}："
@@ -2284,38 +2700,64 @@ class BatchImportModule(tk.Frame):
 
         item = self.pending_items[self.current_index]
         review_before = dict(item.get("_audit_snapshot") or review_snapshot(item))
-        if not self._sync_editor_to_item(item):
+        working_item = dict(item)
+        if not self._sync_editor_to_item(working_item, require_loaded=False):
             return
-        errors = self._posting_errors([item])
+        errors = self._posting_errors([working_item])
         if errors:
             messagebox.showwarning("不能入账", errors[0], parent=self)
             return
 
         preview_data = {
-            "file_name": item.get("file_name", ""),
-            "invoice_code": item.get("invoice_code", ""),
-            "invoice_no": item.get("invoice_no", ""),
-            "invoice_date": item.get("invoice_date", ""),
-            "amount": item["amount"],
-            "total_amount": item["amount"],
-            "tax_amount": item.get("tax_amount", 0),
-            "seller": item.get("seller", ""),
-            "buyer": item.get("buyer", ""),
-            "description": item["description"],
-            "matched_subject": item["matched_subject"],
-            "law": item.get("law", ""),
-            "confidence": item.get("confidence", 0.0)
+            "file_name": working_item.get("file_name", ""),
+            "invoice_code": working_item.get("invoice_code", ""),
+            "invoice_no": working_item.get("invoice_no", ""),
+            "original_invoice_no": working_item.get("original_invoice_no", ""),
+            "invoice_date": working_item.get("invoice_date", ""),
+            "document_type": working_item.get("document_type", "正常发票"),
+            "amount": working_item["amount"],
+            "total_amount": working_item["amount"],
+            "tax_amount": working_item.get("tax_amount", 0),
+            "seller": working_item.get("seller", ""),
+            "buyer": working_item.get("buyer", ""),
+            "description": working_item["description"],
+            "matched_subject": working_item["matched_subject"],
+            "counter_subject": working_item.get("counter_subject", ""),
+            "invoice_type": working_item.get("invoice_type", ""),
+            "direction": working_item.get("direction", ""),
+            "subject_options": list(self.subject_options),
+            "confidence_label": (
+                "Excel字段解析置信度（不代表科目准确率）"
+                if working_item.get("source_type") in {"tax_excel", "platform_excel"}
+                else "OCR字段识别置信度（不代表科目准确率）"
+            ),
+            "law": working_item.get("law", ""),
+            "confidence": working_item.get("confidence", 0.0),
+            "revenue_codes": _revenue_codes_for_store(getattr(self, "store", None)),
         }
         confirmed_data = show_invoice_preview(self, preview_data, self.vocab)
         if not confirmed_data:
             return
-        apply_confirmed_review_data(item, confirmed_data)
+        validated_item = dict(working_item)
+        apply_confirmed_review_data(validated_item, confirmed_data)
+        post_errors = self._posting_errors([validated_item])
+        if post_errors:
+            messagebox.showwarning(
+                "入账前检查未通过",
+                f"{post_errors[0]}\n\n本次确认未写入账目，请修正后重试。",
+                parent=self,
+            )
+            return
+        candidate = dict(working_item)
+        apply_confirmed_review_data(candidate, confirmed_data)
         try:
-            self._audit_review_change(item, "入账前单张复核修改", before=review_before)
-            self._persist_review_draft(item)
+            self._audit_review_change(candidate, "入账前单张复核修改", before=review_before)
+            self._persist_review_draft(candidate)
         except Exception as exc:
             messagebox.showerror("入账已停止", str(exc), parent=self)
             return
+        item.clear()
+        item.update(candidate)
         if not L.log(
             "票据入账确认",
             f"用户确认写入票据 {item.get('invoice_no') or item.get('file_name', '')}",
@@ -2344,8 +2786,12 @@ class BatchImportModule(tk.Frame):
         posting_before = review_snapshot(item)
         item["status"] = "已确认"
         self.pending_items.pop(self.current_index)
+        draft_cleanup_error = ""
         if item.get("_draft_id"):
-            self.store.delete_draft(item["_draft_id"])
+            try:
+                self.store.delete_draft(item["_draft_id"])
+            except Exception as exc:
+                draft_cleanup_error = str(exc)
         self._loaded_item = None
         self.reload_from_store()
         self._refresh_tree()
@@ -2363,6 +2809,13 @@ class BatchImportModule(tk.Frame):
                 "请立即停止继续操作并联系维护人员。",
                 parent=self,
             )
+        elif draft_cleanup_error:
+            messagebox.showwarning(
+                "已入账，草稿未清理",
+                f"凭证 {result['voucher_no']} 已成功入账，但旧草稿清理失败："
+                f"{draft_cleanup_error}\n\n请勿重复入账，可在存档管理中清理残余草稿。",
+                parent=self,
+            )
         self.status_var.set(f"已入账：{result['voucher_no']}")
         if self.current_index >= len(self.pending_items):
             self.current_index = 0
@@ -2376,8 +2829,45 @@ class BatchImportModule(tk.Frame):
         if not self.pending_items:
             messagebox.showinfo("没有待入账票据", "当前复核队列为空", parent=self)
             return
-        if self._loaded_item is not None and not self._sync_editor_to_item(self._loaded_item):
-            return
+        if self._editor_has_uncommitted_changes(self._loaded_item):
+            if not messagebox.askyesno(
+                "确认应用当前修改",
+                "当前票据右侧面板有未保存修改。\n\n"
+                "“全部确认入账”会先保存这些修改，并连同其他票据一起写入。是否继续？",
+                parent=self,
+            ):
+                return
+            loaded_item = self._loaded_item
+            candidate = dict(loaded_item)
+            if not self._sync_editor_to_item(candidate, require_loaded=False):
+                return
+            validation_items = [
+                candidate if item is loaded_item else item
+                for item in self.pending_items
+            ]
+            errors = self._posting_errors(validation_items)
+            if errors:
+                messagebox.showwarning(
+                    "入账前检查未通过",
+                    "本批次尚未写入账目，当前修改仍保留在编辑面板。\n\n"
+                    + "\n".join(errors[:10]),
+                    parent=self,
+                )
+                return
+            review_before = dict(
+                loaded_item.get("_audit_snapshot") or review_snapshot(loaded_item)
+            )
+            try:
+                self._audit_review_change(
+                    candidate, "全部入账前确认面板修改", before=review_before
+                )
+                self._persist_review_draft(candidate)
+            except Exception as exc:
+                messagebox.showerror("修改未保存", str(exc), parent=self)
+                return
+            loaded_item.clear()
+            loaded_item.update(candidate)
+            self._mark_editor_clean()
         self._confirm_review_items(list(self.pending_items), "全部确认入账")
 
     def _confirm_selected_items(self):
@@ -2386,8 +2876,40 @@ class BatchImportModule(tk.Frame):
             messagebox.showinfo("请选择票据", "请先选择要入账的待复核票据", parent=self)
             return
         if self._loaded_item is not None and any(item is self._loaded_item for item in items):
-            if not self._sync_editor_to_item(self._loaded_item):
-                return
+            if self._editor_has_uncommitted_changes(self._loaded_item):
+                current = self._editor_snapshot()
+                before = review_snapshot(self._loaded_item)
+                if not messagebox.askyesno(
+                    "确认应用当前修改",
+                    "所选票据中包含当前正在编辑的票据，右侧面板有未保存修改。\n\n"
+                    f"原科目：{before.get('会计科目', '')}\n"
+                    f"新科目：{current['matched_subject']}\n"
+                    f"原方向：{before.get('票据方向', '')} / {before.get('借贷方向', '')}\n"
+                    f"新方向：{current['invoice_type']} / {current['direction']}\n\n"
+                    "确认入账这些修改？",
+                    parent=self,
+                ):
+                    return
+                review_before = dict(
+                    self._loaded_item.get("_audit_snapshot") or review_snapshot(self._loaded_item)
+                )
+                loaded_item = self._loaded_item
+                candidate = dict(loaded_item)
+                if not self._sync_editor_to_item(candidate, require_loaded=False):
+                    return
+                try:
+                    self._audit_review_change(
+                        candidate, "入账选中前确认面板修改", before=review_before
+                    )
+                    self._persist_review_draft(candidate)
+                except Exception as exc:
+                    messagebox.showerror("修改未保存", str(exc), parent=self)
+                    return
+                loaded_item.clear()
+                loaded_item.update(candidate)
+                self._mark_editor_clean()
+                self._refresh_tree()
+                self._update_stats()
         self._confirm_review_items(items, "确认选中入账")
 
     def _confirm_review_items(self, items: List[Dict[str, Any]], title: str):
@@ -2423,10 +2945,13 @@ class BatchImportModule(tk.Frame):
             for item in items
         }
         try:
-            audited = self._audit_bulk_review_changes(
+            self._audit_bulk_review_changes(
                 items, "入账前批量复核修改", review_before
             )
-            self._persist_review_drafts(audited or items)
+            for candidate in items:
+                if not str(candidate.get("_posting_request_id") or "").strip():
+                    candidate["_posting_request_id"] = uuid.uuid4().hex
+            self._persist_review_drafts(items)
         except Exception as exc:
             self._refresh_tree()
             self._update_stats()
@@ -2456,7 +2981,7 @@ class BatchImportModule(tk.Frame):
                 before=[review_snapshot(item) for item in items],
                 after={"结果": "本批次原子回滚，未写入票据或凭证"},
             )
-            self.bulk_post_btn.configure(state="normal")
+            self._update_stats()
             messagebox.showerror(
                 "批量入账失败",
                 f"本批次没有写入任何票据或凭证，复核队列已保留。\n\n原因：{exc}",
@@ -2539,6 +3064,9 @@ class BatchImportModule(tk.Frame):
             return
 
         item = self.pending_items[self.current_index]
+        if self._loaded_item is item and self._editor_has_uncommitted_changes(item):
+            if not self._resolve_editor_before_switch(None):
+                return
         before = review_snapshot(item)
         item["status"] = "跳过"
         try:
@@ -2550,6 +3078,7 @@ class BatchImportModule(tk.Frame):
             return
 
         self.pending_items.pop(self.current_index)
+        self._loaded_item = None
         self._refresh_tree()
         self._update_stats()
 
@@ -2557,7 +3086,8 @@ class BatchImportModule(tk.Frame):
             self.current_index = 0
 
         if self.pending_items:
-            self._load_item(self.current_index)
+            if not self._load_item(self.current_index):
+                self._loaded_item = None
 
     def _prev_item(self):
         """上一条"""
@@ -2573,7 +3103,10 @@ class BatchImportModule(tk.Frame):
         """Reload persisted batch vouchers after startup or archive restore."""
         if not self.store:
             return
-        records = self.store.list_vouchers(source="batch")
+        records = [
+            row for row in self.store.list_vouchers()
+            if str(row.get("source", "")) in {"batch", "batch_platform"}
+        ]
         groups = {}
         for record in records:
             groups.setdefault(record.get("voucher_no", ""), []).append(record)
@@ -2588,7 +3121,7 @@ class BatchImportModule(tk.Frame):
                 "时间": str(primary.get("created_at", ""))[11:19],
                 "摘要": primary.get("description", ""),
                 "科目": primary.get("subject", ""),
-                "金额": max(float(primary.get("debit", 0)), float(primary.get("credit", 0))),
+                "金额": round(sum(float(row.get("debit", 0) or 0) for row in lines), 2),
                 "方向": primary.get("direction", ""),
                 "凭证号": voucher_no,
             })

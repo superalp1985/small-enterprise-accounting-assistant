@@ -258,6 +258,31 @@ class EdgeTests(unittest.TestCase):
         out = money_list(["1.00", Money.from_minor(5)])
         self.assertEqual([m.minor for m in out], [100, 5])
 
+    def test_strict_integer_amount_guards(self):
+        from money import _strict_int
+        self.assertEqual(_strict_int("5"), 5)
+        self.assertEqual(_strict_int(Fraction(5, 1)), 5)
+        for bad in (True, False, 1.5, Fraction(1, 2)):
+            with self.assertRaises(FloatAmountError):
+                _strict_int(bad)
+
+    def test_exact_minor_rejects_bool_and_float(self):
+        for bad in (True, False, 1.5):
+            with self.assertRaises(FloatAmountError):
+                Money.from_text(bad)
+
+    def test_round_units_rejects_unknown_mode_and_now_text_handles_dates(self):
+        from datetime import date, datetime
+        from money import _now_text, _round_units
+        with self.assertRaisesRegex(ValueError, "未知舍入模式"):
+            _round_units(Fraction(1, 2), mode="ODD")
+        self.assertEqual(_now_text(date(2026, 12, 19)), "2026-12-19")
+        self.assertEqual(
+            _now_text(datetime(2026, 12, 19, 8, 30, 0)),
+            "2026-12-19T08:30:00",
+        )
+        self.assertEqual(_now_text(123), "123")
+
     def test_repr(self):
         self.assertIn("Money(", repr(Money.from_minor(1)))
 

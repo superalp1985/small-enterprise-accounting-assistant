@@ -30,9 +30,10 @@ Uninstallable=no
 Name: "chinesesimp"; MessagesFile: "{#ProjectRoot}\installer\ChineseSimplified.isl"
 
 [Files]
-Source: "{#AppDir}\小企业会计智能记账报税工具.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#AppDir}\_internal\config.json"; DestDir: "{app}\_internal"; Flags: ignoreversion
-Source: "{#AppDir}\_internal\README.md"; DestDir: "{app}\_internal"; Flags: ignoreversion
+Source: "{#AppDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Code]
 const
@@ -124,7 +125,14 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  InstalledVersion: String;
 begin
   if CurStep = ssPostInstall then
+  begin
+    if (not ReadInstalledAppVersion(GetBaseInstallDir(''), InstalledVersion)) or
+       (CompareText(InstalledVersion, '{#ToVersion}') <> 0) then
+      RaiseException('更新后的程序版本校验失败，请重新运行完整安装包。');
     RegWriteStringValue(HKCU, BaseUninstallKey, 'DisplayVersion', '{#ToVersion}');
+  end;
 end;

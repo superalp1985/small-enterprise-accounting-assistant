@@ -419,6 +419,12 @@ class MainWindow(tk.Tk):
         if not self.model_runner or self._is_shutting_down:
             return
 
+        context_size = int(self.config.model_config.context_size or 0)
+        context_label = (
+            f"{context_size // 1024}K"
+            if context_size and context_size % 1024 == 0
+            else f"{context_size}"
+        )
         self._status_update("正在预载Qwen3.5 2B | GPU优先，异常时自动切换CPU...")
         self._startup_loading = ApproxProgressDialog(
             self,
@@ -426,7 +432,7 @@ class MainWindow(tk.Tk):
             [
                 "检查CUDA设备和模型文件",
                 "加载Qwen3.5 2B量化模型",
-                "分配显存并建立4K上下文",
+                f"分配显存并建立{context_label}上下文",
                 "预热模型服务",
             ],
             expected_seconds=2.5,
@@ -440,7 +446,9 @@ class MainWindow(tk.Tk):
                 )
                 if ready:
                     backend = self.model_runner.backend_label
-                    status = f"模型已常驻 | {backend} | 4K上下文 | 已关闭思考"
+                    status = (
+                        f"模型已常驻 | {backend} | {context_label}上下文 | 已关闭思考"
+                    )
                 else:
                     detail = self.model_runner.last_error or "服务未在限定时间内就绪"
                     status = f"模型预载失败: {detail}"
@@ -957,6 +965,10 @@ def run_packaged_smoke_test() -> int:
         result = {
             "ok": not missing and integrity["ok"] and not event_violations,
             "version": config.app_version,
+            "build_id": os.environ.get("ACCOUNTINGDEMO_BUILD_ID", ""),
+            "acceptance_run_id": os.environ.get(
+                "ACCOUNTINGDEMO_ACCEPTANCE_RUN_ID", ""
+            ),
             "missing": missing,
             "journal_mode": integrity["journal_mode"],
             "event_ledger_violations": event_violations,
@@ -994,12 +1006,20 @@ def run_full_cycle_test() -> int:
             version=str(config_data.get("app", {}).get("version", "dev")),
             catalog_path=PROJECT_ROOT / "account_catalog_small_enterprise.json",
         )
+        report["build_id"] = os.environ.get("ACCOUNTINGDEMO_BUILD_ID", "")
+        report["acceptance_run_id"] = os.environ.get(
+            "ACCOUNTINGDEMO_ACCEPTANCE_RUN_ID", ""
+        )
         write_acceptance_report(output, report)
         return 0
     except Exception as exc:
         write_acceptance_report(output, {
             "ok": False,
             "version": str(config_data.get("app", {}).get("version", "dev")),
+            "build_id": os.environ.get("ACCOUNTINGDEMO_BUILD_ID", ""),
+            "acceptance_run_id": os.environ.get(
+                "ACCOUNTINGDEMO_ACCEPTANCE_RUN_ID", ""
+            ),
             "error": str(exc),
             "traceback": traceback.format_exc(),
         })

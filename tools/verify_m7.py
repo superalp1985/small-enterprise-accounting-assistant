@@ -31,6 +31,10 @@ from typing import Any, Dict, List, Tuple
 REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
+TOOLS = Path(__file__).resolve().parent
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+from gate_utils import coverage_gates, format_coverage, suite_gate  # noqa: E402
 PY = sys.executable
 
 VOCAB = REPO / "vocab_library_small_enterprise.json"
@@ -41,7 +45,7 @@ REPORT = REPO / "docs" / "reports" / "M7-词库.md"
 SPOTLIGHT = REPO / "docs" / "reports" / "M7-抽检清单.md"
 STATE = REPO / "docs" / "v2" / "STATE.md"
 
-MIN_TESTS = 718
+MIN_TESTS = 1043
 MIN_COVERAGE = 85.0
 MIN_V2 = 90.0
 MIN_CATEGORIES = 250
@@ -54,6 +58,7 @@ MIN_L3 = 15000
 MIN_ACCURACY = 0.98
 MAX_MISCONFIG = 0.005
 MAX_NO_MATCH = 0.02
+MIN_MODEL_ACCURACY = 0.95
 SPOTLIGHT_RATIO = 0.10
 
 OMIT = ("modules/*,main.py,management_dialogs.py,text_context_menu.py,tests/*,"
@@ -141,9 +146,10 @@ def main() -> int:
           f"字段越界={bad_fields or '无'}；重复={dup_inputs or '无'}；"
           f"缺层={no_layer[:3] or '无'}；超长={over_len[:3] or '无'}；"
           f"科目={len(covered & accounts)}/{len(accounts)}")
+    conflict_probe = layer3_conflict_note("示例词||冲突说明") == "冲突说明"
     conflicts = sum(1 for row in vocab if layer3_conflict_note(row.get("layer3")))
-    check("第三层冲突标记可读（|| 说明被解析）", conflicts >= 0,
-          f"带冲突说明={conflicts} 条")
+    check("第三层冲突标记可读（|| 说明被解析）", conflict_probe,
+          f"解析={conflict_probe}；带冲突说明={conflicts} 条")
 
     # ---------- 4 语义 schema ----------
     categories = semantic.get("categories") or {}
@@ -169,8 +175,10 @@ def main() -> int:
           f"无 kind 规则={rules_no_kind[:3] or '无'}")
 
     # ---------- 5 评测门禁 ----------
+    gate_dir = REPO / "build" / "gate-m7"
+    gate_dir.mkdir(parents=True, exist_ok=True)
     code_e, out_e, err_e = run([PY, "tools/eval_vocab.py", "--json",
-                                "/tmp/m7-eval.json"])
+                                str(gate_dir / "vocab-eval.json")])
     ev = {}
     try:
         start = out_e.index("{")
@@ -178,21 +186,62 @@ def main() -> int:
         ev = json.loads(out_e[start:end])
     except ValueError:
         pass
-    check("评测门禁（准确率/误配率/未命中率）",
+    check("词库规则回归集门禁（严格准确/歧义契约/零误自动采用，不含模型）",
           code_e == 0 and ev.get("verdict") == "PASS",
-          f"样本={ev.get('samples')} 准确率={ev.get('accuracy')} "
+          f"范围={ev.get('evaluation_scope')} 样本={ev.get('samples')} "
+          f"严格准确率={ev.get('strict_accuracy')} "
+          f"歧义契约={ev.get('contract_accuracy')} "
+          f"误自动采用={ev.get('unsafe_autopick')} "
           f"误配={ev.get('misconfig_rate')} 未命中={ev.get('no_match_rate')} "
           f"科目覆盖={ev.get('subjects_covered')}")
     check("评测集规模 ≥ 门槛", len(samples) >= MIN_EVAL,
           f"{len(samples)} ≥ {MIN_EVAL}")
 
+    code_m, out_m, err_m = run([
+        PY, "tools/eval_natural_model.py",
+        "--json", str(gate_dir / "natural-model-eval.json"),
+    ], timeout=600)
+    model_eval = {}
+    try:
+        model_eval = json.loads(out_m.strip())
+    except ValueError:
+        pass
+    model_samples = int(model_eval.get("samples") or 0)
+    model_correct = int(model_eval.get("correct") or 0)
+    model_errors = int(model_eval.get("errors") or 0)
+    recalculated_accuracy = (
+        round(model_correct / model_samples, 4) if model_samples else 0.0
+    )
+    check("真实本地模型固定口语业务回归（明细/复核/调用计数）",
+          code_m == 0 and model_samples == 24
+          and model_correct + model_errors <= model_samples
+          and model_eval.get("model_requests", 0) > 0
+          and model_eval.get("context_size") == 12288
+          and abs(float(model_eval.get("accuracy") or 0) - recalculated_accuracy) < 1e-9
+          and recalculated_accuracy >= MIN_MODEL_ACCURACY
+          and model_errors == 0
+          and int(model_eval.get("ordinary_failures") or 0) == 0
+          and int(model_eval.get("forbidden_hits") or 0) == 0,
+          f"模型={model_eval.get('model')} 后端={model_eval.get('backend')} "
+          f"上下文={model_eval.get('context_size')} "
+          f"正确={model_eval.get('correct')}/{model_eval.get('samples')} "
+          f"实调模型={model_eval.get('model_requests')} "
+          f"异常={model_eval.get('errors')} "
+          f"普通错误={model_eval.get('ordinary_failures', '缺失')} "
+          f"禁止科目命中={model_eval.get('forbidden_hits', '缺失')} "
+          f"准确率={model_eval.get('accuracy')} "
+          f"门槛≥{MIN_MODEL_ACCURACY}")
+
     # ---------- 6 全量测试 ----------
-    code_t, out_t, err_t = run([PY, "-m", "unittest", "discover", "-s", "tests"])
-    tail = last_line(out_t + err_t)
-    m = re.search(r"Ran (\d+) tests", out_t + err_t)
-    ran = int(m.group(1)) if m else 0
-    check(f"全量测试 {ran} 用例全绿（≥{MIN_TESTS}）",
-          code_t == 0 and ran >= MIN_TESTS, tail)
+    ok_t, test_summary, _test_log = suite_gate(
+        MIN_TESTS, gate_dir / "full-tests.log"
+    )
+    ran = int(test_summary.get("testsRun") or 0)
+    check(f"结构化全量测试 {ran} 项全绿且 skipped=0（≥{MIN_TESTS}）",
+          ok_t,
+          f"testsRun={ran} failures={test_summary.get('failures')} "
+          f"errors={test_summary.get('errors')} skipped={test_summary.get('skipped')} "
+          f"expectedFailures={test_summary.get('expectedFailures')}")
 
     # ---------- 7 匹配链探针 ----------
     from model_runner import SemanticMatcher
@@ -243,44 +292,47 @@ def main() -> int:
           last_line(out_gold + err_gold))
 
     # ---------- 9–10 覆盖率 ----------
-    run([PY, "-m", "coverage", "run", "--source=.", "-m", "unittest",
-         "discover", "-s", "tests"])
-    _, out9, _ = run([PY, "-m", "coverage", "report", f"--omit={OMIT}"])
-    cov9 = pct(out9)
-    check(f"非 GUI 覆盖率 {cov9:.0f}% ≥ {MIN_COVERAGE:.0f}%", cov9 >= MIN_COVERAGE,
-          last_line(out9))
-    _, out10, _ = run([PY, "-m", "coverage", "report", "--include=" + V2_MODULES])
-    cov10 = pct(out10)
-    check(f"v2 新模块覆盖率 {cov10:.0f}% ≥ {MIN_V2:.0f}%", cov10 >= MIN_V2,
-          last_line(out10))
+    cov_results = coverage_gates(MIN_TESTS, [
+        {"label": "core", "omit": OMIT, "min_percent": MIN_COVERAGE},
+        {"label": "v2", "include": V2_MODULES, "min_percent": MIN_V2},
+    ])
+    ok9, cov9 = cov_results["core"]
+    ok10, cov10 = cov_results["v2"]
+    check(f"核心模块综合覆盖率 ≥ {MIN_COVERAGE:.0f}%（coverage 运行成功）",
+          ok9, format_coverage(cov9))
+    check(f"v2 模块综合覆盖率 ≥ {MIN_V2:.0f}%（coverage 运行成功）",
+          ok10, format_coverage(cov10))
 
-    # ---------- 11 人工抽检清单（10%） ----------
-    l1 = [row for row in vocab if row.get("layer", 1) == 1]
-    step = max(1, round(1 / SPOTLIGHT_RATIO))
-    picked = l1[::step]
-    lines = ["# M7 词库人工抽检清单（10%）", "",
-             f"- 抽样规则：每 {step} 条 L1 取 1 条（共 {len(l1)} 条 → {len(picked)} 条）",
-             "- 抽检要点：① 词形是否像人话 ② 科目/明细是否对 ③ 第二三层有无生造词",
-             "- 判定：通过 → 入库；不通过 → 改 `scripts/generate_vocab_v2.py` 重跑", "",
-             "| # | L1 词 | 科目 | 明细 | 第二层（前 5） | 第三层（前 5） | 结论 |",
-             "|---|---|---|---|---|---|---|"]
-    for i, row in enumerate(picked, start=1):
-        lines.append(
-            f"| {i} | {row.get('input', '')} | {row.get('subject_code', '')} "
-            f"| {row.get('subject_detail', '') or '—'} "
-            f"| {'、'.join(layer_words(row.get('layer2'))[:5])} "
-            f"| {'、'.join(layer_words(row.get('layer3'))[:5])} | ☐ |")
-    SPOTLIGHT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    check(f"人工抽检清单落盘（≥{math.ceil(len(l1) * SPOTLIGHT_RATIO)} 条）",
-          SPOTLIGHT.exists() and len(picked) >= math.ceil(len(l1) * SPOTLIGHT_RATIO),
-          f"{SPOTLIGHT.name}：{len(picked)} 条 / L1 {len(l1)} 条")
+    # ---------- 11 词库入库复核（全部词条 + 10% 抽检有结论） ----------
+    code_cur, out_cur, err_cur = run([PY, "tools/curate_vocab_v2.py"])
+    vocab_after = json.loads(VOCAB.read_text(encoding="utf-8"))
+    reviewed_count = sum(1 for row in vocab_after if row.get("reviewed") is True)
+    l1_count = sum(1 for row in vocab_after if row.get("layer", 1) == 1)
+    required_spotlight = math.ceil(l1_count * SPOTLIGHT_RATIO)
+    spotlight_text = SPOTLIGHT.read_text(encoding="utf-8") if SPOTLIGHT.exists() else ""
+    conclusion_rows = [
+        line for line in spotlight_text.splitlines()
+        if re.match(r"^\|\s*\d+\s*\|", line)
+        and line.rstrip().endswith("| 通过 |")
+    ]
+    check("词库入库复核（全部 reviewed=true，抽检比例达标且无待修正）",
+          code_cur == 0 and reviewed_count == len(vocab_after)
+          and len(conclusion_rows) >= required_spotlight
+          and "待修正" not in spotlight_text and "☐" not in spotlight_text,
+          f"已审核={reviewed_count}/{len(vocab)}；"
+          f"抽检通过={len(conclusion_rows)} 条（要求≥{required_spotlight}）；"
+          f"{last_line(out_cur + err_cur)}")
 
     # ---------- 12 文档 ----------
     state_text = STATE.read_text(encoding="utf-8") if STATE.exists() else ""
-    check("M7 报告 + STATE 标记完成", REPORT.exists() and "M7" in state_text
-          and "✅" in state_text,
+    m7_done = any(
+        re.match(r"^\|\s*M7\s*\|", line) and "✅" in line
+        for line in state_text.splitlines()
+    )
+    check("M7 报告 + STATE 中 M7 行标记完成",
+          REPORT.exists() and REPORT.stat().st_size > 100 and m7_done,
           f"报告={'有' if REPORT.exists() else '无'}；"
-          f"STATE 含 M7 ✅={'M7' in state_text}")
+          f"STATE M7 ✅={m7_done}")
 
     # ---------- 汇总 ----------
     passed = sum(1 for ok, _, _ in RESULTS if ok)

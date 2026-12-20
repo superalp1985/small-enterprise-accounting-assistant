@@ -3,6 +3,7 @@
 
 """Official small-enterprise account catalog and industry-template helpers."""
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -14,8 +15,11 @@ SEMANTIC_FIELDS = (
     "id", "layer", "input", "subject_code", "subject_detail", "direction",
     "layer2", "layer3", "tags", "industry", "platform", "doc_kind", "logic",
     "overlap_risk", "distinction_rule", "negative", "reviewed", "source",
-    "version",
+    "version", "reviewed_by", "reviewed_at", "review_status",
+    "generated_terms_pending_spotcheck", "candidate_layer2", "candidate_layer3",
+    "pending_terms", "review_revision",
 )
+APPROVED_REVIEW_STATUSES = {"approved"}
 LAYER_SEP = "、"
 L3_CONFLICT_SEP = "||"
 
@@ -55,6 +59,43 @@ def layer3_conflict_note(value: Any) -> str:
         return ""
     text = str(value or "")
     return text.split(L3_CONFLICT_SEP, 1)[1].strip() if L3_CONFLICT_SEP in text else ""
+
+
+def is_approved_semantic_record(record: Any) -> bool:
+    """Single fail-closed review predicate shared by runtime and generator.
+
+    Historical rows omitting ``review_status`` remain readable when
+    ``reviewed`` is literally true. If the status key exists, however, it
+    must be an explicit canonical approval value; unknown, blank, null or
+    contradicted statuses never enter a trusted snapshot.
+    """
+    if not isinstance(record, dict) or record.get("reviewed") is not True:
+        return False
+    if "review_status" in record:
+        status = record.get("review_status")
+        if not isinstance(status, str):
+            return False
+        status = status.strip().casefold()
+        if status not in APPROVED_REVIEW_STATUSES:
+            return False
+    if record.get("generated_terms_pending_spotcheck"):
+        return False
+    if record.get("candidate_layer2") or record.get("candidate_layer3"):
+        return False
+    if record.get("pending_terms"):
+        return False
+    return True
+
+
+def semantic_records_digest(records: Any) -> str:
+    """Stable digest of the exact semantic record list used in a snapshot."""
+    text = json.dumps(
+        records,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def join_layer_words(words: Any) -> List[str]:
@@ -235,6 +276,11 @@ def semantic_payload(records: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
             for key in SEMANTIC_FIELDS
             if source.get(key) not in (None, "")
         }
+        # Preserve the *presence* of review_status even when its value is
+        # null or blank. Dropping the key during serialization would turn a
+        # rejected/contradicted record into a historical approved record.
+        if "review_status" in source:
+            record["review_status"] = source.get("review_status")
         code = str(
             record.get("subject_code")
             or source.get("code")

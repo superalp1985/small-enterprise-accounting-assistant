@@ -35,6 +35,7 @@ LIST_DOCS = {
 DICT_DOCS = {
     "TAX_PERIOD": "tax_periods.json",
     "SETTINGS": "settings.json",
+    "POSTING_REQUEST": "posting_requests.json",
 }
 INVOICE_DOC_TYPE = "INVOICE"
 
@@ -61,7 +62,8 @@ SOURCE_BY_EVENT = {
 }
 DEFAULT_SOURCE = "manual"
 V1_SOURCES = {"manual", "payroll", "period_close", "depreciation", "tax_accrual",
-              "invoice", "bank", "cash", "opening", "adjustment"}
+              "invoice", "bank", "cash", "opening", "adjustment",
+              "batch", "batch_platform", "natural_language"}
 
 _V1_LINE_KEYS = [
     "id", "voucher_no", "line_no", "date", "period", "description",
@@ -122,6 +124,7 @@ def _opening_rows_from_events(db: sqlite3.Connection, catalog: Dict[str, str]) -
     """没有 v1 期初文档时（v2 原生账套），从 OPENING_BALANCE 事件派生期初行。"""
     out: List[Dict] = []
     for e in db.execute("SELECT * FROM events WHERE type='OPENING_BALANCE' "
+                        "AND UPPER(status)='POSTED' "
                         "ORDER BY occurred_at, seq").fetchall():
         payload = _payload(e)
         period = str(e["occurred_at"])[:7]
@@ -169,6 +172,7 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
         "voucher_lines": 0, "invoices": 0, "payroll": 0, "fixed_assets": 0,
         "bank_txns": 0, "stamp_duty": 0, "tax_adjustments": 0,
         "opening_balances": 0, "tax_periods": 0, "settings": 0, "drafts": 0,
+        "posting_requests": 0,
         "opening_lines_excluded": 0,
     }
 
@@ -176,23 +180,62 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
     vouchers = {r["voucher_no"]: r for r in
                 db.execute("SELECT * FROM vouchers").fetchall()}
     raw_postings = db.execute(
-        """SELECT p.*, e.type AS event_type, e.occurred_at, e.payload_json
+        """SELECT p.*, e.rowid AS event_rowid, e.type AS event_type,
+                  e.occurred_at, e.payload_json, e.status AS event_status,
+                  v.status AS voucher_status
              FROM postings p JOIN vouchers v ON v.voucher_no = p.voucher_no
              JOIN events e ON e.event_id = p.event_id
             ORDER BY p.voucher_no, p.line_no"""
     ).fetchall()
+    logical_to_actual: Dict[str, str] = {}
+    event_to_voucher: Dict[str, str] = {}
+    for p in raw_postings:
+        alias_payload = _payload(p)
+        if not alias_payload.get("adjusted_voucher_no"):
+            event_to_voucher.setdefault(
+                str(p["event_id"] or ""), str(p["voucher_no"] or "")
+            )
+        logical = str(alias_payload.get("v1_voucher_no") or "")
+        actual = str(p["voucher_no"] or "")
+        if (
+            logical
+            and logical != actual
+            and str(p["voucher_status"] or "").upper() == "POSTED"
+        ):
+            logical_to_actual.setdefault(logical, actual)
     adjustment_vouchers = set()
     fold_targets = set()
     adjustment_nets = defaultdict(lambda: defaultdict(int))
+    snapshot_by_target: Dict[str, Dict[str, Any]] = {}
+    snapshot_version: Dict[str, tuple[int, int]] = {}
     for p in raw_postings:
         if p["event_type"] != "ADJUSTMENT":
             continue
+        if (
+            str(p["event_status"] or "").upper() != "POSTED"
+            or str(p["voucher_status"] or "").upper() != "POSTED"
+        ):
+            continue
         payload = _payload(p)
-        target = str(payload.get("adjusted_voucher_no") or "")
+        logical_target = str(payload.get("adjusted_voucher_no") or "")
+        target = (
+            event_to_voucher.get(
+                str(payload.get("runtime_v1_target_event_id") or "")
+            )
+            or logical_to_actual.get(logical_target, logical_target)
+        )
         if not target or not payload.get("runtime_v1_sync"):
             continue
         adjustment_vouchers.add(str(p["voucher_no"]))
         fold_targets.add(target)
+        if isinstance(payload.get("runtime_v1_snapshot"), dict):
+            version = (
+                int(payload.get("runtime_v1_revision") or 0),
+                int(p["event_rowid"] or 0),
+            )
+            if version >= snapshot_version.get(target, (-1, -1)):
+                snapshot_version[target] = version
+                snapshot_by_target[target] = payload["runtime_v1_snapshot"]
         signed = int(p["amount_minor"]) * (
             1 if str(p["side"]).upper() == "D" else -1
         )
@@ -205,8 +248,12 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
         event_type = p["event_type"]
         source = SOURCE_BY_EVENT.get(event_type)
         if not source:
+            payload_source = str(payload.get("v1_source") or "")
             v1_source = str(v["source"]) if v and v["source"] else ""
-            source = v1_source if v1_source in V1_SOURCES else DEFAULT_SOURCE
+            source = (
+                payload_source if payload_source in V1_SOURCES else
+                v1_source if v1_source in V1_SOURCES else DEFAULT_SOURCE
+            )
         code = str(p["account_code"])
         if p["voucher_no"] in adjustment_vouchers or p["voucher_no"] in fold_targets:
             continue
@@ -219,15 +266,38 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
             stats["opening_lines_excluded"] += 1
             continue
         memo = str(p["memo"] or "")
-        counterparty = str(payload.get("counterparty")
+        payload_lines = payload.get("lines") or []
+        line_payload = next(
+            (
+                item for item in payload_lines
+                if isinstance(item, dict)
+                and (
+                    int(item.get("line_no") or 0) == int(p["line_no"] or 0)
+                    or (
+                        str(item.get("origin_id") or "")
+                        and str(item.get("origin_id") or "") == str(p["origin_id"] or "")
+                    )
+                )
+            ),
+            {},
+        )
+        counterparty = str(line_payload.get("counterparty")
+                           or payload.get("counterparty")
                            or payload.get("vendor") or payload.get("customer")
                            or payload.get("employee_name") or "")
-        invoice_no = str(payload.get("invoice_no") or "")
-        invoice_code = str(payload.get("invoice_code") or "")
-        tax_amount = _minor_to_yuan(int(payload.get("tax_amount_minor") or 0))
+        invoice_no = str(line_payload.get("invoice_no")
+                         or payload.get("invoice_no") or "")
+        invoice_code = str(line_payload.get("invoice_code")
+                           or payload.get("invoice_code") or "")
+        tax_amount = _minor_to_yuan(int(
+            line_payload.get("tax_amount_minor")
+            or payload.get("tax_amount_minor") or 0
+        ))
         posted = bool(v) and str(v["status"]).upper() == "POSTED"
         lines.append({
-            "id": str(p["origin_id"] or "") or _stable_id("line", p["voucher_no"], p["line_no"]),
+            "id": str(
+                p["origin_id"] or line_payload.get("origin_id") or ""
+            ) or _stable_id("line", p["voucher_no"], p["line_no"]),
             "voucher_no": p["voucher_no"],
             "line_no": int(p["line_no"]),
             "date": str((v["voucher_date"] if v else "") or p["occurred_at"] or "")[:10],
@@ -239,15 +309,24 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
             "credit": credit,
             "amount": debit or credit,
             "direction": "借方" if p["side"] == "D" else "贷方",
-            "status": "已记账" if posted else "未记账",
+            "status": "已记账" if posted else "已反过账",
             "source": source,
             "invoice_no": invoice_no,
             "invoice_code": invoice_code,
             "counterparty": counterparty,
             "tax_amount": tax_amount,
-            "tax_period_key": str(p["tax_period_key"] or ""),
-            "attachment": str(payload.get("attachment") or ""),
-            "cash_flow_category": str(p["cf_category"] or ""),
+            "tax_period_key": str(
+                p["tax_period_key"] or line_payload.get("tax_period_key") or ""
+            ),
+            "attachment": str(line_payload.get("attachment")
+                              or payload.get("attachment") or ""),
+            "cash_flow_category": str(
+                p["cf_category"] or line_payload.get("cf_category") or ""
+            ),
+            "posting_request_id": str(
+                line_payload.get("posting_request_id")
+                or payload.get("posting_request_id") or ""
+            ),
             "ledger_event_id": str(p["event_id"] or ""),
             "ledger_voucher_no": str(p["voucher_no"] or ""),
             "created_at": str((v["created_at"] if v else "") or p["recorded_at"] or ""),
@@ -261,6 +340,78 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
         ]
         if not source_rows:
             continue
+        first = source_rows[0]
+        v = vouchers.get(target, {})
+        payload = _payload(first)
+        event_type = first["event_type"]
+        source = SOURCE_BY_EVENT.get(event_type)
+        if not source:
+            payload_source = str(payload.get("v1_source") or "")
+            v1_source = str(v["source"]) if v and v["source"] else ""
+            source = (
+                payload_source if payload_source in V1_SOURCES else
+                v1_source if v1_source in V1_SOURCES else DEFAULT_SOURCE
+            )
+        snapshot = snapshot_by_target.get(target)
+        if snapshot is not None:
+            snapshot_date = str(snapshot.get("date") or "")[:10]
+            snapshot_posted = bool(snapshot.get("posted"))
+            snapshot_lines = snapshot.get("lines") if isinstance(
+                snapshot.get("lines"), list
+            ) else []
+            if not snapshot_lines:
+                continue
+            for line_no, item in enumerate(snapshot_lines, start=1):
+                if not isinstance(item, dict):
+                    continue
+                code = str(item.get("account_code") or "")
+                amount = _minor_to_yuan(int(item.get("amount_minor") or 0))
+                side = str(item.get("side") or "").upper()
+                if not code or amount <= 0 or side not in {"D", "C"}:
+                    continue
+                lines.append({
+                    "id": str(item.get("origin_id") or "")
+                    or _stable_id("folded-snapshot", target, line_no, code, side),
+                    "voucher_no": target,
+                    "line_no": line_no,
+                    "date": snapshot_date
+                    or str((v["voucher_date"] if v else "")
+                           or first["occurred_at"] or "")[:10],
+                    "period": (snapshot_date or str(
+                        (v["voucher_date"] if v else "") or first["occurred_at"] or ""
+                    ))[:7],
+                    "description": str(item.get("memo") or first["memo"] or event_type),
+                    "subject": str(item.get("subject_label") or "")
+                    or catalog.get(code, code),
+                    "subject_code": code,
+                    "debit": amount if side == "D" else 0.0,
+                    "credit": amount if side == "C" else 0.0,
+                    "amount": amount,
+                    "direction": "借方" if side == "D" else "贷方",
+                    "status": "已记账" if snapshot_posted else "已反过账",
+                    "source": (
+                        str(item.get("source") or "")
+                        if str(item.get("source") or "") in V1_SOURCES
+                        else source
+                    ),
+                    "invoice_no": str(item.get("invoice_no") or ""),
+                    "invoice_code": str(item.get("invoice_code") or ""),
+                    "counterparty": str(item.get("counterparty") or ""),
+                    "tax_amount": _minor_to_yuan(
+                        int(item.get("tax_amount_minor") or 0)
+                    ),
+                    "tax_period_key": str(item.get("tax_period_key") or ""),
+                    "attachment": str(item.get("attachment") or ""),
+                    "cash_flow_category": str(item.get("cf_category") or ""),
+                    "posting_request_id": str(
+                        item.get("posting_request_id") or ""
+                    ),
+                    "ledger_event_id": str(first["event_id"] or ""),
+                    "ledger_voucher_no": target,
+                    "created_at": str((v["created_at"] if v else "")
+                                      or first["recorded_at"] or ""),
+                })
+            continue
         nets = defaultdict(int)
         for p in source_rows:
             signed = int(p["amount_minor"]) * (
@@ -272,14 +423,6 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
         nets = {code: value for code, value in nets.items() if value}
         if not nets:
             continue
-        first = source_rows[0]
-        v = vouchers.get(target, {})
-        payload = _payload(first)
-        event_type = first["event_type"]
-        source = SOURCE_BY_EVENT.get(event_type)
-        if not source:
-            v1_source = str(v["source"]) if v and v["source"] else ""
-            source = v1_source if v1_source in V1_SOURCES else DEFAULT_SOURCE
         posted = bool(v) and str(v["status"]).upper() == "POSTED"
         for line_no, code in enumerate(sorted(nets), start=1):
             amount_minor = nets[code]
@@ -300,7 +443,7 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
                 "credit": amount if amount_minor < 0 else 0.0,
                 "amount": amount,
                 "direction": "借方" if amount_minor > 0 else "贷方",
-                "status": "已记账" if posted else "未记账",
+                "status": "已记账" if posted else "已反过账",
                 "source": source,
                 "invoice_no": str(payload.get("invoice_no") or ""),
                 "invoice_code": str(payload.get("invoice_code") or ""),
@@ -347,7 +490,35 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
         rows.sort(key=lambda r: int(r.get("origin_index", 0)))
         for row in rows:
             row.pop("origin_index", None)
-        if doc_type == "OPENING_BALANCE_ROW" and not rows:
+        if doc_type == "BANK_TXN":
+            for row in rows:
+                if str(row.get("fingerprint") or "").strip():
+                    continue
+                amount = row.get("amount")
+                try:
+                    amount_text = f"{float(amount):.2f}"
+                except (TypeError, ValueError):
+                    amount_text = "0.00"
+                raw = "|".join((
+                    str(row.get("date") or ""),
+                    str(row.get("direction") or ""),
+                    amount_text,
+                    str(row.get("summary") or "").strip(),
+                    str(row.get("counterparty") or "").strip(),
+                    str(row.get("account") or "").strip(),
+                ))
+                row["fingerprint"] = hashlib.sha256(
+                    raw.encode("utf-8")
+                ).hexdigest()
+        opening_docs_authoritative = db.execute(
+            "SELECT 1 FROM schema_meta "
+            "WHERE key='v1_opening_documents_authoritative'"
+        ).fetchone()
+        if (
+            doc_type == "OPENING_BALANCE_ROW"
+            and not rows
+            and not opening_docs_authoritative
+        ):
             rows = _opening_rows_from_events(db, catalog)
             rows.sort(key=lambda r: (str(r.get("period") or ""),
                                      str(r.get("subject_code") or "")))
@@ -384,7 +555,12 @@ def project_v1_docs(ledger, data_dir: Path) -> Dict[str, Any]:
                     blob["policy_sources"] = existing
                 else:
                     blob["policy_sources"] = sources
-        stats["tax_periods" if doc_type == "TAX_PERIOD" else "settings"] = len(blob)
+        if doc_type == "TAX_PERIOD":
+            stats["tax_periods"] = len(blob)
+        elif doc_type == "POSTING_REQUEST":
+            stats["posting_requests"] = len(blob)
+        else:
+            stats["settings"] = len(blob)
         _write(data_dir / fname, blob)
     # The operation log is owned by the application audit subsystem. Preserve
     # an existing log; only bootstrap an empty compatibility file in a fresh

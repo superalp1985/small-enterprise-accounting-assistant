@@ -349,9 +349,10 @@ class PolicyBasisProjectionTests(unittest.TestCase):
     def _confirm_pack(self, pack_id="pack-2027-q1", doc_no=PACK_DOC):
         from policy_pack import PolicyPackStore
         from tax_rules import seed_builtin_rules
-        seed_builtin_rules(self.led, {"tax": {"vat_rate": 0.03, "surcharge_rate": 0.06,
-                                              "cit_rate": 0.05},
-                                      "accounting": {"opening_date": "2026-01-01"}})
+        if not self.led.db.execute("SELECT 1 FROM rules LIMIT 1").fetchone():
+            seed_builtin_rules(self.led, {"tax": {"vat_rate": 0.03, "surcharge_rate": 0.06,
+                                                  "cit_rate": 0.05},
+                                          "accounting": {"opening_date": "2026-01-01"}})
         store = PolicyPackStore(self.led)
         cand = store.propose({
             "pack_id": pack_id, "version": "2027.1", "issued_at": "2026-12-01",
@@ -395,9 +396,9 @@ class PolicyBasisProjectionTests(unittest.TestCase):
         blob = self._settings()
         statuses = {s["doc_no"]: s.get("status") for s in blob["policy_sources"]
                     if s.get("pack_id")}
-        # 回滚后：被回滚到的包 ACTIVE，另一个 RETIRED —— 两者都留在依据表里
+        # 回滚后：被回滚到的包 ACTIVE，被撤销的包保留为 ROLLED_BACK。
         self.assertEqual(statuses["财政部 税务总局公告2023年第19号"], "ACTIVE")
-        self.assertEqual(statuses["另一个文号"], "RETIRED")
+        self.assertEqual(statuses["另一个文号"], "ROLLED_BACK")
 
 
 if __name__ == "__main__":

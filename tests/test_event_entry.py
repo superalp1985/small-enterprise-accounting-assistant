@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -416,7 +415,6 @@ class GuiChainTests(unittest.TestCase):
                        "原件：A1", "借/贷合计：1000.00 / 1000.00"):
             self.assertIn(needle, text, needle)
 
-    @unittest.skipUnless(os.environ.get("DISPLAY"), "需要显示环境")
     def test_module_constructs(self):
         import tkinter as tk
         from modules.event_center_module import EventCenterModule
@@ -428,6 +426,9 @@ class GuiChainTests(unittest.TestCase):
                 mod._connect()
                 self.assertIsNotNone(mod.ctl)
                 self.assertEqual(len(mod.ctl.catalog()), 94)
+                if mod.led is not None:
+                    mod.led.close()
+                    mod.led = None
                 mod.destroy()
         finally:
             root.destroy()

@@ -312,8 +312,10 @@ class SettingsDialog:
                 widget = tk.Entry(parent, textvariable=var, font=FONT, relief="solid", bd=1)
         widget.grid(row=row, column=1, sticky="ew", padx=(0, 12), pady=7)
         parent.columnconfigure(1, weight=1)
-        if kind != "fixed":
-            self.vars[key] = var
+        # Keep every Tk variable alive for the dialog lifetime. Fixed fields are
+        # read-only and excluded from _save by a separate check, but their
+        # StringVar must stay referenced or Tk clears the entry after GC.
+        self.vars[key] = var
         self.widgets[key] = widget
 
     def _choose_directory(self, key: str):
@@ -331,6 +333,14 @@ class SettingsDialog:
     def _save(self):
         updated = self.store.get_settings()
         for key, var in self.vars.items():
+            if key in {
+                "company.taxpayer_type", "company.currency",
+                "accounting.standard", "accounting.fiscal_year_start",
+                "accounting.auto_backup",
+                "tax.small_low_profit", "tax.invoice_required",
+                "tax.input_vat_deductible",
+            }:
+                continue
             section, field = key.split(".", 1)
             value: Any = var.get()
             if key in {

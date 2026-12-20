@@ -223,14 +223,15 @@ def _validate_templates(accounts: dict, codes: list) -> dict:
         if flagged:
             assert bal_idx == flagged[0], (code, bal_idx, flagged)
             bal_legs += 1
+        assert bal_idx is None or (
+            0 <= bal_idx < len(legs) and bool(legs[bal_idx][3])
+        ), (code, bal_idx)
         for leg in legs:
             sub, side = leg[0], leg[1]
             assert side in ("D", "C"), (code, leg)
             assert sub in accounts or sub in params, (code, leg)
             if len(leg) > 4:
                 assert leg[4] in accounts, (code, leg)
-            if len(leg) > 2 and leg[2] is not None:
-                assert not bal_idx == legs.index(leg) or True
         for acc in sp.get("accounts", []):
             assert acc in accounts, (code, acc)
 

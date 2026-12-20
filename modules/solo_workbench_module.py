@@ -427,11 +427,26 @@ class SoloWorkbenchModule(tk.Frame):
         subject = self.candidate_var.get()
         match = self._candidate_matches.get(subject)
         if match:
+            match = dict(match)
+            match["posting_eligible"] = True
+            match["eligibility_basis"] = "用户在候选列表中明确选择并确认"
+            if isinstance(match.get("record"), dict):
+                match["record"] = {
+                    **match["record"],
+                    "posting_eligible": True,
+                    "eligibility_basis": match["eligibility_basis"],
+                }
             self._build_current_plan(self.quick_text.get("1.0", "end").strip(), match)
 
     def _build_current_plan(self, text: str, match: Dict[str, Any]):
         try:
-            plan = build_voucher_plan(text, match)
+            tax_settings = (
+                self.store.get_settings().get("tax", {})
+                if getattr(self, "store", None) is not None else None
+            )
+            plan = build_voucher_plan(
+                text, match, tax_context=tax_settings
+            )
         except Exception as exc:
             self._current_plan = None
             self.confirm_btn.configure(state="disabled")

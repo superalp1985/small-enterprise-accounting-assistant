@@ -6,10 +6,11 @@
 6 个内容平台结算字段、6 种票种。全部确定性生成（同一输入 → 同一输出，可复算）。
 
 产出：
-  vocab_library_small_enterprise.json      L1/L2/L3 词库（v2 schema，列表化）
-  semantic_categories_small_enterprise.json 类别 + tag_index + disambiguation
-  vocab_eval_small_enterprise.jsonl        评测集（≥2,000 条，66 科目正反例）
-  docs/v2/vocab_batches/batch-NNNN.jsonl   分批落盘（每批 200 条，可断点续跑）
+  build/vocab-candidates/<run_id>/          完整候选快照（词库/语义/评测/清单）
+  build/vocab-candidates/current.json       原子切换后的最新候选指针
+  build/vocab-candidates/work/              分批检查点与内容哈希（可断点续跑）
+
+生成器不会直接把未审核新词写进生产词库；生产词形必须经过人工复核后才能发布。
 
 用法：
   ../.venv/bin/python scripts/generate_vocab_v2.py            # 全量生成
@@ -20,9 +21,16 @@
 from __future__ import annotations
 
 import argparse
+import copy
+import hashlib
 import json
+import os
 import re
+import shutil
 import sys
+import time
+import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -30,14 +38,21 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from account_catalog import (account_index, layer_words, load_account_catalog)
+from account_catalog import (
+    account_index,
+    is_approved_semantic_record,
+    layer_words,
+    load_account_catalog,
+    semantic_records_digest,
+)
 
 VOCAB_PATH = ROOT / "vocab_library_small_enterprise.json"
 CATEGORY_PATH = ROOT / "semantic_categories_small_enterprise.json"
 EVAL_PATH = ROOT / "vocab_eval_small_enterprise.jsonl"
 CATALOG_PATH = ROOT / "account_catalog_small_enterprise.json"
-BATCH_DIR = ROOT / "docs" / "v2" / "vocab_batches"
-STATE_PATH = ROOT / "docs" / "v2" / "vocab_v2.state.json"
+CANDIDATE_ROOT = ROOT / "build" / "vocab-candidates"
+BATCH_DIR = CANDIDATE_ROOT / "work" / "vocab_batches"
+STATE_PATH = CANDIDATE_ROOT / "work" / "vocab_v2.state.json"
 
 BATCH_SIZE = 200
 VERSION = 2
@@ -71,6 +86,74 @@ def category_kind(info: Dict[str, Any]) -> str:
 
 MAX_LEN = {1: 14, 2: 18, 3: 30}
 BANNED = ("备注", "其他费用", "??", "abc", "xxx", "测试词", "待补")
+
+# Independent, audited contracts for ambiguous bare terms. These labels are
+# release truth and are never derived from the vocabulary being evaluated.
+INDEPENDENT_AMBIGUOUS_CONTRACTS: Dict[str, List[str]] = {
+    "所得税": ["2221 应交税费", "5403 营业税金及附加", "5801 所得税费用"],
+    "押金": ["1221 其他应收款", "1221 其他应收款-平台保证金", "2241 其他应付款"],
+    "保证金": ["1221 其他应收款", "1221 其他应收款-平台保证金", "2241 其他应付款"],
+    "订金": ["1123 预付账款", "2203 预收账款"],
+    "定金": ["1123 预付账款", "2203 预收账款"],
+    "罚款": [
+        "5602 管理费用-交通费", "5301 营业外收入", "5711 营业外支出",
+    ],
+    "机票": [
+        "5602 管理费用-交通费", "5602 管理费用-差旅费",
+        "5602 管理费用-业务招待费",
+    ],
+}
+AMBIGUOUS_LABEL_ANCHORS = INDEPENDENT_AMBIGUOUS_CONTRACTS
+# Bare parent-account names may legitimately appear on several approved
+# detail records. They are always refused for auto-posting by the matcher;
+# the list is explicit so a generator conflict cannot silently whitelist
+# itself merely by claiming the same word.
+AUDITED_AMBIGUOUS_TERMS = set(INDEPENDENT_AMBIGUOUS_CONTRACTS) | {
+    "管理费用", "分红", "宴请", "投流", "摊销", "政府补助收入",
+    "结转", "罚款", "采购", "预付", "预收",
+}
+# Independent complete route sets for every whitelisted shared term. These
+# are deliberately static: the vocabulary and disambiguation rules under
+# test may not add an answer to their own audit.
+AUDITED_ALLOWED_ROUTES: Dict[str, List[str]] = {
+    **INDEPENDENT_AMBIGUOUS_CONTRACTS,
+    "管理费用": ["5602 管理费用", "5602 管理费用-差旅费"],
+    "分红": ["3103 本年利润", "3104 利润分配", "5111 投资收益"],
+    "宴请": ["5602 管理费用-业务招待费", "5602 管理费用-差旅费"],
+    "投流": [
+        "5001 主营业务收入-平台带货佣金",
+        "5601 销售费用-平台推广投流",
+    ],
+    "摊销": ["1601 固定资产", "1701 无形资产"],
+    "政府补助收入": [
+        "5301 营业外收入", "5301 营业外收入-政府补助",
+    ],
+    "结转": ["3103 本年利润", "5401 主营业务成本"],
+    "采购": ["1401 材料采购", "2202 应付账款"],
+    "预付": ["2202 应付账款", "2203 预收账款"],
+    "预收": ["2203 预收账款", "5001 主营业务收入"],
+}
+MANUAL_REVIEW_ALLOWED_SUBJECTS: Dict[str, set[str]] = {
+    "平台净额结算拆分": {
+        "1012 其他货币资金-平台待结算款",
+        "5001 主营业务收入-平台商品销售",
+        "5001 主营业务收入-平台带货佣金",
+        "5601 销售费用-平台技术服务费",
+        "2221 应交税费",
+    },
+    "平台代扣税费复核": {
+        "1012 其他货币资金-平台待结算款",
+        "5001 主营业务收入-平台带货佣金",
+        "5001 主营业务收入-内容商业合作",
+        "5001 主营业务收入-创作者激励与打赏",
+        "2221 应交税费",
+    },
+    "平台退款扣费拆分": {
+        "1012 其他货币资金-平台待结算款",
+        "5001 主营业务收入-平台销售退回",
+        "5601 销售费用-平台技术服务费",
+    },
+}
 
 # 6 个内容平台（来自语义类别 metadata.platform_scope）
 PLATFORMS = ("抖音/抖店", "快手/快手小店", "微信视频号/微信小店", "小红书",
@@ -338,27 +421,44 @@ def build_seeds(catalog: Dict[str, Any], accounts: Dict[str, Dict[str, Any]]
         account = accounts.get(code)
         if not account:
             continue
-        records.append({
+        projected = {
             "id": int(item.get("id") or len(records) + 1),
             "layer": 1,
             "input": str(item.get("input", "")).strip(),
             "subject_code": code,
             "subject_detail": detail,
             "direction": "D" if str(account.get("normal_balance", "")).startswith("借") else "C",
-            "tags": _tags_for(account, detail),
-            "industry": [],
-            "platform": None,
-            "doc_kind": None,
+            "tags": list(dict.fromkeys(
+                [str(tag) for tag in (item.get("tags") or []) if str(tag).strip()]
+                + _tags_for(account, detail)
+            )),
+            "industry": [
+                str(value) for value in (item.get("industry") or [])
+                if str(value).strip()
+            ],
+            "platform": item.get("platform"),
+            "doc_kind": item.get("doc_kind"),
             "layer2": layer_words(item.get("layer2")),
             "layer3": layer_words(item.get("layer3")),
             "logic": str(item.get("logic") or "").strip() or "内置种子词库",
             "overlap_risk": str(item.get("overlap_risk") or "低"),
             "distinction_rule": str(item.get("distinction_rule") or ""),
             "negative": layer_words(item.get("negative")),
-            "reviewed": True,
-            "source": "内置",
+            "reviewed": item.get("reviewed") if isinstance(item.get("reviewed"), bool) else False,
+            "source": str(item.get("source") or "内置"),
             "version": VERSION,
-        })
+            **({
+                key: item[key] for key in ("reviewed_by", "reviewed_at", "review_status")
+                if key in item
+            }),
+        }
+        for key in (
+            "generated_terms_pending_spotcheck", "candidate_layer2",
+            "candidate_layer3", "pending_terms", "review_revision",
+        ):
+            if key in item:
+                projected[key] = copy.deepcopy(item[key])
+        records.append(projected)
     return records
 
 
@@ -398,6 +498,30 @@ def extra_l1_records(catalog: Dict[str, Any], accounts: Dict[str, Dict[str, Any]
                                        source="生成器", layer=1, platform=short))
             next_id += 1
     return records
+
+
+def _full_projection_inputs(
+    catalog: Dict[str, Any], accounts: Dict[str, Dict[str, Any]],
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Reproduce the exact seed/extra projection used by a full generation."""
+    owner = Owner()
+    seeds = build_seeds(catalog, accounts)
+    for record in seeds:
+        owner.claim(owner.l1, record["input"], _key(record), "L1")
+        for word in layer_words(record.get("layer2")):
+            owner.claim(owner.l2, word, _key(record), "L2")
+        for word in layer_words(record.get("layer3")):
+            owner.claim(owner.l3, word, _key(record), "L3")
+    all_records = copy.deepcopy(seeds)
+    all_records.extend(extra_l1_records(
+        catalog, accounts, owner,
+        start_id=max(record["id"] for record in all_records) + 1,
+    ))
+    published = [
+        copy.deepcopy(record) for record in seeds
+        if _generation_trusted(record)
+    ]
+    return published, all_records
 
 
 def _platform_subject(short: str, word: str) -> Tuple[str, str]:
@@ -459,11 +583,11 @@ def _bases(stem: str) -> List[str]:
         out.add(stem[:-1])
     if stem.endswith(("款", "金")) and len(stem) >= 5:
         out.add(stem[:-1])
-    return sorted(out, key=len, reverse=True)
+    return sorted(out, key=lambda value: (-len(value), value.casefold(), value))
 
 
 def layer2_words(record: Dict[str, Any], accounts: Dict[str, Dict[str, Any]],
-                 owner: Owner) -> List[str]:
+                 owner: Owner, limit: int = 20) -> List[str]:
     """L2 书面同义词：词干后缀变体 + 账务限定前缀（确定性、全局去重）。"""
     word = record["input"]
     detail = record.get("subject_detail") or ""
@@ -482,7 +606,7 @@ def layer2_words(record: Dict[str, Any], accounts: Dict[str, Dict[str, Any]],
 
     key = _key(record)
     out: List[str] = []
-    for stem in sorted(stems, key=len, reverse=True):
+    for stem in sorted(stems, key=lambda value: (-len(value), value.casefold(), value)):
         for base in _bases(stem):
             if len(base) < 2:
                 continue
@@ -494,10 +618,14 @@ def layer2_words(record: Dict[str, Any], accounts: Dict[str, Dict[str, Any]],
                 cand = base + suffix
                 if valid_word(cand, 2) and owner.claim(owner.l2, cand, key, "L2"):
                     out.append(cand)
+                    if len(out) >= limit:
+                        return out
         for prefix in prefixes:
             cand = prefix + stem
             if valid_word(cand, 2) and owner.claim(owner.l2, cand, key, "L2"):
                 out.append(cand)
+                if len(out) >= limit:
+                    return out
     if not out:
         # 兜底：常见词形全被别的科目占用时，用「自有词 + 限定语」造唯一词。
         # 必须保持全局唯一，否则同一词落到两个科目 = 确定性规则冲突。
@@ -509,6 +637,8 @@ def layer2_words(record: Dict[str, Any], accounts: Dict[str, Dict[str, Any]],
                 cand = stem + qualifier
                 if valid_word(cand, 2) and owner.claim(owner.l2, cand, key, "L2"):
                     out.append(cand)
+                    if len(out) >= limit:
+                        return out
             if out:
                 break
     if not out:
@@ -518,7 +648,9 @@ def layer2_words(record: Dict[str, Any], accounts: Dict[str, Dict[str, Any]],
                 if valid_word(cand, 2) \
                         and owner.claim(owner.l2, cand, key, "L2"):
                     out.append(cand)
-    return out[:20]
+                    if len(out) >= limit:
+                        return out
+    return out
 
 
 def _merge_words(existing: Iterable[str], fresh: Iterable[str],
@@ -542,6 +674,27 @@ def _key(record: Dict[str, Any]) -> str:
     return f"{record['subject_code']}|{record.get('subject_detail') or ''}"
 
 
+def _ensure_unique_record_ids(records: List[Dict[str, Any]]) -> None:
+    seen: set[int] = set()
+    for index, record in enumerate(records):
+        raw = record.get("id")
+        if isinstance(raw, bool) or not isinstance(raw, (int, str)):
+            raise ValueError(f"词库记录[{index}] 的 id 无效：{raw!r}")
+        try:
+            rid = int(str(raw).strip())
+        except ValueError as exc:
+            raise ValueError(f"词库记录[{index}] 的 id 不是整数：{raw!r}") from exc
+        if rid <= 0:
+            raise ValueError(f"词库记录[{index}] 的 id 必须为正整数：{raw!r}")
+        if rid in seen:
+            raise ValueError(f"词库存在重复记录 ID：{rid}")
+        seen.add(rid)
+
+
+def _generation_trusted(record: Dict[str, Any]) -> bool:
+    return is_approved_semantic_record(record)
+
+
 def layer3_phrases(record: Dict[str, Any], owner: Owner,
                    industries: List[str], limit: int = 50) -> List[str]:
     """L3 口语/场景短语：框架 × 本条词 × 行业/平台/票种限定（确定性、全局去重）。"""
@@ -553,20 +706,28 @@ def layer3_phrases(record: Dict[str, Any], owner: Owner,
             cand = frame.format(w=word)
             if valid_word(cand, 3) and owner.claim(owner.l3, cand, key, "L3"):
                 out.append(cand)
+                if len(out) >= limit:
+                    return out
         for prefix in industries:
             cand = f"{prefix}{word}"
             if valid_word(cand, 3) and owner.claim(owner.l3, cand, key, "L3"):
                 out.append(cand)
+                if len(out) >= limit:
+                    return out
     for frame in L3_PLATFORM_FRAMES:
         for short in PLATFORM_SHORT:
             cand = frame.format(plat=short, w=record["input"])
             if valid_word(cand, 3) and owner.claim(owner.l3, cand, key, "L3"):
                 out.append(cand)
+                if len(out) >= limit:
+                    return out
     for doc in DOC_KINDS:
         cand = f"{doc}{record['input']}"
         if valid_word(cand, 3) and owner.claim(owner.l3, cand, key, "L3"):
             out.append(cand)
-    return out[:limit]
+            if len(out) >= limit:
+                return out
+    return out
 
 
 def industry_templates(catalog: Dict[str, Any]) -> List[Tuple[str, List[str]]]:
@@ -585,7 +746,8 @@ def industry_templates(catalog: Dict[str, Any]) -> List[Tuple[str, List[str]]]:
 def fold_rule_triggers(records: List[Dict[str, Any]], rules: List[Dict[str, Any]],
                        owner: Owner) -> int:
     """消歧触发词并进 A 侧记录的第三层 —— 触发词必须能被词库接住。"""
-    by_key = {_key(rec): rec for rec in records}
+    approved = [rec for rec in records if _generation_trusted(rec)]
+    by_key = {_key(rec): rec for rec in approved}
     added = 0
     for rule in rules:
         target = by_key.get(f"{rule['a_code']}|{rule.get('a_detail') or ''}")
@@ -598,11 +760,6 @@ def fold_rule_triggers(records: List[Dict[str, Any]], rules: List[Dict[str, Any]
             if owner.claim(owner.l3, word, _key(target), "L3"):
                 target.setdefault("layer3", []).append(word)
                 added += 1
-            elif word not in layer_words(target.get("layer3")):
-                # 词已被别的科目占用也并进来：第三层允许共词，
-                # 由消歧规则的同分裁决决定谁优先（L1/L2 才要求全局唯一）。
-                target.setdefault("layer3", []).append(word)
-                added += 1
     return added
 
 
@@ -610,17 +767,159 @@ def build_categories(catalog: Dict[str, Any], accounts: Dict[str, Dict[str, Any]
                      records: List[Dict[str, Any]],
                      old: Dict[str, Any]) -> Dict[str, Any]:
     """类别 ≥ MIN_CATEGORIES、tag_index ≥ MIN_TAGS、disambiguation ≥ MIN_RULES。"""
+    untrusted_inputs = {
+        str(value).strip().casefold()
+        for record in records if not _generation_trusted(record)
+        for value in (
+            [record.get("input", "")]
+            + layer_words(record.get("layer2"))
+            + layer_words(record.get("layer3"))
+            + layer_words(record.get("candidate_layer2"))
+            + layer_words(record.get("candidate_layer3"))
+            + layer_words(record.get("generated_terms_pending_spotcheck"))
+            + layer_words(record.get("pending_terms"))
+        )
+        if str(value).strip()
+    }
+    records = [record for record in records if _generation_trusted(record)]
+    trusted_inputs = {
+        str(value).strip().casefold()
+        for record in records
+        for value in (
+            [record.get("input", "")]
+            + layer_words(record.get("layer2"))
+            + layer_words(record.get("layer3"))
+        )
+        if str(value).strip()
+    }
+    untrusted_only = untrusted_inputs - trusted_inputs
+    valid_subjects = {
+        subject_label(accounts, code, "")
+        for code in accounts
+    } | {
+        subject_label(
+            accounts, record["subject_code"],
+            record.get("subject_detail") or "",
+        )
+        for record in records
+        if record.get("subject_code") in accounts
+    }
     categories: Dict[str, Dict[str, Any]] = {}
+    preserved_derived_meta: Dict[str, Dict[str, Any]] = {}
     for name, info in (old.get("categories") or {}).items():
+        dimension = str(info.get("dimension") or "")
+        if dimension in {
+            "template", "industry", "industry_detail", "platform",
+            "disambiguation",
+        }:
+            # Derived categories must be rebuilt from trusted records and
+            # current rules. Inheriting their old subject edges would let an
+            # unreviewed historical record survive. Preserve human-facing
+            # metadata (manual_review, messages and descriptions), while
+            # rebuilding edges/tags from the approved source of truth.
+            preserved_derived_meta[str(name)] = {
+                key: value for key, value in info.items()
+                if key not in {"tags", "subjects"}
+            }
+            continue
+        old_tags = [
+            str(t).strip() for t in info.get("tags", [])
+            if str(t).strip()
+            and str(t).strip().casefold() not in untrusted_only
+        ]
+        old_subjects = [
+            str(s) for s in info.get("subjects", [])
+            if str(s) in valid_subjects
+        ]
+        # A subject_detail matching the category name is an explicit,
+        # reviewed subject anchor. This restores single-subject categories
+        # whose old edge set was emptied by an earlier strict regeneration.
+        explicit_subjects = []
+        for record in records:
+            if _norm(record.get("subject_detail") or "") != _norm(name):
+                continue
+            label = subject_label(
+                accounts, record["subject_code"],
+                record.get("subject_detail") or "",
+            )
+            if label in valid_subjects and label not in old_subjects:
+                old_subjects.append(label)
+            if label not in explicit_subjects:
+                explicit_subjects.append(label)
+        if info.get("manual_review"):
+            allowed_manual = MANUAL_REVIEW_ALLOWED_SUBJECTS.get(str(name))
+            if allowed_manual is None:
+                # Unknown manual-review categories cannot self-approve an
+                # arbitrary subject set during regeneration.
+                old_subjects = []
+            else:
+                old_subjects = [
+                    subject for subject in old_subjects
+                    if subject in allowed_manual
+                ]
+        else:
+            tag_by_token = {
+                _norm(tag): str(tag) for tag in old_tags if _norm(tag)
+            }
+            if _norm(name):
+                tag_by_token.setdefault(_norm(name), str(name))
+            support_edges: Dict[str, set[str]] = {}
+            for record in records:
+                label = subject_label(
+                    accounts, record["subject_code"],
+                    record.get("subject_detail") or "",
+                )
+                words = {
+                    _norm(word)
+                    for word in (
+                        [record.get("input", "")]
+                        + layer_words(record.get("layer2"))
+                        + layer_words(record.get("layer3"))
+                    )
+                    if _norm(word)
+                }
+                matched_tokens = words & set(tag_by_token)
+                if matched_tokens:
+                    support_edges.setdefault(label, set()).update(
+                        tag_by_token[token] for token in matched_tokens
+                    )
+            old_subjects = [
+                subject for subject in old_subjects
+                if subject in support_edges or subject in explicit_subjects
+            ]
         entry = {
-            "tags": [str(t) for t in info.get("tags", [])],
-            "subjects": [str(s) for s in info.get("subjects", [])],
+            "tags": old_tags,
+            "subjects": old_subjects,
         }
+        if not info.get("manual_review"):
+            if len(old_subjects) == 1:
+                # With one legal subject there is no cross-subject routing
+                # ambiguity; every reviewed category tag targets that subject.
+                entry["subject_tags"] = {old_subjects[0]: list(old_tags)}
+            else:
+                entry["subject_tags"] = {
+                    subject: sorted(support_edges.get(subject, set()))
+                    for subject in old_subjects
+                }
         # 老词库的说明字段原样带走（人工拆分复核提示依赖 review_message）
         for key, value in info.items():
-            if key not in ("tags", "subjects"):
+            if key not in ("tags", "subjects", "subject_tags"):
                 entry[key] = value
         categories[str(name)] = entry
+
+    return_label = subject_label(accounts, "5001", "平台销售退回")
+    if return_label in valid_subjects:
+        categories.setdefault("销售退回", {
+            "tags": ["销售退回", "退货退款", "退款给客户", "卖出去退货", "客户退货"],
+            "subjects": [return_label],
+            "subject_tags": {
+                return_label: [
+                    "销售退回", "退货退款", "退款给客户",
+                    "卖出去退货", "客户退货",
+                ]
+            },
+            "description": "普通销售退货退款冲减主营业务收入；不含平台佣金或代扣费。",
+        })
 
     by_subject: Dict[str, List[str]] = {}
     for record in records:
@@ -682,20 +981,53 @@ def build_categories(catalog: Dict[str, Any], accounts: Dict[str, Dict[str, Any]
         words = [w for w, r in
                  ((rec["input"], rec) for rec in records)
                  if r.get("platform") == short]
-        categories[name] = {
-            "tags": sorted(set(words))[:40] or [short],
-            "subjects": sorted({subject_label(accounts, r["subject_code"],
-                                              r.get("subject_detail") or "")
-                                for r in records if r.get("platform") == short}),
-            "platform": short, "dimension": "platform",
-        }
+        existing = dict(categories.get(name) or {})
+        existing_tags = [
+            str(tag) for tag in existing.get("tags", []) if str(tag).strip()
+        ]
+        existing_subjects = [
+            str(subject) for subject in existing.get("subjects", [])
+            if str(subject).strip()
+        ]
+        existing["tags"] = list(dict.fromkeys(
+            existing_tags + (sorted(set(words))[:40] or [short])
+        ))
+        existing["subjects"] = list(dict.fromkeys(
+            existing_subjects + sorted({
+                subject_label(accounts, r["subject_code"],
+                              r.get("subject_detail") or "")
+                for r in records if r.get("platform") == short
+            })
+        ))
+        existing["platform"] = short
+        existing["dimension"] = "platform"
+        categories[name] = existing
 
     # 票种类别（6）
     for doc in DOC_KINDS:
-        categories[f"票种·{doc}"] = {
-            "tags": [doc], "subjects": [], "doc_kind": doc,
-            "dimension": "doc_kind",
-        }
+        name = f"票种·{doc}"
+        existing = dict(categories.get(name) or {})
+        existing["tags"] = list(dict.fromkeys(
+            [str(tag) for tag in existing.get("tags", []) if str(tag).strip()]
+            + [doc]
+        ))
+        existing["subjects"] = list(dict.fromkeys(
+            [
+                str(subject) for subject in existing.get("subjects", [])
+                if str(subject).strip()
+            ]
+            + sorted({
+                subject_label(
+                    accounts, record["subject_code"],
+                    record.get("subject_detail") or "",
+                )
+                for record in records
+                if str(record.get("doc_kind") or "") == doc
+            })
+        ))
+        existing["doc_kind"] = doc
+        existing["dimension"] = "doc_kind"
+        categories[name] = existing
 
     # 消歧类别（重叠对）
     for rule in disambiguation_rules(catalog, accounts, records):
@@ -709,6 +1041,12 @@ def build_categories(catalog: Dict[str, Any], accounts: Dict[str, Dict[str, Any]
             "rule_id": rule["rule_id"],
             "rule_kind": rule.get("kind", "rule"),
         }
+
+    for name, metadata in preserved_derived_meta.items():
+        if name in categories:
+            categories[name].update(metadata)
+            categories[name].setdefault("tags", [])
+            categories[name].setdefault("subjects", [])
 
     # 类别数量裁剪（提示词预算）：低优先级先丢，同类别保持插入顺序
     if len(categories) > MAX_CATEGORIES:
@@ -736,10 +1074,12 @@ def disambiguation_rules(catalog: Dict[str, Any],
         return (str(account.get("name", "")), str(detail or ""))
 
     def add(a_code: str, a_detail: str, b_code: str, b_detail: str,
-            triggers: List[str], text: str, prefer: str = ""):
+            triggers: List[str], text: str, prefer: str = "",
+            a_triggers: Optional[List[str]] = None,
+            b_triggers: Optional[List[str]] = None):
         a_name, a_det = _label(a_code, a_detail)
         b_name, b_det = _label(b_code, b_detail)
-        token = (a_code, a_det, b_code, b_det)
+        token = (a_code, a_det, b_code, b_det, tuple(triggers), text)
         if token in seen:
             return
         seen.add(token)
@@ -754,6 +1094,10 @@ def disambiguation_rules(catalog: Dict[str, Any],
             "triggers": [str(t) for t in triggers],
             "text": text, "prefer": prefer,
             "kind": "detail_pair" if (a_code and a_code == b_code) else "rule",
+            **({"a_triggers": sorted(set(a_triggers))}
+               if a_triggers is not None else {}),
+            **({"b_triggers": sorted(set(b_triggers))}
+               if b_triggers is not None else {}),
         })
 
     for (a_code, a_detail), (b_code, b_detail), triggers, text in DISAMBIG_SEEDS:
@@ -763,6 +1107,8 @@ def disambiguation_rules(catalog: Dict[str, Any],
     # 同科目不同明细 → 消歧规则（从词库自动取对）
     by_code: Dict[str, List[Dict[str, Any]]] = {}
     for record in records:
+        if not _generation_trusted(record):
+            continue
         by_code.setdefault(record["subject_code"], []).append(record)
     for code, group in sorted(by_code.items()):
         details = sorted({r.get("subject_detail") or "" for r in group})
@@ -775,12 +1121,10 @@ def disambiguation_rules(catalog: Dict[str, Any],
                             if (r.get("subject_detail") or "") == b)[:3]
                 add(code, a, code, b, wa + wb,
                     f"同为 {accounts[code]['name']}：含「{'、'.join(wa)}」→ {a or '无明细'}；"
-                    f"含「{'、'.join(wb)}」→ {b or '无明细'}")
+                    f"含「{'、'.join(wb)}」→ {b or '无明细'}",
+                    a_triggers=wa, b_triggers=wb)
 
-    # 行业 / 平台 / 票种规则
-    for short, businesses in industry_templates(catalog):
-        add("5602", "", "5601", "", businesses[:4],
-            f"{short}行业：行政后勤类进管理费用，获客与销售类进销售费用")
+    # 平台 / 票种规则（行业模板业务词不伪造科目对）
     for doc in DOC_KINDS:
         add("5001", "", "2203", "", [doc, "开票", "预收"],
             f"{doc}：已履约开票→主营业务收入，未履约先收款→预收账款")
@@ -793,6 +1137,8 @@ def disambiguation_rules(catalog: Dict[str, Any],
 def build_tag_index(categories: Dict[str, Any], records: List[Dict[str, Any]],
                     accounts: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     """tag_index：类别标签 + 词库 L1/L2 词 → [{category, subjects}]。"""
+    records = [record for record in records if _generation_trusted(record)]
+    _ensure_unique_record_ids(records)
     index: Dict[str, List[Dict[str, Any]]] = {}
 
     def add(tag: str, category: str, subject: str,
@@ -815,20 +1161,37 @@ def build_tag_index(categories: Dict[str, Any], records: List[Dict[str, Any]],
 
     for name, info in categories.items():
         subjects = [str(x) for x in info.get("subjects", []) if str(x).strip()]
-        for tag in info.get("tags", []):
-            add(tag, name, "", subjects)
-        for subject in subjects:
-            add(subject, name, "", subjects)
+        subject_tags = info.get("subject_tags")
+        if isinstance(subject_tags, dict) and subject_tags:
+            mapped_tags = set()
+            for subject in subjects:
+                tags_for_subject = [
+                    str(tag) for tag in subject_tags.get(subject, [])
+                    if str(tag).strip()
+                ]
+                for tag in tags_for_subject:
+                    add(tag, name, subject, [subject])
+                    mapped_tags.add(tag)
+            # Tags without an approved subject edge are intentionally not
+            # indexed; they may remain prompt hints but cannot route a bridge
+            # match to an unrelated subject.
+            del mapped_tags
+        else:
+            for tag in info.get("tags", []):
+                add(tag, name, "", subjects)
+            for subject in subjects:
+                add(subject, name, "", [subject])
 
-    label_of = {rec["id"]: subject_label(accounts, rec["subject_code"],
-                                         rec.get("subject_detail") or "")
-                for rec in records}
     owner_of: Dict[str, str] = {}
     for name, info in categories.items():
         for subject in info.get("subjects", []):
             owner_of.setdefault(subject, name)
     for rec in records:
-        label = label_of[rec["id"]]
+        if not _generation_trusted(rec):
+            continue
+        label = subject_label(
+            accounts, rec["subject_code"], rec.get("subject_detail") or ""
+        )
         category = owner_of.get(label, "")
         for word in [rec["input"]] + layer_words(rec.get("layer2")):
             add(word, category or label, label)
@@ -838,49 +1201,158 @@ def build_tag_index(categories: Dict[str, Any], records: List[Dict[str, Any]],
 # ---------------------------------------------------------------- 评测集
 def build_eval(records: List[Dict[str, Any]], accounts: Dict[str, Dict[str, Any]],
                rules: List[Dict[str, Any]], owner: Owner) -> List[Dict[str, Any]]:
-    """≥ MIN_EVAL 条：每条 L1 记录出 1 正例 + 2 同义词 + 3 口语短语，再加重难例。"""
+    """Build deterministic vocabulary and ambiguity-contract regressions.
+
+    Seed disambiguation triggers deliberately combine both sides of a pair
+    (“分红” can be investment income, profit appropriation or annual profit).
+    The contract accepts only independently registered rule/anchor labels and
+    never expands gold labels from the vocabulary under test.
+    """
     samples: List[Dict[str, Any]] = []
-    for record in records:
+    trusted_records = [record for record in records if _generation_trusted(record)]
+    independent_triggers = set(INDEPENDENT_AMBIGUOUS_CONTRACTS)
+    allowed_by_trigger: Dict[str, set] = {
+        trigger: set(labels)
+        for trigger, labels in INDEPENDENT_AMBIGUOUS_CONTRACTS.items()
+    }
+    dynamic_allowed: Dict[str, set] = {}
+    for rule in rules:
+        rule_triggers = list(rule.get("triggers", []))
+        if rule.get("kind") == "detail_pair":
+            if "a_triggers" in rule and "b_triggers" in rule:
+                a_words = set(rule.get("a_triggers") or [])
+                b_words = set(rule.get("b_triggers") or [])
+            else:
+                a_words = {
+                    str(row.get("input") or "")
+                    for row in trusted_records
+                    if subject_label(
+                        accounts, row["subject_code"],
+                        row.get("subject_detail") or ""
+                    ) == str(rule.get("a_label") or "")
+                }
+                b_words = {
+                    str(row.get("input") or "")
+                    for row in trusted_records
+                    if subject_label(
+                        accounts, row["subject_code"],
+                        row.get("subject_detail") or ""
+                    ) == str(rule.get("b_label") or "")
+                }
+            rule_triggers = sorted(a_words & b_words)
+        for trigger in rule_triggers:
+            key = str(trigger).strip()
+            if key:
+                dynamic_allowed.setdefault(key, set()).update(
+                    [str(rule.get("a_label") or ""), str(rule.get("b_label") or "")]
+                )
+    for key, labels in dynamic_allowed.items():
+        if key not in independent_triggers:
+            allowed_by_trigger[key] = labels
+    ambiguous_terms = {
+        word for word, labels in allowed_by_trigger.items()
+        if len(labels) > 1 or len(word) <= 1
+    }
+
+    # 每个词的普通正例。裸歧义词由下面的契约样本验证，不再要求唯一科目。
+    l1_owner_label = {
+        str(record.get("input") or "").strip(): subject_label(
+            accounts, record["subject_code"], record.get("subject_detail") or ""
+        )
+        for record in trusted_records
+    }
+    seen_vocab_inputs = set()
+    for record in trusted_records:
         code = record["subject_code"]
         detail = record.get("subject_detail") or ""
+        owner_label = subject_label(accounts, code, detail)
         expect = {"subject_code": code, "detail": detail}
-        words = [record["input"]] + layer_words(record.get("layer2"))[:2] \
-            + layer_words(record.get("layer3"))[:3]
-        for word in words[:6]:
+        layer2 = layer_words(record.get("layer2"))[:4]
+        layer3 = layer_words(record.get("layer3"))[:3]
+        words = [record["input"]] + layer2 + layer3
+        for word in words[:8]:
+            if (
+                word in ambiguous_terms
+                or word in seen_vocab_inputs
+                or (word in l1_owner_label and l1_owner_label[word] != owner_label)
+            ):
+                continue
+            seen_vocab_inputs.add(word)
             samples.append({
                 "input": word,
                 "expect": expect,
                 "tags": record.get("tags", []),
                 "hard": False,
                 "source": "vocab",
-                "layer": 1 if word == record["input"] else 2,
+                "layer": 1 if word == record["input"] else (2 if word in layer2 else 3),
             })
-    # 重难例：消歧触发词
-    for rule in rules:
-        for trigger in rule["triggers"][:2]:
-            samples.append({
-                "input": trigger,
-                "expect": {"subject_code": rule["a_code"],
-                           "detail": rule["a_detail"]},
-                "expect_alt": rule["b_label"],
-                "tags": ["消歧"],
-                "hard": True,
-                "source": "disambiguation",
-                "rule_id": rule["rule_id"],
-            })
-    # 反例：跨科目负例（A 的词不该配到 B）
-    pairs = [(r["a_label"], r["b_label"], r["triggers"][:1]) for r in rules]
-    for a_label, b_label, triggers in pairs:
-        if not triggers or not triggers[0]:
-            continue
-        samples.append({
-            "input": triggers[0],
+
+    def ambiguity_sample(
+        trigger: str, source: str, *, context: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        return {
+            "input": context or trigger,
             "expect": {"subject_code": "", "detail": ""},
-            "expect_in": [a_label, b_label],
-            "tags": ["反例"],
+            "expect_in": sorted(x for x in allowed_by_trigger.get(trigger, set()) if x),
+            "allow_no_match": True,
+            "forbid_autopick": True,
+            "tags": ["消歧" if source == "disambiguation" else "反例"],
             "hard": True,
-            "source": "negative",
-        })
+            "source": source,
+        }
+
+    # 重难例：覆盖所有唯一触发词，不再只取前两个。
+    seen_positive = set()
+    for rule in rules:
+        for trigger in rule.get("triggers", []):
+            trigger = str(trigger).strip()
+            if not trigger or trigger in seen_positive or trigger not in ambiguous_terms:
+                continue
+            seen_positive.add(trigger)
+            allowed = allowed_by_trigger.get(trigger, set())
+            if allowed:
+                samples.append(ambiguity_sample(trigger, "disambiguation"))
+
+    # Independent audited bare-word contracts are emitted even if the
+    # production vocabulary is later edited. They therefore cannot be
+    # cancelled by removing an ownership edge from the data under test.
+    for trigger in sorted(INDEPENDENT_AMBIGUOUS_CONTRACTS):
+        if trigger in seen_positive:
+            continue
+        seen_positive.add(trigger)
+        samples.append(ambiguity_sample(trigger, "disambiguation"))
+
+    # Independent negative-context cases prove that an ambiguous bare term is
+    # still refused when it appears in surrounding prose. These are real,
+    # unique regression inputs rather than duplicates of the bare-word rows.
+    for trigger in sorted(INDEPENDENT_AMBIGUOUS_CONTRACTS):
+        context = f"请核对关于{trigger}的说明"
+        samples.append(ambiguity_sample(
+            trigger, "negative", context=context,
+        ))
+
+    # 反例覆盖被删除普通正例的词；无命中视为安全拒答。
+    vocab_words = {
+        word for record in trusted_records
+        for word in (
+            [record.get("input", "")]
+            + layer_words(record.get("layer2"))
+            + layer_words(record.get("layer3"))
+        )
+    }
+    covered_contracts = {
+        str(sample.get("input") or "")
+        for sample in samples
+        if sample.get("forbid_autopick")
+    }
+    seen_negative = set()
+    for trigger in sorted(ambiguous_terms):
+        if trigger in covered_contracts:
+            continue
+        if trigger not in vocab_words or trigger in seen_negative:
+            continue
+        seen_negative.add(trigger)
+        samples.append(ambiguity_sample(trigger, "negative"))
     return samples
 
 
@@ -889,14 +1361,77 @@ def quality_report(records: List[Dict[str, Any]], categories: Dict[str, Any],
                    tag_index: Dict[str, Any], rules: List[Dict[str, Any]],
                    samples: List[Dict[str, Any]], owner: Owner,
                    accounts: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    records = [record for record in records if _generation_trusted(record)]
     l1 = [r for r in records if r.get("layer") == 1]
     l2_words = {w for r in records for w in layer_words(r.get("layer2"))}
     l3_words = {w for r in records for w in layer_words(r.get("layer3"))}
     covered = {r["subject_code"] for r in l1}
     missing = sorted(set(accounts) - covered)
     dup_inputs = _duplicates([r["input"] for r in l1])
-    over_len = [w for w in (l2_words | l3_words)
-                if len(w) > MAX_LEN[3]]
+    over_len = sorted(w for w in (l2_words | l3_words)
+                      if len(w) > MAX_LEN[3])
+    sanctioned = set(AUDITED_AMBIGUOUS_TERMS)
+    owners: Dict[str, set] = {}
+    for record in records:
+        key = _key(record)
+        for word in (
+            [record.get("input", "")]
+            + layer_words(record.get("layer2"))
+            + layer_words(record.get("layer3"))
+        ):
+            token = _norm(word)
+            if token:
+                owners.setdefault(token, set()).add(key)
+    collision_words = sorted(
+        word for word, keys in owners.items()
+        if len(keys) > 1 and word not in sanctioned
+    )
+    all_collision_words = sorted(
+        word for word, keys in owners.items() if len(keys) > 1
+    )
+    audited_tokens = {_norm(term) for term in AUDITED_AMBIGUOUS_TERMS}
+    allowed_routes = {
+        _norm(trigger): set(labels)
+        for trigger, labels in AUDITED_ALLOWED_ROUTES.items()
+    }
+    for rule in rules:
+        if not isinstance(rule, dict):
+            continue
+        triggers = [str(item).strip() for item in rule.get("triggers", [])]
+        labels = {
+            str(rule.get("a_label") or ""),
+            str(rule.get("b_label") or ""),
+        } - {""}
+        if len(labels) < 2:
+            continue
+        for trigger in triggers:
+            token = _norm(trigger)
+            if not trigger or token in audited_tokens:
+                continue
+            allowed_routes.setdefault(token, set()).update(labels)
+    owner_labels: Dict[str, set] = {}
+    record_labels = {
+        _key(record): subject_label(
+            accounts, record["subject_code"],
+            record.get("subject_detail") or "",
+        )
+        for record in records
+    }
+    for record in records:
+        label = record_labels[_key(record)]
+        for word in (
+            [record.get("input", "")]
+            + layer_words(record.get("layer2"))
+            + layer_words(record.get("layer3"))
+        ):
+            token = _norm(word)
+            if token in allowed_routes:
+                owner_labels.setdefault(token, set()).add(label)
+    unapproved_ambiguous_routes = {
+        trigger: sorted(labels - allowed_routes[trigger])
+        for trigger, labels in owner_labels.items()
+        if labels - allowed_routes.get(trigger, set())
+    }
     return {
         "L1": len(l1), "L2": len(l2_words), "L3": len(l3_words),
         "categories": len(categories), "tags": len(tag_index), "rules": len(rules),
@@ -905,9 +1440,15 @@ def quality_report(records: List[Dict[str, Any]], categories: Dict[str, Any],
         "subjects_missing_l1": missing,
         "duplicate_inputs": dup_inputs,
         "too_long": over_len[:10],
-        "conflicts": len(owner.conflicts),
-        "banned_hits": [w for w in (l1 and [r["input"] for r in l1])
-                        if any(b in w for b in BANNED)][:10],
+        "conflicts": len(all_collision_words),
+        "approved_ambiguity_words": all_collision_words[:20],
+        "rejected_candidate_conflicts": len(owner.conflicts),
+        "uncontracted_conflicts": collision_words[:20],
+        "unapproved_ambiguous_routes": unapproved_ambiguous_routes,
+        "banned_hits": sorted(
+            w for w in (r["input"] for r in l1)
+            if any(b in w for b in BANNED)
+        )[:10],
         "thresholds": {"L1": MIN_L1, "L2": MIN_L2, "L3": MIN_L3,
                        "categories": MIN_CATEGORIES, "tags": MIN_TAGS,
                        "rules": MIN_RULES, "eval": MIN_EVAL},
@@ -932,29 +1473,444 @@ def load_state() -> Dict[str, Any]:
 
 def save_state(state: Dict[str, Any]) -> None:
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=1,
-                                     sort_keys=True), encoding="utf-8")
+    _atomic_write_text(
+        STATE_PATH,
+        json.dumps(state, ensure_ascii=False, indent=1, sort_keys=True),
+    )
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        with open(temp, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp, path)
+    finally:
+        try:
+            temp.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+@contextmanager
+def _generation_lock(timeout: float = 30.0):
+    """Single-writer lock for checkpoint and production refresh operations."""
+    CANDIDATE_ROOT.mkdir(parents=True, exist_ok=True)
+    lock_path = CANDIDATE_ROOT / ".generator.lock"
+    deadline = time.monotonic() + timeout
+    handle = open(lock_path, "a+b")
+    locked = False
+    try:
+        handle.seek(0, os.SEEK_END)
+        if handle.tell() == 0:
+            handle.write(b"0")
+            handle.flush()
+        while not locked:
+            handle.seek(0)
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                locked = True
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("词库生成器已有另一个写入进程，请稍后重试")
+                time.sleep(0.05)
+        handle.seek(1)
+        handle.truncate()
+        handle.write(f"{os.getpid()}".encode("ascii"))
+        handle.flush()
+        yield
+    finally:
+        if locked:
+            try:
+                handle.seek(0)
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+        try:
+            handle.close()
+        except OSError:
+            pass
 
 
 def write_batch(index: int, payload: List[Dict[str, Any]]) -> Path:
     BATCH_DIR.mkdir(parents=True, exist_ok=True)
     path = BATCH_DIR / f"batch-{index:04d}.jsonl"
-    with path.open("w", encoding="utf-8") as handle:
-        for item in payload:
-            handle.write(json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n")
+    text = "".join(
+        json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n"
+        for item in payload
+    )
+    _atomic_write_text(path, text)
     return path
+
+
+def _report_ok(report: Dict[str, Any]) -> bool:
+    thresholds = report["thresholds"]
+    return (
+        report["L1"] >= thresholds["L1"]
+        and report["L2"] >= thresholds["L2"]
+        and report["L3"] >= thresholds["L3"]
+        and report["categories"] >= thresholds["categories"]
+        and report["tags"] >= thresholds["tags"]
+        and report["rules"] >= thresholds["rules"]
+        and report["eval"] >= thresholds["eval"]
+        and not report["subjects_missing_l1"]
+        and not report["uncontracted_conflicts"]
+        and not report["unapproved_ambiguous_routes"]
+    )
+
+
+def _batch_identity(records: List[Dict[str, Any]]) -> List[Tuple[Any, ...]]:
+    return [
+        (
+            int(record["id"]),
+            _canonical_sha256(record),
+        )
+        for record in records
+    ]
+
+
+_GENERATION_MUTABLE_FIELDS = {
+    "reviewed", "review_status", "review_revision",
+    "generated_terms_pending_spotcheck", "candidate_layer2",
+    "candidate_layer3", "pending_terms",
+}
+
+
+def _batch_source_identity(record: Dict[str, Any]) -> Tuple[Any, ...]:
+    stable = {
+        key: value for key, value in record.items()
+        if key not in _GENERATION_MUTABLE_FIELDS
+    }
+    return (int(record["id"]), _canonical_sha256(stable))
+
+
+def _read_valid_resume_batch(
+    path: Path, expected_identity: List[Tuple[int, str, str, str]],
+) -> bool:
+    if not path.is_file() or path.stat().st_size == 0:
+        return False
+    try:
+        rows = [
+            json.loads(line)
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        return bool(rows) and _batch_identity(rows) == expected_identity
+    except (OSError, TypeError, ValueError, json.JSONDecodeError):
+        return False
+
+
+def _canonical_sha256(value: Any) -> str:
+    return hashlib.sha256(
+        json.dumps(
+            value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+    ).hexdigest()
+
+
+def _owner_state_digest(owner: Owner) -> str:
+    return _canonical_sha256({
+        "l1": sorted(owner.l1.items()),
+        "l2": sorted(owner.l2.items()),
+        "l3": sorted(owner.l3.items()),
+    })
+
+
+def _batch_meta_path(path: Path) -> Path:
+    return path.with_name(path.stem + ".meta.json")
+
+
+def _read_resume_batch(
+    path: Path,
+    *,
+    chunk: List[Dict[str, Any]],
+    owner: Owner,
+    catalog_sha256: str,
+    expected_file_hash: str,
+) -> Tuple[Optional[List[Dict[str, Any]]], str]:
+    """Read a checkpoint once and verify input/output/owner identities."""
+    if not path.is_file() or path.stat().st_size == 0 or not expected_file_hash:
+        return None, ""
+    meta_path = _batch_meta_path(path)
+    if not meta_path.is_file():
+        return None, ""
+    try:
+        raw_bytes = path.read_bytes()
+        actual_file_hash = hashlib.sha256(raw_bytes).hexdigest()
+        if actual_file_hash != expected_file_hash:
+            return None, ""
+        rows = [
+            json.loads(line)
+            for line in raw_bytes.decode("utf-8").splitlines()
+            if line.strip()
+        ]
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, TypeError, ValueError, UnicodeDecodeError, json.JSONDecodeError):
+        return None, ""
+    if not isinstance(rows, list) or not rows or not all(
+        isinstance(row, dict) for row in rows
+    ):
+        return None, ""
+    if not isinstance(meta, dict):
+        return None, ""
+    expected_meta = {
+        "algorithm_version": VERSION,
+        "catalog_sha256": catalog_sha256,
+        "input_digest": _canonical_sha256(_batch_identity(chunk)),
+        "owner_state_before": _owner_state_digest(owner),
+        "output_digest": _canonical_sha256(rows),
+    }
+    for key, value in expected_meta.items():
+        if meta.get(key) != value:
+            return None, ""
+    # Keep the immutable source identity of every input row visible even if
+    # generated candidate fields changed in a valid output checkpoint.
+    expected_sources = {
+        int(item["id"]): _batch_source_identity(item)[1]
+        for item in chunk
+    }
+    try:
+        actual_sources = {
+            int(item["id"]): _batch_source_identity(item)[1]
+            for item in rows
+            if item.get("id") is not None
+        }
+    except (TypeError, ValueError):
+        return None, ""
+    if actual_sources != expected_sources:
+        return None, ""
+    return rows, actual_file_hash
+
+
+def _publish_candidate_snapshot(
+    *,
+    published_records: List[Dict[str, Any]],
+    semantic: Dict[str, Any],
+    samples: List[Dict[str, Any]],
+    review_candidates: List[Dict[str, Any]],
+    report: Dict[str, Any],
+    batch_count: int,
+    batch_manifest: Dict[str, str],
+    parent_snapshot: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Publish a verified multi-file candidate as one directory switch.
+
+    The live production vocabulary files are never overwritten by generated,
+    unreviewed terms. Consumers continue to read the previous approved
+    snapshot until a human explicitly promotes a complete candidate.
+    """
+    run_id = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:8]
+    CANDIDATE_ROOT.mkdir(parents=True, exist_ok=True)
+    staging = CANDIDATE_ROOT / f".{run_id}.staging"
+    final_dir = CANDIDATE_ROOT / run_id
+    staging.mkdir(parents=False, exist_ok=False)
+    try:
+        if not isinstance(report.get("thresholds"), dict) or not _report_ok(report):
+            raise RuntimeError("候选快照未通过结构与规则质量门禁")
+        catalog_bytes = CATALOG_PATH.read_bytes()
+        catalog_sha = hashlib.sha256(catalog_bytes).hexdigest()
+        semantic_copy = copy.deepcopy(semantic)
+        semantic_copy.setdefault("metadata", {}).update({
+            "vocab_sha256": semantic_records_digest(published_records),
+            "catalog_sha256": catalog_sha,
+            "algorithm_version": VERSION,
+        })
+        artifacts = {
+            "vocab_library_reviewed.json": json.dumps(
+                published_records, ensure_ascii=False, indent=1
+            ),
+            "semantic_categories_candidate.json": json.dumps(
+                semantic_copy, ensure_ascii=False, indent=1
+            ),
+            "vocab_eval_candidate.jsonl": "".join(
+                json.dumps(sample, ensure_ascii=False, sort_keys=True) + "\n"
+                for sample in samples
+            ),
+            "review_candidates.json": json.dumps(
+                review_candidates, ensure_ascii=False, indent=1
+            ),
+        }
+        hashes = {}
+        for name, text in artifacts.items():
+            path = staging / name
+            _atomic_write_text(path, text)
+            hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        catalog_name = "account_catalog_small_enterprise.json"
+        (staging / catalog_name).write_bytes(catalog_bytes)
+        hashes[catalog_name] = catalog_sha
+        batch_dir = staging / "batches"
+        batch_dir.mkdir(parents=True, exist_ok=False)
+        batch_hashes = {}
+        for name in sorted(batch_manifest):
+            source = BATCH_DIR / name
+            content = source.read_bytes()
+            digest = hashlib.sha256(content).hexdigest()
+            if digest != batch_manifest[name]:
+                raise RuntimeError(f"批次快照摘要变化：{name}")
+            (batch_dir / name).write_bytes(content)
+            batch_hashes[name] = digest
+        parent_info: Dict[str, Any] = {}
+        if parent_snapshot is not None:
+            parent_manifest_path = parent_snapshot / "manifest.json"
+            parent_manifest = json.loads(
+                parent_manifest_path.read_text(encoding="utf-8")
+            )
+            parent_info = {
+                "parent_run_id": str(parent_manifest.get("run_id") or ""),
+                "parent_manifest_sha256": hashlib.sha256(
+                    parent_manifest_path.read_bytes()
+                ).hexdigest(),
+            }
+            for name, digest in (parent_manifest.get("batch_hashes") or {}).items():
+                source = parent_snapshot / "batches" / name
+                if not source.is_file():
+                    raise RuntimeError(f"父快照缺少批次文件：{name}")
+                content = source.read_bytes()
+                if hashlib.sha256(content).hexdigest() != digest:
+                    raise RuntimeError(f"父快照批次摘要不一致：{name}")
+                (batch_dir / name).write_bytes(content)
+                batch_hashes[name] = digest
+        from tools import eval_vocab as eval_vocab_module
+        evaluate_candidate = eval_vocab_module.evaluate
+        candidate_eval = evaluate_candidate(
+            samples,
+            vocab_path=staging / "vocab_library_reviewed.json",
+            category_path=staging / "semantic_categories_candidate.json",
+            catalog_path=staging / catalog_name,
+        )
+        candidate_gate_ok = (
+            candidate_eval["samples"] >= eval_vocab_module.MIN_SAMPLES
+            and candidate_eval["strict_samples"]
+            >= eval_vocab_module.MIN_STRICT_SAMPLES
+            and candidate_eval["contract_samples"]
+            >= eval_vocab_module.MIN_CONTRACT_SAMPLES
+            and candidate_eval["forbid_autopick_samples"]
+            >= eval_vocab_module.MIN_FORBID_AUTOPICK
+            and candidate_eval["accuracy"] >= eval_vocab_module.MIN_ACCURACY
+            and candidate_eval["subject_accuracy"]
+            >= eval_vocab_module.MIN_SUBJECT_ACCURACY
+            and candidate_eval["contract_accuracy"] >= 1.0
+            and candidate_eval["unsafe_autopick"] == 0
+            and candidate_eval["wrong_autopick"] == 0
+            and candidate_eval["autopick_samples"] > 0
+            and candidate_eval["autopick_precision"] >= 0.98
+            and candidate_eval["duplicate_contract_conflicts"] == 0
+            and candidate_eval["misconfig_rate"]
+            <= eval_vocab_module.MAX_MISCONFIG
+            and candidate_eval["no_match_rate"]
+            <= eval_vocab_module.MAX_NO_MATCH
+        )
+        if not candidate_gate_ok:
+            raise RuntimeError("候选快照未通过真实规则 matcher 门禁")
+        manifest = {
+            "run_id": run_id,
+            "version": VERSION,
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "production_files_modified": False,
+            "release_ready": False,
+            "required_before_promotion": [
+                "candidate_rule_gate",
+                "real_model_eval",
+                "human_review",
+                "production_promotion_approval",
+            ],
+            "catalog_sha256": catalog_sha,
+            "catalog_artifact": catalog_name,
+            "evaluation_set_sha256": hashes["vocab_eval_candidate.jsonl"],
+            "reviewed_records": len(published_records),
+            "pending_candidate_records": len(review_candidates),
+            "pending_terms": int(report.get("pending_terms", 0)),
+            "batch_count": batch_count,
+            "batch_hashes": batch_hashes,
+            "artifacts": hashes,
+            "quality": report,
+            "candidate_rule_eval": {
+                key: candidate_eval.get(key)
+                for key in (
+                    "samples", "strict_accuracy", "contract_accuracy",
+                    "unsafe_autopick", "wrong_autopick",
+                    "misconfig_rate", "no_match_rate",
+                    "autopick_samples", "autopick_precision",
+                    "duplicate_contract_conflicts",
+                )
+            },
+            "candidate_rule_gate": "PASS",
+            **parent_info,
+        }
+        manifest_text = json.dumps(
+            manifest, ensure_ascii=False, indent=1, sort_keys=True
+        )
+        _atomic_write_text(staging / "manifest.json", manifest_text)
+        manifest_sha = hashlib.sha256(
+            (staging / "manifest.json").read_bytes()
+        ).hexdigest()
+        # Atomic directory rename: readers see either no directory or the
+        # complete snapshot with all files and its manifest.
+        os.replace(staging, final_dir)
+        pointer = {
+            "run_id": run_id,
+            "directory": final_dir.name,
+            "manifest_sha256": manifest_sha,
+        }
+        _atomic_write_text(
+            CANDIDATE_ROOT / "current.json",
+            json.dumps(pointer, ensure_ascii=False, indent=1, sort_keys=True),
+        )
+        return {**pointer, "path": str(final_dir), "files": sorted(hashes)}
+    except Exception:
+        if staging.exists():
+            try:
+                shutil.rmtree(staging)
+            except OSError:
+                pass
+        raise
 
 
 def generate(limit_subjects: Optional[int] = None, resume: bool = False,
              check_only: bool = False) -> Dict[str, Any]:
+    with _generation_lock():
+        return _generate_locked(
+            limit_subjects=limit_subjects, resume=resume,
+            check_only=check_only,
+        )
+
+
+def _generate_locked(limit_subjects: Optional[int] = None, resume: bool = False,
+                     check_only: bool = False) -> Dict[str, Any]:
     catalog = load_account_catalog(CATALOG_PATH)
+    catalog_sha256 = hashlib.sha256(CATALOG_PATH.read_bytes()).hexdigest()
     accounts = account_index(catalog)
     old_semantic = json.loads(CATEGORY_PATH.read_text(encoding="utf-8"))
-    state = load_state() if resume else {"done_ids": [], "batches": 0}
+    ephemeral = bool(check_only or limit_subjects is not None)
+    state = (
+        load_state() if resume and not ephemeral
+        else {"done_ids": [], "batches": 0}
+    )
     owner = Owner()
 
     seeds = build_seeds(catalog, accounts)
-    records: List[Dict[str, Any]] = list(seeds)
+    codes = sorted(accounts)
+    if limit_subjects:
+        codes = codes[:limit_subjects]
+    allowed = set(codes)
+    published_records = [
+        copy.deepcopy(rec) for rec in seeds
+        if _generation_trusted(rec) and rec["subject_code"] in allowed
+    ]
+    all_records: List[Dict[str, Any]] = copy.deepcopy(seeds)
     for rec in seeds:
         owner.claim(owner.l1, rec["input"], _key(rec), "L1")
         for word in rec.get("layer2", []):
@@ -962,66 +1918,210 @@ def generate(limit_subjects: Optional[int] = None, resume: bool = False,
         for word in rec.get("layer3", []):
             owner.claim(owner.l3, word, _key(rec), "L3")
 
-    codes = sorted(accounts)
-    if limit_subjects:
-        codes = codes[:limit_subjects]
     new_records = extra_l1_records(catalog, accounts, owner,
-                                   start_id=max(r["id"] for r in records) + 1)
-    # 只保留启用科目（limit 试跑时按科目裁剪）
-    allowed = set(codes)
+                                   start_id=max(r["id"] for r in all_records) + 1)
     new_records = [r for r in new_records if r["subject_code"] in allowed]
-    records.extend(new_records)
+    all_records.extend(new_records)
+    if limit_subjects is not None:
+        all_records = [
+            record for record in all_records
+            if record.get("subject_code") in allowed
+        ]
+    _ensure_unique_record_ids(all_records)
 
     industries = [short for short, _ in industry_templates(catalog)]
-    batches: List[List[Dict[str, Any]]] = []
-    done = set(state.get("done_ids", []))
-    for start in range(0, len(records), BATCH_SIZE):
-        chunk = records[start:start + BATCH_SIZE]
-        if resume and all(rec["id"] in done for rec in chunk):
+    batches: List[Tuple[int, List[Dict[str, Any]], bool]] = []
+    review_candidates: List[Dict[str, Any]] = []
+    done = set(int(value) for value in state.get("done_ids", []))
+    batch_manifest: Dict[str, str] = dict(state.get("batch_hashes") or {})
+    for batch_index, start in enumerate(range(0, len(all_records), BATCH_SIZE), 1):
+        chunk = all_records[start:start + BATCH_SIZE]
+        existing_batch = BATCH_DIR / f"batch-{batch_index:04d}.jsonl"
+        expected_batch_hash = str(
+            (state.get("batch_hashes") or {}).get(existing_batch.name) or ""
+        )
+        restored_rows: Optional[List[Dict[str, Any]]] = None
+        existing_batch_hash = ""
+        if resume and not ephemeral and all(
+            int(rec["id"]) in done for rec in chunk
+        ):
+            restored_rows, existing_batch_hash = _read_resume_batch(
+                existing_batch,
+                chunk=chunk,
+                owner=owner,
+                catalog_sha256=catalog_sha256,
+                expected_file_hash=expected_batch_hash,
+            )
+        if (
+            restored_rows is not None
+            and not ephemeral
+        ):
+            for restored in restored_rows:
+                owner.claim(
+                    owner.l1, restored.get("input", ""),
+                    _key(restored), "L1",
+                )
+                for word in layer_words(restored.get("layer2")):
+                    owner.claim(owner.l2, word, _key(restored), "L2")
+                for word in layer_words(restored.get("layer3")):
+                    owner.claim(owner.l3, word, _key(restored), "L3")
+                for word in layer_words(restored.get("candidate_layer2")):
+                    owner.claim(owner.l2, word, _key(restored), "L2")
+                for word in layer_words(restored.get("candidate_layer3")):
+                    owner.claim(owner.l3, word, _key(restored), "L3")
+                if restored.get("generated_terms_pending_spotcheck"):
+                    review_candidates.append(copy.deepcopy(restored))
+            batch_manifest[existing_batch.name] = existing_batch_hash
+            batches.append((batch_index, restored_rows, False))
             continue
+
+        owner_before = _owner_state_digest(owner)
+        output_chunk = []
         for rec in chunk:
-            seeds2 = L2_SEEDS.get((rec["subject_code"],
-                                   rec.get("subject_detail") or ""), [])
+            candidate = copy.deepcopy(rec)
+            seeds2 = L2_SEEDS.get((candidate["subject_code"],
+                                   candidate.get("subject_detail") or ""), [])
+            before_l2 = {
+                _norm(word) for word in layer_words(candidate.get("layer2"))
+            }
+            before_l3 = {
+                _norm(word) for word in layer_words(candidate.get("layer3"))
+            }
+            allowed_l2 = layer_words(candidate.get("layer2"))
+            allowed_tokens = {_norm(word) for word in allowed_l2}
             for word in seeds2:
-                owner.claim(owner.l2, word, _key(rec), "L2")
-            kept2 = _merge_words(layer_words(rec.get("layer2")), seeds2, 60)
-            kept3 = layer_words(rec.get("layer3"))
-            fresh2 = layer2_words(rec, accounts, owner)
-            fresh3 = layer3_phrases(rec, owner, industries, limit=60)
-            rec["layer2"] = _merge_words(kept2, fresh2, 60)
-            rec["layer3"] = _merge_words(kept3, fresh3, 120)
-            for word in rec["layer2"]:
-                owner.claim(owner.l2, word, _key(rec), "L2")
-            for word in rec["layer3"]:
-                owner.claim(owner.l3, word, _key(rec), "L3")
-        batches.append(chunk)
+                if len(allowed_l2) >= 60:
+                    break
+                token = _norm(word)
+                if token in allowed_tokens:
+                    continue
+                if owner.claim(owner.l2, word, _key(candidate), "L2"):
+                    allowed_l2.append(word)
+                    allowed_tokens.add(token)
+            allowed_l2 = _merge_words(
+                allowed_l2, [], 60
+            )
+            fresh2 = (
+                layer2_words(
+                    candidate, accounts, owner,
+                    limit=60 - len(allowed_l2),
+                )
+                if len(allowed_l2) < 60 else []
+            )
+            existing_l3 = layer_words(candidate.get("layer3"))
+            fresh3 = (
+                layer3_phrases(
+                    candidate, owner, industries,
+                    limit=min(60, 120 - len(existing_l3)),
+                )
+                if len(existing_l3) < 120 else []
+            )
+            proposed_l2 = _merge_words(allowed_l2, fresh2, 60)
+            proposed_l3 = _merge_words(
+                layer_words(candidate.get("layer3")), fresh3, 120
+            )
+            added_terms = (
+                {_norm(word) for word in proposed_l2} - before_l2
+            ) | (
+                {_norm(word) for word in proposed_l3} - before_l3
+            )
+            if added_terms:
+                candidate["candidate_layer2"] = proposed_l2
+                candidate["candidate_layer3"] = proposed_l3
+                candidate["generated_terms_pending_spotcheck"] = sorted(
+                    added_terms
+                )
+                candidate["reviewed"] = False
+                candidate["review_status"] = "pending_spotcheck"
+                candidate["review_revision"] = uuid.uuid4().hex
+                review_candidates.append(copy.deepcopy(candidate))
+            # Only the candidate copy receives generated terms. The approved
+            # production record remains byte-for-byte unchanged.
+            output_chunk.append(candidate)
+            for word in proposed_l2:
+                owner.claim(owner.l2, word, _key(candidate), "L2")
+            for word in proposed_l3:
+                owner.claim(owner.l3, word, _key(candidate), "L3")
+        if not ephemeral:
+            written_payload = [
+                dict(rec, layer=rec.get("layer", 1))
+                for rec in output_chunk
+            ]
+            write_batch(
+                batch_index,
+                written_payload,
+            )
+            batch_manifest[existing_batch.name] = hashlib.sha256(
+                existing_batch.read_bytes()
+            ).hexdigest()
+            _atomic_write_text(
+                _batch_meta_path(existing_batch),
+                json.dumps(
+                    {
+                        "algorithm_version": VERSION,
+                        "catalog_sha256": catalog_sha256,
+                        "input_digest": _canonical_sha256(
+                            _batch_identity(chunk)
+                        ),
+                        "owner_state_before": owner_before,
+                        "output_digest": _canonical_sha256(written_payload),
+                    },
+                    ensure_ascii=False,
+                    indent=1,
+                    sort_keys=True,
+                ),
+            )
+            done.update(int(rec["id"]) for rec in chunk)
+            save_state({
+                "done_ids": sorted(done),
+                "batches": batch_index,
+                "version": VERSION,
+                "batch_hashes": dict(batch_manifest),
+            })
+        batches.append((batch_index, output_chunk, True))
 
-    rules = disambiguation_rules(catalog, accounts, records)
-    fold_count = fold_rule_triggers(records, rules, owner)
-    cat_data = build_categories(catalog, accounts, records, old_semantic)
+    rules = disambiguation_rules(catalog, accounts, published_records)
+    cat_data = build_categories(
+        catalog, accounts, all_records, old_semantic
+    )
     categories = cat_data["categories"]
-    tag_index = build_tag_index(categories, records, accounts)
-    samples = build_eval(records, accounts, rules, owner)
+    tag_index = build_tag_index(categories, published_records, accounts)
+    samples = build_eval(published_records, accounts, rules, owner)
 
-    report = quality_report(records, categories, tag_index, rules, samples,
-                            owner, accounts)
+    report = quality_report(
+        published_records, categories, tag_index, rules, samples,
+        owner, accounts,
+    )
+    report["pending_candidate_records"] = len(review_candidates)
+    report["pending_terms"] = sum(
+        len(item.get("generated_terms_pending_spotcheck") or [])
+        for item in review_candidates
+    )
+    report["production_files_modified"] = False
+    report["quality_ok"] = _report_ok(report)
 
-    if check_only:
-        return {"report": report, "records": records, "categories": categories,
-                "tag_index": tag_index, "rules": rules, "samples": samples,
-                "batches": batches}
+    if check_only or limit_subjects is not None:
+        return {"report": report, "records": published_records,
+                "categories": categories, "tag_index": tag_index,
+                "rules": rules, "samples": samples,
+                "batches": [chunk for _index, chunk, _write in batches]}
+    if not report["quality_ok"]:
+        report["write_skipped"] = True
+        return {"report": report, "records": published_records,
+                "categories": categories, "tag_index": tag_index,
+                "rules": rules, "samples": samples,
+                "batches": [chunk for _index, chunk, _write in batches]}
 
-    # 落盘：词库 + 语义 + 评测集 + 分批文件 + 状态
-    VOCAB_PATH.write_text(json.dumps(records, ensure_ascii=False, indent=1),
-                          encoding="utf-8")
     semantic = {
         "categories": categories,
         "tag_index": tag_index,
         "disambiguation": rules,
-        "platforms": list(PLATFORMS),
-        "platform_short": list(PLATFORM_SHORT),
-        "doc_kinds": list(DOC_KINDS),
-        "industries": industries,
+        "platforms": list(old_semantic.get("platforms") or PLATFORMS),
+        "platform_short": list(
+            old_semantic.get("platform_short") or PLATFORM_SHORT
+        ),
+        "doc_kinds": list(old_semantic.get("doc_kinds") or DOC_KINDS),
+        "industries": list(old_semantic.get("industries") or industries),
         "metadata": dict(old_semantic.get("metadata") or {}),
     }
     semantic["metadata"].update({
@@ -1031,20 +2131,195 @@ def generate(limit_subjects: Optional[int] = None, resume: bool = False,
         "disambiguation_count": len(rules),
         "generated_by": "scripts/generate_vocab_v2.py",
     })
-    CATEGORY_PATH.write_text(json.dumps(semantic, ensure_ascii=False, indent=1),
-                             encoding="utf-8")
-    with EVAL_PATH.open("w", encoding="utf-8") as handle:
-        for sample in samples:
-            handle.write(json.dumps(sample, ensure_ascii=False,
-                                    sort_keys=True) + "\n")
-    for i, batch in enumerate(batches, start=1):
-        write_batch(i, [dict(rec, layer=rec.get("layer", 1)) for rec in batch])
-    state = {"done_ids": [r["id"] for r in records], "batches": len(batches),
-             "version": VERSION}
-    save_state(state)
-    return {"report": report, "records": records, "categories": categories,
-            "tag_index": tag_index, "rules": rules, "samples": samples,
-            "batches": batches}
+    snapshot = _publish_candidate_snapshot(
+        published_records=published_records,
+        semantic=semantic,
+        samples=samples,
+        review_candidates=review_candidates,
+        report=report,
+        batch_count=len(batches),
+        batch_manifest=batch_manifest,
+    )
+    report["candidate_snapshot"] = snapshot
+    return {"report": report, "records": published_records,
+            "categories": categories, "tag_index": tag_index,
+            "rules": rules, "samples": samples,
+            "batches": [chunk for _index, chunk, _write in batches]}
+
+
+def _current_candidate_context(
+    expected_published: List[Dict[str, Any]],
+    production_semantic: Dict[str, Any],
+) -> Tuple[Optional[Path], List[Dict[str, Any]], Dict[str, str], Dict[str, Any]]:
+    """Load a verified parent snapshot and its review/batch identities."""
+    pointer = CANDIDATE_ROOT / "current.json"
+    if not pointer.is_file():
+        return None, [], {}, copy.deepcopy(production_semantic)
+    try:
+        current = json.loads(pointer.read_text(encoding="utf-8"))
+        snapshot_dir = CANDIDATE_ROOT / str(current.get("directory") or "")
+        manifest_path = snapshot_dir / "manifest.json"
+        manifest_bytes = manifest_path.read_bytes()
+        if hashlib.sha256(manifest_bytes).hexdigest() != str(
+            current.get("manifest_sha256") or ""
+        ):
+            raise RuntimeError("当前候选清单摘要不一致，拒绝局部刷新")
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
+        artifacts = manifest.get("artifacts") or {}
+        for name, digest in artifacts.items():
+            artifact = snapshot_dir / name
+            if not artifact.is_file():
+                raise RuntimeError(f"当前候选缺少制品：{name}")
+            if hashlib.sha256(artifact.read_bytes()).hexdigest() != digest:
+                raise RuntimeError(f"当前候选制品摘要不一致：{name}")
+        if str(manifest.get("catalog_sha256") or "") != hashlib.sha256(
+            CATALOG_PATH.read_bytes()
+        ).hexdigest():
+            raise RuntimeError("科目目录已变化，局部刷新必须重新全量生成")
+        parent_vocab = json.loads(
+            (snapshot_dir / "vocab_library_reviewed.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        if semantic_records_digest(parent_vocab) != semantic_records_digest(
+            expected_published
+        ):
+            raise RuntimeError(
+                "生产审核词库已变化，局部刷新必须重新全量生成"
+            )
+        parent_semantic = json.loads(
+            (
+                snapshot_dir / "semantic_categories_candidate.json"
+            ).read_text(encoding="utf-8")
+        )
+        def semantic_core(value):
+            return {
+                key: item for key, item in value.items()
+                if key != "metadata"
+            }
+        if _canonical_sha256(semantic_core(parent_semantic)) != _canonical_sha256(
+            semantic_core(production_semantic)
+        ):
+            raise RuntimeError(
+                "生产语义分类与父候选快照不一致，局部刷新必须重新全量生成"
+            )
+        review_candidates = json.loads(
+            (snapshot_dir / "review_candidates.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        if not isinstance(review_candidates, list):
+            raise RuntimeError("当前候选审核任务格式无效，拒绝局部刷新")
+        return (
+            snapshot_dir,
+            review_candidates,
+            dict(manifest.get("batch_hashes") or {}),
+            parent_semantic,
+        )
+    except (OSError, TypeError, ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"当前候选基线不可用，拒绝局部刷新：{exc}") from exc
+
+
+def refresh_eval_only() -> Dict[str, Any]:
+    """Rebuild the regression corpus from the curated vocabulary and rules."""
+    with _generation_lock():
+        catalog = load_account_catalog(CATALOG_PATH)
+        accounts = account_index(catalog)
+        production_semantic = json.loads(CATEGORY_PATH.read_text(encoding="utf-8"))
+        published, all_records = _full_projection_inputs(catalog, accounts)
+        _ensure_unique_record_ids(published)
+        parent_snapshot, review_candidates, parent_batches, semantic = (
+            _current_candidate_context(
+                published, production_semantic
+            )
+        )
+        old_semantic = copy.deepcopy(semantic)
+        rebuilt = build_categories(catalog, accounts, all_records, old_semantic)
+        semantic["categories"] = rebuilt["categories"]
+        rules = semantic.get("disambiguation") or []
+        semantic["tag_index"] = build_tag_index(
+            semantic["categories"], published, accounts
+        )
+        samples = build_eval(published, accounts, rules, Owner())
+        report = quality_report(
+            published, semantic["categories"], semantic["tag_index"],
+            rules, samples, Owner(), accounts,
+        )
+        report["mode"] = "eval_refresh"
+        report["pending_candidate_records"] = len(review_candidates)
+        report["pending_terms"] = sum(
+            len(item.get("generated_terms_pending_spotcheck") or [])
+            for item in review_candidates
+        )
+        if not _report_ok(report):
+            raise RuntimeError("局部评测刷新未通过结构质量门禁")
+        snapshot = _publish_candidate_snapshot(
+            published_records=published,
+            semantic=semantic,
+            samples=samples,
+            review_candidates=review_candidates,
+            report=report,
+            batch_count=len(parent_batches),
+            batch_manifest={},
+            parent_snapshot=parent_snapshot,
+        )
+        return {
+            "samples": len(samples), "rules": len(rules),
+            "records": len(published), "candidate_snapshot": snapshot,
+        }
+
+
+def refresh_disambiguation_only() -> Dict[str, Any]:
+    """Rebuild only the disambiguation rules without touching reviewed vocabulary."""
+    with _generation_lock():
+        catalog = load_account_catalog(CATALOG_PATH)
+        accounts = account_index(catalog)
+        production_semantic = json.loads(CATEGORY_PATH.read_text(encoding="utf-8"))
+        published, all_records = _full_projection_inputs(catalog, accounts)
+        _ensure_unique_record_ids(published)
+        parent_snapshot, review_candidates, parent_batches, semantic = (
+            _current_candidate_context(
+                published, production_semantic
+            )
+        )
+        old_semantic = copy.deepcopy(semantic)
+        rebuilt = build_categories(catalog, accounts, all_records, old_semantic)
+        semantic["categories"] = rebuilt["categories"]
+        rules = disambiguation_rules(catalog, accounts, published)
+        semantic["disambiguation"] = rules
+        semantic.setdefault("metadata", {})["disambiguation_count"] = len(rules)
+        semantic["tag_index"] = build_tag_index(
+            semantic["categories"], published, accounts
+        )
+        semantic["metadata"]["category_count"] = len(semantic["categories"])
+        semantic["metadata"]["tag_count"] = len(semantic["tag_index"])
+        samples = build_eval(published, accounts, rules, Owner())
+        report = quality_report(
+            published, semantic["categories"], semantic["tag_index"],
+            rules, samples, Owner(), accounts,
+        )
+        report["mode"] = "disambiguation_refresh"
+        report["pending_candidate_records"] = len(review_candidates)
+        report["pending_terms"] = sum(
+            len(item.get("generated_terms_pending_spotcheck") or [])
+            for item in review_candidates
+        )
+        if not _report_ok(report):
+            raise RuntimeError("局部消歧刷新未通过结构质量门禁")
+        snapshot = _publish_candidate_snapshot(
+            published_records=published,
+            semantic=semantic,
+            samples=samples,
+            review_candidates=review_candidates,
+            report=report,
+            batch_count=len(parent_batches),
+            batch_manifest={},
+            parent_snapshot=parent_snapshot,
+        )
+        return {
+            "rules": len(rules), "added_triggers": 0,
+            "candidate_snapshot": snapshot,
+        }
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -1052,20 +2327,26 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--resume", action="store_true", help="断点续跑")
     ap.add_argument("--limit", type=int, default=0, help="只用前 N 个科目（试跑）")
     ap.add_argument("--check", action="store_true", help="只质检不写盘")
+    ap.add_argument("--eval-only", action="store_true", help="仅按现有词库和规则刷新评测集")
+    ap.add_argument("--sync-disambiguation", action="store_true",
+                    help="仅重建并写入消歧规则")
     args = ap.parse_args(argv)
+
+    if args.check and (args.eval_only or args.sync_disambiguation):
+        print("--check 不能与 --eval-only/--sync-disambiguation 组合使用")
+        return 2
+    if args.eval_only:
+        print(json.dumps(refresh_eval_only(), ensure_ascii=False, indent=1))
+        return 0
+    if args.sync_disambiguation:
+        print(json.dumps(refresh_disambiguation_only(), ensure_ascii=False, indent=1))
+        return 0
 
     out = generate(limit_subjects=args.limit or None, resume=args.resume,
                    check_only=args.check)
     print(json.dumps(out["report"], ensure_ascii=False, indent=1))
     report = out["report"]
-    thresholds = report["thresholds"]
-    ok = (report["L1"] >= thresholds["L1"] and report["L2"] >= thresholds["L2"]
-          and report["L3"] >= thresholds["L3"]
-          and report["categories"] >= thresholds["categories"]
-          and report["tags"] >= thresholds["tags"]
-          and report["rules"] >= thresholds["rules"]
-          and report["eval"] >= thresholds["eval"]
-          and not report["subjects_missing_l1"])
+    ok = bool(report.get("quality_ok"))
     print(f"质检：{'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
 

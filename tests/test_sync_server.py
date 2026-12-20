@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import json
+import io
+import sys
 import tempfile
 import threading
 import unittest
 import zipfile
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import sync_pack as sp
@@ -14,11 +17,16 @@ from events import EventEngine
 from ledger import Ledger
 from policy_cloud import build_candidate
 from policy_pack import PolicyPackStore
+from tax_rules import seed_builtin_rules
 
 POLICY_TEXT = (
     "财政部 税务总局公告2023年第19号 《关于增值税小规模纳税人减免增值税政策的公告》\n"
     "2023年8月2日发布：增值税小规模纳税人适用3%征收率的应税销售收入，"
     "减按1%征收率征收增值税；执行至2027年12月31日。")
+
+_TESTS_DIR = str(Path(__file__).resolve().parent)
+if _TESTS_DIR not in sys.path:
+    sys.path.insert(0, _TESTS_DIR)
 
 
 def post_receipt(led: Ledger, *, date: str, amount: str, who: str, note: str = "单测"):
@@ -309,12 +317,17 @@ class SyncServerTests(unittest.TestCase):
         self.assertIn("云端模型", body["error"])
 
     def test_candidate_confirm_apply_then_packs_route(self):
+        seed_builtin_rules(self.hub.ledger, {"tax": {
+            "vat_rate": 0.03, "surcharge_rate": 0.06, "cit_rate": 0.05,
+            "vat_monthly_exemption_threshold": 100000,
+            "vat_quarterly_exemption_threshold": 300000,
+            "vat_filing_frequency": "按季",
+        }})
         store = PolicyPackStore(self.hub.ledger)
         cand = build_candidate(POLICY_TEXT, llm=None, source="unit-test")
         cid = store.propose(cand["pack"], source="unit-test")
         cid = cid if isinstance(cid, str) else cid["id"]
         store.confirm(cid, by="王秉钦")
-        store.apply(store.active_pack()["pack_id"], by="王秉钦")
         packs = self.client.packs()
         self.assertEqual(len(packs["packs"]), 1)
         self.assertEqual(packs["packs"][0]["status"], "ACTIVE")
@@ -358,6 +371,55 @@ class SyncServerTests(unittest.TestCase):
         self.assertEqual(row["ack_seq"], 5)
         self.assertEqual(row["events"], 3)
         self.assertEqual(row["last_ip"], "10.0.0.1")
+
+    def test_cli_main_covers_health_push_pull_bundle_and_stats(self):
+        cli_db = self.root / "cli-device.db"
+        led = Ledger(cli_db, device="DEV-CLI")
+        post_receipt(led, date="2026-02-03", amount="1000.00", who="丙方")
+        led.close()
+        base_args = [
+            str(cli_db), "--host", "127.0.0.1", "--port", str(self.port),
+            "--device", "DEV-CLI",
+        ]
+        bundle = self.root / "cli-export.zip"
+        import_target = self.root / "cli-bundle.zip"
+        sp.export_bundle(self.led, import_target)
+        calls = [
+            base_args + ["--health"],
+            base_args + ["--push", "--export", str(bundle)],
+            base_args + ["--pull", "--bundle", str(bundle)],
+            base_args + ["--export", str(bundle)],
+            base_args + ["--import", str(import_target), "--merge-documents"],
+            base_args + ["--conflicts"],
+        ]
+        for args in calls:
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(ss.main(args), 0)
+            self.assertTrue(output.getvalue().strip())
+        # Local stats branch (no remote action flags).
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(ss.main([str(cli_db)]), 0)
+        self.assertIn("events", output.getvalue())
+
+    def test_cli_resolve_branch_and_handler_content_type_error(self):
+        self._make_conflict_on_hub()
+        cid = self.client.conflicts()[0]["conflict_id"]
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = ss.main([
+                str(self.root / "cli-resolver.db"),
+                "--host", "127.0.0.1", "--port", str(self.port),
+                "--resolve", cid, "--choice", "LOCAL", "--by", "测试员",
+            ])
+        self.assertEqual(code, 0)
+        self.assertIn("LOCAL", output.getvalue())
+        status, body, _ = self.client._request(
+            "POST", "/sync", raw=b"{}", headers={"Content-Type": "text/plain"}
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("Content-Type", body["error"])
 
     def test_hub_stats_invariants_clean(self):
         post_receipt(self.led, date="2026-02-03", amount="1000.00", who="丙方")

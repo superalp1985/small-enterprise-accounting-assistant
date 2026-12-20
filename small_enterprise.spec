@@ -5,6 +5,9 @@ from pathlib import Path
 
 
 project_root = Path(SPECPATH).resolve()
+resource_root = Path(
+    os.environ.get("ACCOUNTINGDEMO_RESOURCE_ROOT") or project_root
+).resolve()
 python312_root = Path(os.environ["ACCOUNTINGDEMO_PYTHON312_ROOT"]).resolve()
 if not (python312_root / "python.exe").exists():
     raise SystemExit(f"Embedded Python 3.12 not found: {python312_root}")
@@ -22,8 +25,8 @@ datas = [
     (str(project_root / "THIRD_PARTY_NOTICES.md"), "."),
     (str(project_root / "README.md"), "."),
     (str(project_root / "assets"), "assets"),
-    (str(project_root / "models"), "models"),
-    (str(project_root / "runtime"), "runtime"),
+    (str(resource_root / "models"), "models"),
+    (str(resource_root / "runtime"), "runtime"),
     (str(python312_root), "runtime/python"),
 ]
 
@@ -41,7 +44,7 @@ a = Analysis(
     optimize=1,
 )
 
-bundled_runtime_roots = (project_root / "runtime",)
+bundled_runtime_roots = (resource_root / "runtime",)
 
 
 def is_flat_runtime_duplicate(entry):

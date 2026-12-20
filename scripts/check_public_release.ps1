@@ -1,5 +1,7 @@
 param(
     [switch]$RunTests,
+    [ValidateRange(1, 1000000)]
+    [int]$MinTests = 1043,
     [int]$MaxFileSizeMB = 20
 )
 
@@ -126,11 +128,11 @@ try {
     Write-Host "Public-release file check passed ($($candidateFiles.Count) candidate files)." -ForegroundColor Green
 
     if ($RunTests) {
-        & python -m unittest discover -s tests -v
+        & python tools/unittest_summary.py --min-tests $MinTests
         if ($LASTEXITCODE -ne 0) {
-            throw "Automated tests failed with exit code $LASTEXITCODE."
+            throw "Structured automated test gate failed with exit code $LASTEXITCODE."
         }
-        Write-Host "Automated tests passed." -ForegroundColor Green
+        Write-Host "Structured automated test gate passed (minimum $MinTests tests, zero skipped)." -ForegroundColor Green
     }
 }
 finally {

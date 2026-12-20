@@ -299,6 +299,8 @@ class HubServer(ThreadingHTTPServer):
     """带 verbose 开关的中枢服务（测试里关掉日志刷屏）。"""
 
     verbose = False
+    daemon_threads = True
+    allow_reuse_address = True
 
 
 def _is_loopback_host(host: str) -> bool:

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import sys
 import tempfile
 import threading
@@ -14,7 +15,7 @@ sys.path.insert(0, str(REPO / "tests"))
 import sync_pack as sp                                    # noqa: E402
 import sync_server as ss                                  # noqa: E402
 from events import EventEngine                            # noqa: E402
-from ledger import Ledger                                 # noqa: E402
+from ledger import Ledger, _canonical, _event_hash        # noqa: E402
 from modules import sync_module as sm                     # noqa: E402
 from policy_cloud import validate_candidate               # noqa: E402
 from test_policy_cloud import good_pack                   # noqa: E402
@@ -24,6 +25,19 @@ POLICY_TEXT = (
     "财政部 税务总局公告2023年第19号 《关于增值税小规模纳税人减免增值税政策的公告》\n"
     "2023年8月2日发布：增值税小规模纳税人适用3%征收率的应税销售收入，"
     "减按1%征收率征收增值税；执行至2027年12月31日。")
+
+
+def _rehash_event(target: dict) -> dict:
+    payload = json.loads(target["payload_json"])
+    target["payload_sha256"] = hashlib.sha256(
+        _canonical(payload).encode("utf-8")
+    ).hexdigest()
+    target["hash"] = _event_hash(
+        str(target["device_id"]), int(target["seq"]), str(target["type"]),
+        str(target["occurred_at"]), str(target["payload_sha256"]),
+        str(target["prev_hash"]), str(target["recorded_at"]),
+    )
+    return target
 
 
 def negative_cases() -> tuple:
@@ -167,7 +181,7 @@ def main() -> int:
              "params": {"date": "2026-03-01", "amount": "66.66", "note": "远端",
                         "counterparty": "戊方"},
              "legs": [], "occurred_at": "2026-03-01"}, ensure_ascii=False)
-        target["payload_sha256"] = "9" * 64
+        target = _rehash_event(target)
         sp.merge_events(hub.ledger, [target], replay=False)
         items = client_a.conflicts()
         if len(items) != 1:

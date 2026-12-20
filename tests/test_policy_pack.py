@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
@@ -118,6 +119,23 @@ class PackStoreTests(unittest.TestCase):
         self.assertTrue(res.ok, res.errors)
         self.assertEqual(res.errors, [])
 
+    def test_validate_rejects_non_object_pack_rules_and_basis_entries(self):
+        res = self.store.validate(["not-an-object"])
+        self.assertFalse(res.ok)
+        self.assertTrue(any("政策包必须是对象" in err for err in res.errors))
+
+        pack = make_pack()
+        pack["rules"] = [None]
+        res = self.store.validate(pack)
+        self.assertFalse(res.ok)
+        self.assertTrue(any("rules[0] 不是对象" in err for err in res.errors))
+
+        pack = make_pack()
+        pack["basis"] = [None]
+        res = self.store.validate(pack)
+        self.assertFalse(res.ok)
+        self.assertTrue(any("basis[0] 不是对象" in err for err in res.errors))
+
     def _bad(self, mutate) -> list:
         pack = make_pack()
         mutate(pack)
@@ -186,6 +204,25 @@ class PackStoreTests(unittest.TestCase):
         self.assertTrue(res.ok, res.errors)
         self.assertEqual(len(PACK_KINDS), 7)
 
+    def test_rule_kind_binding_rejects_rate_leak_and_non_executable_combination(self):
+        pack = make_pack()
+        pack["rules"] = [{
+            "rule_id": "vat-levy", "kind": "THRESHOLD",
+            "body": {"threshold": 100000, "unit": "元", "rate": "2/100"},
+        }]
+        res = self.store.validate(pack)
+        self.assertFalse(res.ok)
+        self.assertTrue(any("不允许携带税率字段" in e for e in res.errors))
+
+        pack = make_pack(pack_id="pack-formula")
+        pack["rules"] = [{
+            "rule_id": "vat-levy", "kind": "REPORT_FORMULA",
+            "body": {"form": "会小企02"},
+        }]
+        res = self.store.validate(pack)
+        self.assertFalse(res.ok)
+        self.assertTrue(any("不兼容" in e for e in res.errors))
+
     def test_warning_when_differs_from_current_rule(self):
         res = self.store.validate(make_pack(vat="2/100"))
         self.assertTrue(res.ok, res.errors)
@@ -230,6 +267,67 @@ class PackStoreTests(unittest.TestCase):
         # 规则真的换了
         self.assertEqual(tax_rates(self.led, "2027-06-01")["vat_rate"], 0.01)
         self.assertEqual(tax_rates(self.led, "2026-06-01")["vat_rate"], 0.03)
+
+    def test_vat_rate_only_update_preserves_exemption_thresholds(self):
+        out = self.store.propose(make_pack(vat="1/100"))
+        self.store.confirm(out["id"])
+        rates = tax_rates(self.led, "2027-06-01")
+        self.assertEqual(rates["vat_rate"], 0.01)
+        self.assertEqual(rates["vat_monthly_exemption"], 100000.0)
+        self.assertEqual(rates["vat_quarterly_exemption"], 300000.0)
+        self.assertEqual(rates["vat_frequency"], "按季")
+
+    def test_threshold_policy_contract_executes_end_to_end(self):
+        pack = make_pack(pack_id="pack-cit-threshold", version="2027.2")
+        pack["rules"] = [{
+            "rule_id": "cit-small-micro", "kind": "THRESHOLD",
+            "effective_from": "2027-01-01",
+            "body": {"threshold": 4000000, "unit": "元"},
+        }]
+        out = self.store.propose(pack)
+        self.assertTrue(out["valid"], out["errors"])
+        self.store.confirm(out["id"])
+        self.assertEqual(
+            tax_rates(self.led, "2027-06-01")["cit_taxable_threshold"],
+            4000000.0,
+        )
+
+    def test_rule_level_effective_window_is_respected(self):
+        pack = make_pack(pack_id="pack-window", version="2027.3")
+        pack["rules"] = [{
+            "rule_id": "vat-levy", "kind": "TAX_RATE",
+            "effective_from": "2027-07-01", "effective_to": "2028-01-01",
+            "body": {"rate": "1/100"},
+        }]
+        out = self.store.propose(pack)
+        self.store.confirm(out["id"])
+        self.assertEqual(
+            self.store.rule_for("2027-03-01", "vat-levy")["version"], 1
+        )
+        self.assertEqual(
+            self.store.rule_for("2027-08-01", "vat-levy")["version"], 2
+        )
+        self.assertIsNone(self.store.rule_for("2028-02-01", "vat-levy"))
+
+    def test_confirm_is_all_or_nothing_when_second_rule_fails(self):
+        out = self.store.propose(make_pack())
+        with patch(
+            "policy_pack.activate_rule",
+            side_effect=[{"ok": 1}, RuntimeError("second rule failed")],
+        ):
+            with self.assertRaisesRegex(RuntimeError, "second rule failed"):
+                self.store.confirm(out["id"])
+        self.assertEqual(self.store.get_pack("pack-2027-q1"), None)
+        self.assertEqual(self.store.candidates("APPLIED"), [])
+        self.assertEqual(
+            self.store.candidates("PENDING")[0]["id"], out["id"]
+        )
+        self.assertEqual(self.store.active_pack(), None)
+
+    def test_same_pack_id_cannot_be_reused_for_different_version(self):
+        self.store.import_pack(make_pack(pack_id="pack-same", version="1"))
+        with self.assertRaisesRegex(PackError, "新的 pack_id"):
+            self.store.import_pack(make_pack(pack_id="pack-same", version="2"))
 
     def test_confirm_twice_raises(self):
         out = self.store.propose(make_pack())
@@ -280,7 +378,7 @@ class PackStoreTests(unittest.TestCase):
         self.assertEqual(result["rolled_back_to"], "pack-a")
         self.assertEqual(result["previous"], "pack-b")
         self.assertEqual(self.store.active_pack()["pack_id"], "pack-a")
-        self.assertEqual(self.store.get_pack("pack-b")["status"], "RETIRED")
+        self.assertEqual(self.store.get_pack("pack-b")["status"], "ROLLED_BACK")
         self.assertEqual(tax_rates(self.led, "2027-07-01")["vat_rate"], 0.01)
         actions = [a["action"] for a in self.store.audit(limit=50)]
         self.assertIn("APPLY", actions)
@@ -405,6 +503,84 @@ class PackStoreTests(unittest.TestCase):
                              canonical_json(other_store.export_pack(pack["pack_id"])["basis"]))
         finally:
             other.close()
+
+    def test_import_then_apply_rechecks_rule_type_fields_and_dates(self):
+        smuggled = make_pack(pack_id="pack-smuggled")
+        smuggled["rules"] = [{
+            "rule_id": "vat-levy", "kind": "TAX_RATE",
+            "body": {"rate": "1/100", "threshold": 0, "unit": "元"},
+            "effective_from": "2027-01-01",
+        }]
+        self.store.import_pack(smuggled)
+        with self.assertRaisesRegex(PackError, "未授权字段|不得携带字段"):
+            self.store.apply("pack-smuggled")
+        self.assertEqual(self.store.get_pack("pack-smuggled")["status"], "IMPORTED")
+        self.assertAlmostEqual(tax_rates(self.led, "2027-08-01")["vat_rate"], 0.03)
+
+        incompatible = make_pack(pack_id="pack-incompatible")
+        incompatible["rules"] = [{
+            "rule_id": "vat-levy", "kind": "POLICY_WINDOW",
+            "body": {"expires": "2027-12-31"},
+        }]
+        self.store.import_pack(incompatible)
+        with self.assertRaisesRegex(PackError, "可执行前复核失败|不兼容"):
+            self.store.apply("pack-incompatible")
+
+        early = make_pack(pack_id="pack-early", effective_from="2027-07-01")
+        early["rules"] = [{
+            "rule_id": "vat-levy", "kind": "TAX_RATE",
+            "effective_from": "2027-01-01", "body": {"rate": "1/100"},
+        }]
+        out = self.store.propose(early)
+        self.assertTrue(out["valid"], out["errors"])
+        self.store.confirm(out["id"])
+        self.assertEqual(
+            self.store.rule_for("2027-08-01", "vat-levy")["effective_from"],
+            "2027-07-01",
+        )
+
+        empty = make_pack(pack_id="pack-empty-window")
+        empty["effective_to"] = "2027-04-01"
+        empty["rules"] = [{
+            "rule_id": "vat-levy", "kind": "TAX_RATE",
+            "effective_from": "2027-07-01", "body": {"rate": "1/100"},
+        }]
+        self.assertFalse(self.store.validate(empty).ok)
+
+    def test_exact_reverse_binds_current_pack_and_rejects_later_rule_version(self):
+        first = self.store.propose(make_pack(pack_id="pack-a", vat="1/100"))
+        self.store.confirm(first["id"])
+        second = self.store.propose(
+            make_pack(pack_id="pack-b", vat="2/100",
+                      effective_from="2027-07-01")
+        )
+        self.store.confirm(second["id"])
+        with self.assertRaisesRegex(PackError, "精确逆转目标不一致"):
+            self.store.reverse_application("pack-a")
+        self.assertEqual(self.store.active_pack()["pack_id"], "pack-b")
+        version = self.store.reverse_application("pack-b")["rules"]
+        self.assertTrue(version)
+        self.assertEqual(self.store.active_pack()["pack_id"], "pack-a")
+        self.assertTrue(
+            self.led.db.execute(
+                "SELECT value FROM schema_meta "
+                "WHERE key='policy_settings_sync_pending'"
+            ).fetchone()[0]
+        )
+
+        third = self.store.propose(
+            make_pack(pack_id="pack-c", vat="3/100",
+                      effective_from="2027-08-01")
+        )
+        self.store.confirm(third["id"])
+        self.led.db.execute(
+            "INSERT INTO rules(rule_id,version,kind,effective_from,"
+            "effective_to,status,body_json,pack_id) VALUES"
+            "('vat-levy',99,'vat','2027-09-01',NULL,'ACTIVE','{}','manual')"
+        )
+        self.led.db.commit()
+        with self.assertRaisesRegex(PackError, "后续独立版本"):
+            self.store.reverse_application("pack-c")
 
     # ------------------------------------------------------------------ CLI
     def test_cli(self):

@@ -7,6 +7,7 @@ from tax_engine import (
     calculate_cit,
     calculate_small_scale_vat,
     cumulative_iit,
+    parse_decimal_money,
     price_tax_split,
     resolve_tax_period,
     stamp_duty,
@@ -50,6 +51,46 @@ class TaxEngineTests(unittest.TestCase):
             price_tax_split(total_amount=-101, rate=0.01, price_tax_mode="含税"),
             {"amount": -100.0, "tax_amount": -1.0, "total_amount": -101.0},
         )
+
+    def test_explicit_zero_tax_is_preserved_when_triple_is_consistent(self):
+        self.assertEqual(
+            price_tax_split(
+                amount=4500, tax_amount=0, total_amount=4500,
+                rate=0.01, price_tax_mode="含税",
+            ),
+            {"amount": 4500.0, "tax_amount": 0.0, "total_amount": 4500.0},
+        )
+        self.assertEqual(
+            price_tax_split(
+                amount=8240.00, tax_amount=0.00, total_amount=8240.00,
+                rate=0.01, price_tax_mode="不含税",
+            ),
+            {"amount": 8240.0, "tax_amount": 0.0, "total_amount": 8240.0},
+        )
+
+    def test_missing_tax_is_distinguished_from_explicit_zero(self):
+        self.assertEqual(
+            price_tax_split(amount=4500, rate=0.01, price_tax_mode="不含税"),
+            {"amount": 4500.0, "tax_amount": 45.0, "total_amount": 4545.0},
+        )
+        with self.assertRaisesRegex(ValueError, "价款、税额与价税合计不一致"):
+            price_tax_split(
+                amount=4500, tax_amount=0, total_amount=4545,
+                rate=0.01, price_tax_mode="含税",
+            )
+
+    def test_price_tax_split_rejects_invalid_rates_and_mixed_signs(self):
+        for bad_rate in ("Infinity", "-Infinity", "NaN", -0.01, 1.01):
+            with self.assertRaises(ValueError):
+                price_tax_split(amount=100, rate=bad_rate)
+        with self.assertRaisesRegex(ValueError, "正负号不一致"):
+            price_tax_split(amount=100, tax_amount=-1, total_amount=101)
+
+    def test_money_rejects_malformed_grouping_and_huge_exponents(self):
+        for bad in ("12,34", "1,,2", "0,01", "1e100", "NaN", "Infinity"):
+            with self.assertRaises(ValueError, msg=bad):
+                parse_decimal_money(bad)
+        self.assertEqual(str(parse_decimal_money("1,234.56")), "1234.56")
 
     def test_vat_exemption_thresholds_and_special_invoice_sales(self):
         monthly = resolve_tax_period("2026-07", "按月")

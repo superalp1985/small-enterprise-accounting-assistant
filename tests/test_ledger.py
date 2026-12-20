@@ -239,6 +239,24 @@ class PostingTests(LedgerBase):
             self.led.add_allocation(eid, "ACCOUNT", "1012", 100.5)
 
 
+    def test_post_event_rejects_missing_voucher_wrong_event_and_partial_group(self):
+        eid = self.mk_event(status="DRAFT", occurred="2026-03-05")
+        with self.assertRaises(LedgerError):
+            self.led.post_event(eid, "NO-SUCH-VOUCHER")
+
+        other = self.mk_event(status="DRAFT", occurred="2026-03-05")
+        self.led.add_voucher("V-1", "2026-03-05", "ADJUSTMENT", status="DRAFT")
+        self.led.add_posting("V-1", 1, "1002", "D", 100, eid)
+        self.led.add_posting("V-1", 2, "5001", "C", 100, eid)
+        with self.assertRaisesRegex(LedgerError, "不属于事件"):
+            self.led.post_event(other, "V-1")
+
+        self.led.add_voucher("V-2", "2026-03-05", "ADJUSTMENT", status="DRAFT")
+        self.led.add_posting("V-2", 1, "1002", "D", 100, eid)
+        with self.assertRaisesRegex(LedgerError, "至少需要两条"):
+            self.led.post_event(eid, "V-2")
+
+
 class BalanceTests(LedgerBase):
     def _post(self, vno, date, lines, source="ADJUSTMENT"):
         eid = self.mk_event(source, status="POSTED", occurred=date)
@@ -325,6 +343,17 @@ class TraceTests(LedgerBase):
     def test_trace_missing(self):
         self.assertEqual(self.led.trace_posting("nope")["chain"], [])
         self.assertEqual(self.led.trace_event("nope")["chain"], [])
+
+    def test_trace_event_treats_explicit_zero_budget_as_zero(self):
+        eid = self.mk_event(
+            "ADJUSTMENT",
+            payload={"alloc_total_minor": 0},
+            occurred="2026-03-05",
+        )
+        self.led.add_allocation(eid, "ACCOUNT", "1002", 100)
+        self.assertGreaterEqual(
+            self.led.trace_event(eid)["unexplained_minor"], 100
+        )
 
 
 class MigrationLogTests(LedgerBase):

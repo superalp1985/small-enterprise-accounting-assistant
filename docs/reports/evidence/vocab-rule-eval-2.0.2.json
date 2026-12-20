@@ -1,0 +1,608 @@
+{
+ "summary": {
+  "evaluation_scope": "vocab_rule_regression",
+  "model_included": false,
+  "independence": "samples include vocabulary/disambiguation forms; use tools/eval_natural_model.py for independent model evaluation",
+  "samples": 2593,
+  "strict_samples": 2507,
+  "strict_exact": 2507,
+  "strict_subject_hit": 2507,
+  "strict_accuracy": 1.0,
+  "strict_subject_accuracy": 1.0,
+  "contract_samples": 86,
+  "contract_passed": 86,
+  "contract_accuracy": 1.0,
+  "safe_abstain_expected": 86,
+  "safe_abstained": 2,
+  "safe_abstention_rate": 0.023256,
+  "forbid_autopick_samples": 86,
+  "unsafe_autopick": 0,
+  "autopick_samples": 1546,
+  "autopick_correct": 1546,
+  "autopick_precision": 1.0,
+  "wrong_autopick": 0,
+  "exact": 2507,
+  "subject_hit": 2507,
+  "misconfig": 0,
+  "no_match": 0,
+  "contract_mismatch": 0,
+  "contract_no_match": 0,
+  "accuracy": 1.0,
+  "subject_accuracy": 1.0,
+  "misconfig_rate": 0.0,
+  "no_match_rate": 0.0,
+  "strict_misconfig_rate": 0.0,
+  "strict_no_match_rate": 0.0,
+  "contract_mismatch_rate": 0.0,
+  "contract_no_match_rate": 0.0,
+  "subjects_covered": 66,
+  "per_source": {
+   "disambiguation": {
+    "total": 81,
+    "contract": 81,
+    "contract_passed": 81,
+    "safe_abstained": 2
+   },
+   "negative": {
+    "total": 5,
+    "contract": 5,
+    "contract_passed": 5
+   },
+   "vocab": {
+    "total": 2507,
+    "strict": 2507,
+    "exact": 2507,
+    "subject": 2507
+   }
+  },
+  "per_subject": {
+   "1001": {
+    "total": 18,
+    "exact": 18,
+    "subject": 18,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1002": {
+    "total": 24,
+    "exact": 24,
+    "subject": 24,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1012": {
+    "total": 123,
+    "exact": 123,
+    "subject": 123,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1101": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1121": {
+    "total": 32,
+    "exact": 32,
+    "subject": 32,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1122": {
+    "total": 40,
+    "exact": 40,
+    "subject": 40,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1123": {
+    "total": 45,
+    "exact": 45,
+    "subject": 45,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1131": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1132": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1221": {
+    "total": 60,
+    "exact": 60,
+    "subject": 60,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1401": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1402": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1403": {
+    "total": 32,
+    "exact": 32,
+    "subject": 32,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1404": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1405": {
+    "total": 30,
+    "exact": 30,
+    "subject": 30,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1407": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1408": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1411": {
+    "total": 30,
+    "exact": 30,
+    "subject": 30,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1421": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1501": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1511": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1601": {
+    "total": 45,
+    "exact": 45,
+    "subject": 45,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1602": {
+    "total": 31,
+    "exact": 31,
+    "subject": 31,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1604": {
+    "total": 32,
+    "exact": 32,
+    "subject": 32,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1605": {
+    "total": 30,
+    "exact": 30,
+    "subject": 30,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1606": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1621": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1622": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1701": {
+    "total": 44,
+    "exact": 44,
+    "subject": 44,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1702": {
+    "total": 32,
+    "exact": 32,
+    "subject": 32,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1801": {
+    "total": 40,
+    "exact": 40,
+    "subject": 40,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "1901": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2001": {
+    "total": 31,
+    "exact": 31,
+    "subject": 31,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2201": {
+    "total": 32,
+    "exact": 32,
+    "subject": 32,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2202": {
+    "total": 40,
+    "exact": 40,
+    "subject": 40,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2203": {
+    "total": 46,
+    "exact": 46,
+    "subject": 46,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2211": {
+    "total": 70,
+    "exact": 70,
+    "subject": 70,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2221": {
+    "total": 69,
+    "exact": 69,
+    "subject": 69,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2231": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2232": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2241": {
+    "total": 36,
+    "exact": 36,
+    "subject": 36,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2401": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2501": {
+    "total": 32,
+    "exact": 32,
+    "subject": 32,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "2701": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "3001": {
+    "total": 37,
+    "exact": 37,
+    "subject": 37,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "3002": {
+    "total": 30,
+    "exact": 30,
+    "subject": 30,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "3101": {
+    "total": 30,
+    "exact": 30,
+    "subject": 30,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "3103": {
+    "total": 30,
+    "exact": 30,
+    "subject": 30,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "3104": {
+    "total": 20,
+    "exact": 20,
+    "subject": 20,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "4001": {
+    "total": 47,
+    "exact": 47,
+    "subject": 47,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "4101": {
+    "total": 56,
+    "exact": 56,
+    "subject": 56,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "4301": {
+    "total": 63,
+    "exact": 63,
+    "subject": 63,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "4401": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "4403": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5001": {
+    "total": 179,
+    "exact": 179,
+    "subject": 179,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5051": {
+    "total": 54,
+    "exact": 54,
+    "subject": 54,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5111": {
+    "total": 31,
+    "exact": 31,
+    "subject": 31,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5301": {
+    "total": 62,
+    "exact": 62,
+    "subject": 62,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5401": {
+    "total": 16,
+    "exact": 16,
+    "subject": 16,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5402": {
+    "total": 8,
+    "exact": 8,
+    "subject": 8,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5403": {
+    "total": 66,
+    "exact": 66,
+    "subject": 66,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5601": {
+    "total": 143,
+    "exact": 143,
+    "subject": 143,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5602": {
+    "total": 278,
+    "exact": 278,
+    "subject": 278,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5603": {
+    "total": 61,
+    "exact": 61,
+    "subject": 61,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5711": {
+    "total": 62,
+    "exact": 62,
+    "subject": 62,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   },
+   "5801": {
+    "total": 22,
+    "exact": 22,
+    "subject": 22,
+    "misconfig": 0,
+    "no_match": 0,
+    "exact_rate": 1.0
+   }
+  },
+  "duplicate_contract_conflicts": 0,
+  "duplicate_samples_removed": 0,
+  "thresholds": {
+   "samples": 2000,
+   "accuracy": 0.98,
+   "strict_samples": 1850,
+   "contract_samples": 80,
+   "forbid_autopick_samples": 80,
+   "subject_accuracy": 0.98,
+   "contract_accuracy": 1.0,
+   "unsafe_autopick": 0,
+   "wrong_autopick": 0,
+   "autopick_precision": 0.98,
+   "misconfig_rate": 0.005,
+   "no_match_rate": 0.02
+  },
+  "verdict": "PASS",
+  "gate_meaning": "规则词库回归集门禁，不代表本地模型准确率"
+ },
+ "failures": []
+}

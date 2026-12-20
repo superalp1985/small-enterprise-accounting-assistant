@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "version": "2.0.2",
+  "build_id": "2.0.2-16cf1d84f57f-99f8367aa122-20261220075336",
+  "acceptance_run_id": "accept-1bd062d385f94d0c9681872d141ab660",
+  "missing": [],
+  "journal_mode": "wal",
+  "event_ledger_violations": [],
+  "data_dir": "E:\\AccountingDemo-小企业会计\\build\\packaged-acceptance-accept-1bd062d385f94d0c9681872d141ab660\\smoke-data\\data\\small_enterprise"
+}

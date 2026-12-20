@@ -1,0 +1,12 @@
+{
+  "version": "2.0.2",
+  "reviewed_at": "2026-12-20",
+  "records": 330,
+  "already_reviewed": 330,
+  "approved_generated": 0,
+  "unreviewed": 0,
+  "spotlight_samples": 33,
+  "spotlight_conclusions_filled": 33,
+  "errors": [],
+  "vocab_sha256": "75dced56606af7aa0d16ab84042ec4bb1050433b7d92d3e0693bc2530d800f05"
+}

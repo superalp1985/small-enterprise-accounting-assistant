@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Generate the illustrated 2.0.1 full-cycle user manual."""
+"""Generate the illustrated 2.0.2 full-cycle user manual."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -22,7 +22,7 @@ from generate_test_report import (
 REPO = Path(__file__).resolve().parents[1]
 ASSETS = REPO / "docs" / "assets"
 SHOTS = ASSETS / "manual"
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 
 
 def hyperlink_text(paragraph, text: str, color: str = CSS_BLUE):
@@ -461,7 +461,7 @@ def main():
     parser.add_argument(
         "--output",
         type=Path,
-        default=REPO / "docs" / "小企业会计智能记账报税工具-全周期使用教程-v2.0.1.docx",
+        default=REPO / "docs" / "小企业会计智能记账报税工具-全周期使用教程-v2.0.2.docx",
     )
     args = parser.parse_args()
     print(build_manual(args.output))

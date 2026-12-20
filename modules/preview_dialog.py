@@ -12,6 +12,9 @@ from typing import List, Dict, Optional
 from datetime import datetime
 import json
 
+from invoice_validation import validate_entry_pair
+from tax_engine import _decimal_money
+
 BG = "#F0F0F0"
 BLUE = "#0078D4"
 DARK = "#003087"
@@ -53,6 +56,11 @@ class InvoicePreviewDialog:
         self.field_entries = {}
         self.confirm_label = confirm_label
         self.title = title
+        self.subject_options = list(
+            invoice_data.get("subject_options")
+            or [row.get("subject", "") for row in vocab if row.get("subject")]
+        )
+        self.revenue_codes = invoice_data.get("revenue_codes")
 
         self._build_ui()
 
@@ -62,8 +70,8 @@ class InvoicePreviewDialog:
         self.dlg.title(self.title)
         self.dlg.configure(bg=BG)
         self.dlg.grab_set()
-        self.dlg.geometry("980x650")
-        self.dlg.minsize(900, 600)
+        self.dlg.geometry("1040x710")
+        self.dlg.minsize(950, 650)
 
         # 标题
         tk.Label(self.dlg, text="请确认票据识别信息", font=FONT_T, bg=BG, fg=BLUE).pack(
@@ -85,6 +93,9 @@ class InvoicePreviewDialog:
             "file_name": tk.StringVar(value=self.invoice_data.get("file_name", "")),
             "invoice_code": tk.StringVar(value=self.invoice_data.get("invoice_code", "")),
             "invoice_no": tk.StringVar(value=self.invoice_data.get("invoice_no", "")),
+            "original_invoice_no": tk.StringVar(
+                value=self.invoice_data.get("original_invoice_no", "")
+            ),
             "invoice_date": tk.StringVar(value=self.invoice_data.get("invoice_date", "")),
             "amount": tk.StringVar(value=str(
                 self.invoice_data.get("total_amount", self.invoice_data.get("amount", 0))
@@ -98,6 +109,7 @@ class InvoicePreviewDialog:
             "file_name": "文件名",
             "invoice_code": "发票代码",
             "invoice_no": "发票号码",
+            "original_invoice_no": "原蓝字发票号码",
             "invoice_date": "开票日期",
             "amount": "价税合计（元）",
             "tax_amount": "税额（元）",
@@ -113,12 +125,17 @@ class InvoicePreviewDialog:
                              state="readonly", readonlybackground="#F7F7F7")
             entry.pack(side="left", fill="x", expand=True, padx=(0, 12))
             self.field_entries[key] = entry
+            entry.bind("<KeyRelease>", lambda _event: self._refresh_entry_preview())
 
         # 置信度显示
-        self.confidence_var = tk.StringVar(value="识别置信度：--")
+        confidence_label = str(
+            self.invoice_data.get("confidence_label")
+            or "字段识别置信度（不代表科目准确率）"
+        )
+        self.confidence_var = tk.StringVar(value=f"{confidence_label}：--")
         if "confidence" in self.invoice_data:
             conf = self.invoice_data["confidence"] * 100
-            self.confidence_var.set(f"识别置信度：{conf:.1f}%")
+            self.confidence_var.set(f"{confidence_label}：{conf:.1f}%")
 
         # 置信度颜色
         conf_value = self.invoice_data.get("confidence", 0)
@@ -150,16 +167,62 @@ class InvoicePreviewDialog:
 
         self.match_result_var = tk.StringVar(value=self.invoice_data.get("matched_subject", ""))
         self.match_combo = ttk.Combobox(right, textvariable=self.match_result_var,
-                                    values=[r["subject"] for r in self.vocab], font=FONT,
+                                    values=self.subject_options, font=FONT,
                                     width=35, state="readonly")
         self.match_combo.pack(padx=12, pady=(0, 8))
-        self.match_combo.bind("<<ComboboxSelected>>", lambda event: self._show_distinction_rule())
+        self.match_combo.bind("<<ComboboxSelected>>", self._on_subject_changed)
 
         # 匹配提示
         self.match_hint_var = tk.StringVar(value="点击「重新匹配」可智能匹配科目")
         self.match_hint_label = tk.Label(right, textvariable=self.match_hint_var, font=FONT_S, bg=WHITE,
                                           fg="#666")
         self.match_hint_label.pack(anchor="w", padx=12, pady=(0, 4))
+
+        tk.Label(right, text="对方科目", font=FONT_B, bg=WHITE).pack(
+            anchor="w", padx=12, pady=(4, 0)
+        )
+        self.counter_subject_var = tk.StringVar(
+            value=self.invoice_data.get("counter_subject", "")
+        )
+        self.counter_combo = ttk.Combobox(
+            right, textvariable=self.counter_subject_var,
+            values=self.subject_options, font=FONT, width=35, state="readonly",
+        )
+        self.counter_combo.pack(padx=12, pady=(0, 6))
+        self.counter_combo.bind("<<ComboboxSelected>>", self._on_subject_changed)
+
+        direction_row = tk.Frame(right, bg=WHITE)
+        direction_row.pack(fill="x", padx=12, pady=(2, 6))
+        tk.Label(direction_row, text="票据方向", font=FONT_B, bg=WHITE).pack(side="left")
+        self.invoice_type_var = tk.StringVar(
+            value=self.invoice_data.get("invoice_type", "进项")
+        )
+        self.invoice_type_combo = ttk.Combobox(
+            direction_row, textvariable=self.invoice_type_var,
+            values=["进项", "销项"], font=FONT, width=7, state="readonly",
+        )
+        self.invoice_type_combo.pack(side="left", padx=(8, 16))
+        self.invoice_type_combo.bind(
+            "<<ComboboxSelected>>", self._sync_direction_from_type
+        )
+        tk.Label(direction_row, text="借贷方向", font=FONT_B, bg=WHITE).pack(side="left")
+        self.direction_var = tk.StringVar(
+            value=self.invoice_data.get("direction", "")
+        )
+        self.direction_combo = ttk.Combobox(
+            direction_row, textvariable=self.direction_var,
+            values=["借方", "贷方"], font=FONT, width=7, state="readonly",
+        )
+        self.direction_combo.pack(side="left", padx=(8, 0))
+        self.direction_combo.bind(
+            "<<ComboboxSelected>>", self._sync_type_from_direction
+        )
+
+        self.entry_preview_var = tk.StringVar(value="")
+        tk.Label(
+            right, textvariable=self.entry_preview_var, font=FONT_S,
+            bg="#EAF4FB", fg=DARK, justify="left", anchor="w", wraplength=410,
+        ).pack(fill="x", padx=12, pady=(0, 6))
 
         # 区分规则显示
         tk.Label(right, text="区分规则", font=FONT_B, bg=BG, fg=DARK).pack(anchor="w", padx=12, pady=(8, 4))
@@ -170,19 +233,24 @@ class InvoicePreviewDialog:
         self.distinction_text.configure(state="disabled")
 
         self._show_distinction_rule()
+        self._refresh_entry_preview()
 
         # 法律依据
         tk.Label(right, text="法律依据", font=FONT_B, bg=BG, fg=DARK).pack(anchor="w", padx=12, pady=(8, 4))
 
-        law_var = tk.StringVar(value=self.invoice_data.get("law", "点击「查看依据」查看"))
-        tk.Entry(right, textvariable=law_var, font=FONT_S, width=35, state="readonly",
+        self.law_var = tk.StringVar(
+            value=self.invoice_data.get("law", "点击「查看依据」查看")
+        )
+        tk.Entry(right, textvariable=self.law_var, font=FONT_S, width=35, state="readonly",
                relief="flat", bg="#E8E8E8").pack(padx=12, pady=(0, 8))
 
         # 确认按钮区
         btn_row = tk.Frame(self.dlg, bg=BG)
         btn_row.pack(fill="x", padx=20, pady=(12, 16))
 
-        make_btn(btn_row, "重新匹配", self._re_match, BLUE, 12).pack(side="left", padx=4)
+        re_match_btn = make_btn(btn_row, "重新匹配", self._re_match, BLUE, 12)
+        re_match_btn.pack(side="left", padx=4)
+        re_match_btn.configure(state="disabled")
         make_btn(btn_row, "查看依据", self._view_law, BLUE, 12).pack(side="left", padx=4)
         self.edit_button = make_btn(btn_row, "修改信息", self._edit_fields, ORANGE, 12)
         self.edit_button.pack(side="left", padx=4)
@@ -190,6 +258,77 @@ class InvoicePreviewDialog:
         make_btn(btn_row, "✗ 取消", self.dlg.destroy, RED, 10).pack(side="right", padx=4)
 
         self.parent.update_idletasks()
+
+    def _on_subject_changed(self, _event=None):
+        self._show_distinction_rule()
+        self._refresh_entry_preview()
+
+    def _sync_direction_from_type(self, _event=None):
+        invoice_type = self.invoice_type_var.get().strip()
+        if invoice_type == "销项":
+            self.direction_var.set("贷方")
+        elif invoice_type == "进项":
+            self.direction_var.set("借方")
+        self._refresh_entry_preview()
+
+    def _sync_type_from_direction(self, _event=None):
+        direction = self.direction_var.get().strip()
+        if direction == "贷方":
+            self.invoice_type_var.set("销项")
+        elif direction == "借方":
+            self.invoice_type_var.set("进项")
+        self._refresh_entry_preview()
+
+    def _refresh_entry_preview(self):
+        if not hasattr(self, "entry_preview_var"):
+            return
+        try:
+            total_decimal = _decimal_money(self.fields["amount"].get() or 0) or 0
+            tax_decimal = _decimal_money(self.fields["tax_amount"].get() or 0) or 0
+            total, tax = float(total_decimal), float(tax_decimal)
+        except ValueError:
+            self.entry_preview_var.set("金额或税额格式未完成，无法生成分录预览")
+            return
+        if total_decimal <= 0 or tax_decimal < 0 or tax_decimal > total_decimal:
+            self.entry_preview_var.set("金额必须大于0，税额不能超过价税合计")
+            return
+        subject = self.match_result_var.get().strip() or "未选择科目"
+        counter = self.counter_subject_var.get().strip() or "未选择对方科目"
+        invoice_type = self.invoice_type_var.get().strip()
+        direction = self.direction_var.get().strip()
+        is_red = self.invoice_data.get("document_type") == "红字发票"
+        effective_direction = direction
+        if is_red:
+            effective_direction = "贷方" if direction == "借方" else "借方"
+        if invoice_type == "销项" and tax > 0:
+            net = round(max(0.0, total - tax), 2)
+            if effective_direction == "贷方":
+                lines = [
+                    f"借：{counter}  ¥{total:,.2f}",
+                    f"贷：{subject}  ¥{net:,.2f}",
+                    f"贷：2221 应交税费-应交增值税  ¥{tax:,.2f}",
+                ]
+            else:
+                lines = [
+                    f"借：{subject}  ¥{net:,.2f}",
+                    f"借：2221 应交税费-应交增值税  ¥{tax:,.2f}",
+                    f"贷：{counter}  ¥{total:,.2f}",
+                ]
+        elif effective_direction == "借方":
+            lines = [
+                f"借：{subject}  ¥{total:,.2f}",
+                f"贷：{counter}  ¥{total:,.2f}",
+            ]
+        else:
+            lines = [
+                f"借：{counter}  ¥{total:,.2f}",
+                f"贷：{subject}  ¥{total:,.2f}",
+            ]
+        red_note = "（红字自动反向）" if is_red else ""
+        self.entry_preview_var.set(
+            f"{invoice_type} / {direction}{red_note} 完整分录预览\n"
+            + "\n".join(lines)
+        )
 
     def _show_distinction_rule(self):
         """显示区分规则"""
@@ -205,18 +344,17 @@ class InvoicePreviewDialog:
         if record:
             rule = record.get("distinction_rule", "")
             self.distinction_text.insert("1.0", rule or "暂无区分规则")
+            if hasattr(self, "law_var"):
+                self.law_var.set(record.get("law") or "暂无具体条款")
         else:
             self.distinction_text.insert("1.0", "未找到该科目的规则记录")
+            if hasattr(self, "law_var"):
+                self.law_var.set("未找到该科目的法律依据")
         self.distinction_text.configure(state="disabled")
 
     def _re_match(self):
         """重新匹配"""
-        # 触发重新匹配，需要调用semantic_matcher
-        self.match_result_var.set("")
-        self.match_hint_label.configure(fg="blue")
-        self.match_hint_label.after(2000, lambda: self.match_hint_label.configure(fg="#666"))
-        # 这里应该调用parent的re_match方法
-        messagebox.showinfo("提示", "请使用上方界面的「重新匹配」按钮")
+        messagebox.showinfo("提示", "请在主界面选中该票据后使用「重新匹配」按钮")
 
     def _view_law(self):
         """查看法律依据"""
@@ -265,13 +403,20 @@ class InvoicePreviewDialog:
         """确认入账"""
         # 验证必填字段
         subject = self.match_result_var.get().strip()
+        counter_subject = self.counter_subject_var.get().strip()
+        invoice_type = self.invoice_type_var.get().strip()
+        direction = self.direction_var.get().strip()
         desc = self.desc_var.get().strip()
         amount_str = self.fields["amount"].get().strip()
         tax_amount_str = self.fields["tax_amount"].get().strip() or "0"
         invoice_date = self.fields["invoice_date"].get().strip()
 
-        if not subject:
-            messagebox.showwarning("提示", "必须选择科目")
+        pair_errors = validate_entry_pair(
+            subject, counter_subject, invoice_type, direction,
+            revenue_codes=self.revenue_codes,
+        )
+        if pair_errors:
+            messagebox.showwarning("复核信息有误", "\n".join(pair_errors))
             return
 
         if not desc:
@@ -283,21 +428,30 @@ class InvoicePreviewDialog:
             return
 
         try:
-            amount = float(amount_str)
+            amount_decimal = _decimal_money(amount_str)
+            if amount_decimal is None:
+                raise ValueError("empty")
         except ValueError:
             messagebox.showerror("错误", "金额格式不正确")
             return
-        if amount <= 0:
+        if amount_decimal <= 0:
             messagebox.showerror("错误", "金额必须大于0")
             return
         try:
-            tax_amount = float(tax_amount_str)
+            tax_decimal = _decimal_money(tax_amount_str)
+            if tax_decimal is None:
+                raise ValueError("empty")
         except ValueError:
             messagebox.showerror("错误", "税额格式不正确")
             return
-        if tax_amount < 0 or tax_amount > amount:
+        if tax_decimal < 0 or tax_decimal > amount_decimal:
             messagebox.showerror("错误", "税额应大于等于0，且不能超过价税合计")
             return
+        if invoice_type == "销项" and tax_decimal > 0 and tax_decimal >= amount_decimal:
+            messagebox.showerror("错误", "销项票税额不能等于或超过价税合计")
+            return
+        amount = float(amount_decimal)
+        tax_amount = float(tax_decimal)
         try:
             datetime.strptime(invoice_date, "%Y-%m-%d")
         except ValueError:
@@ -309,14 +463,18 @@ class InvoicePreviewDialog:
             "file_name": self.fields["file_name"].get(),
             "invoice_code": self.fields["invoice_code"].get().strip(),
             "invoice_no": self.fields["invoice_no"].get(),
+            "original_invoice_no": self.fields["original_invoice_no"].get().strip(),
             "invoice_date": invoice_date,
             "amount": amount,
             "total_amount": amount,
             "tax_amount": tax_amount,
-            "net_amount": round(amount - tax_amount, 2),
+            "net_amount": float(amount_decimal - tax_decimal),
             "seller": self.fields["seller"].get(),
             "buyer": self.fields["buyer"].get(),
             "subject": subject,
+            "counter_subject": counter_subject,
+            "invoice_type": invoice_type,
+            "direction": direction,
             "description": desc,
             "original_data": self.invoice_data
         }

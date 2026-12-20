@@ -17,6 +17,7 @@ operation_log.json
 saves/*.json
 security/
 credentials.json
+*.cloud.lock
 backups/
 exports/
 ocr-cache/
@@ -51,3 +52,6 @@ htmlcov/
 # M7 生成器中间产物（分批落盘 + 断点状态），主库已含全部内容
 docs/v2/vocab_batches/
 docs/v2/vocab_v2.state.json
+
+# 发布审计证据中的文本日志需要随仓库留存
+!docs/reports/evidence/*.log

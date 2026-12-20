@@ -2,7 +2,9 @@
 # -*- coding: utf-8 -*-
 
 import json
+import hashlib
 import tempfile
+import threading
 import unittest
 import zipfile
 from pathlib import Path
@@ -12,6 +14,7 @@ from openpyxl import load_workbook
 from finance_exporter import export_finance_workbook
 from finance_store import FinanceDataStore
 from legal_notice import LEGAL_NOTICE_SUMMARY, POLICY_PRESET_REVIEW_DATE, POLICY_SOURCES
+from logger import AuditLogger
 from management_dialogs import company_profile_errors, normalize_credit_code
 
 
@@ -182,6 +185,131 @@ class FinanceStoreTests(unittest.TestCase):
         self.assertEqual(self.store.list_vouchers(include_unposted=True), ledger_before)
         self.assertEqual(self.store.list_invoices(), invoices_before)
 
+    def test_zero_tax_exempt_invoice_keeps_zero_tax_and_total(self):
+        invoice = self.store.upsert_invoice({
+            "invoice_no": "EXEMPT-001", "invoice_date": "2026-07-05",
+            "invoice_type": "进项", "document_type": "正常发票",
+            "invoice_form": "数电普通发票", "price_tax_mode": "含税",
+            "tax_treatment": "免税项目",
+            "amount": 4500.0, "tax_amount": 0.0, "total_amount": 4500.0,
+        })
+        self.assertEqual(invoice["amount"], 4500.0)
+        self.assertEqual(invoice["tax_amount"], 0.0)
+        self.assertEqual(invoice["total_amount"], 4500.0)
+
+    def test_same_invoice_cannot_be_posted_twice(self):
+        entry = {
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 58.2, "摘要": "茶叶"},
+                {"科目": "1002 银行存款", "贷方": 58.2, "摘要": "茶叶"},
+            ],
+            "invoice": {
+                "invoice_no": "ONLY-ONCE-001", "invoice_date": "2026-07-05",
+                "invoice_type": "进项", "amount": 51.5,
+                "tax_amount": 6.7, "total_amount": 58.2,
+            },
+        }
+        self.store.post_invoice_vouchers([entry])
+        before = len(self.store.list_vouchers())
+        with self.assertRaisesRegex(ValueError, "已经入账"):
+            self.store.post_invoice_vouchers([entry])
+        self.assertEqual(len(self.store.list_vouchers()), before)
+
+    def test_storage_rejects_invoice_voucher_direction_and_amount_mismatch(self):
+        red_entry = {
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "1002 银行存款", "借方": 101, "摘要": "正向错误分录"},
+                {"科目": "5001 主营业务收入", "贷方": 100, "摘要": "正向错误分录"},
+                {"科目": "2221 应交税费", "贷方": 1, "摘要": "正向错误分录"},
+            ],
+            "invoice": {
+                "invoice_code": "A", "invoice_no": "RED-DIR-001",
+                "invoice_date": "2026-07-05", "invoice_type": "销项",
+                "document_type": "红字发票", "original_invoice_no": "BLUE-001",
+                "amount": 100, "tax_amount": 1, "total_amount": 101,
+            },
+        }
+        before_ledger = len(self.store.list_vouchers())
+        with self.assertRaisesRegex(ValueError, "红字销项发票必须冲减收入"):
+            self.store.post_invoice_vouchers([red_entry])
+        self.assertEqual(len(self.store.list_vouchers()), before_ledger)
+        self.assertEqual(self.store.list_invoices(), [])
+
+        mismatch_entry = {
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "1002 银行存款", "借方": 90, "摘要": "金额不平"},
+                {"科目": "5001 主营业务收入", "贷方": 90, "摘要": "金额不平"},
+            ],
+            "invoice": {
+                "invoice_code": "B", "invoice_no": "AMOUNT-MISMATCH",
+                "invoice_date": "2026-07-05", "invoice_type": "销项",
+                "amount": 100, "tax_amount": 0, "total_amount": 100,
+            },
+        }
+        with self.assertRaisesRegex(ValueError, "借贷合计与发票价税合计不一致"):
+            self.store.post_invoice_vouchers([mismatch_entry])
+
+    def test_new_invoice_cannot_overwrite_posted_invoice_by_explicit_id(self):
+        first = {
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 100, "摘要": "第一张票"},
+                {"科目": "1002 银行存款", "贷方": 100, "摘要": "第一张票"},
+            ],
+            "invoice": {
+                "invoice_code": "A", "invoice_no": "OLD-001",
+                "invoice_date": "2026-07-05", "invoice_type": "进项",
+                "amount": 100, "tax_amount": 0, "total_amount": 100,
+            },
+        }
+        existing = self.store.post_invoice_vouchers([first])[0]["invoice"]
+        attack = {
+            "voucher_date": "2026-07-06",
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 200, "摘要": "冒用ID"},
+                {"科目": "1002 银行存款", "贷方": 200, "摘要": "冒用ID"},
+            ],
+            "invoice": {
+                "id": existing["id"], "invoice_code": "B", "invoice_no": "NEW-002",
+                "invoice_date": "2026-07-06", "invoice_type": "进项",
+                "amount": 200, "tax_amount": 0, "total_amount": 200,
+            },
+        }
+        with self.assertRaisesRegex(ValueError, "发票ID已存在但票据身份不一致"):
+            self.store.post_invoice_vouchers([attack])
+        invoices = self.store.list_invoices()
+        self.assertEqual(len(invoices), 1)
+        self.assertEqual(invoices[0]["invoice_no"], "OLD-001")
+
+    def test_direction_conflict_and_forward_sale_debit_block_filing(self):
+        settings = self.store.get_settings()
+        settings["company"].update({
+            "name": "测试科技有限公司", "credit_code": "COMPANY001",
+            "taxpayer_type": "小规模纳税人",
+        })
+        self.store.save_settings(settings)
+        self.store._write_json(self.store.invoices_path, [{
+            "id": "bad-sale", "invoice_no": "S-BAD", "invoice_date": "2026-07-05",
+            "invoice_type": "进项", "document_type": "正常发票",
+            "seller": "测试科技有限公司", "seller_tax_id": "COMPANY001",
+            "buyer": "客户", "buyer_tax_id": "CUSTOMER001",
+            "amount": 100, "tax_amount": 0, "total_amount": 100,
+        }])
+        self.store.add_voucher_lines([
+            {"科目": "5001 主营业务收入", "借方": 100,
+             "摘要": "反向销售", "invoice_no": "S-BAD"},
+            {"科目": "1002 银行存款", "贷方": 100,
+             "摘要": "反向销售", "invoice_no": "S-BAD"},
+        ], voucher_date="2026-07-06")
+        codes = {issue["code"] for issue in self.store.validate("2026-07")}
+        self.assertIn("INVOICE_DIRECTION_CONFLICT", codes)
+        self.assertIn("FORWARD_SALE_REVENUE_DEBIT", codes)
+        with self.assertRaisesRegex(ValueError, "关账前检查未通过"):
+            self.store.set_period_status("2026-07", "已归档")
+
     def test_profile_isolation_and_duplicate_invoice_validation(self):
         other = FinanceDataStore(self.root / "governmental", "governmental", "行政事业单位会计")
         self._seed_balanced_ledger()
@@ -195,6 +323,138 @@ class FinanceStoreTests(unittest.TestCase):
         self.store._write_json(self.store.invoices_path, [duplicate, {**duplicate, "id": "b"}])
         codes = {issue["code"] for issue in self.store.validate("2026-07")}
         self.assertIn("DUPLICATE_INVOICE", codes)
+
+    def test_invoice_number_identity_does_not_false_block_same_batch_code(self):
+        base = {
+            "invoice_date": "2026-07-02", "amount": 10, "tax_amount": 1,
+            "invoice_type": "进项", "document_type": "正常发票",
+        }
+        rows = [
+            {**base, "id": "a", "invoice_code": "SAME-BATCH", "invoice_no": ""},
+            {**base, "id": "b", "invoice_code": "SAME-BATCH", "invoice_no": ""},
+        ]
+        self.store._write_json(self.store.invoices_path, rows)
+        codes = {issue["code"] for issue in self.store.validate("2026-07")}
+        self.assertNotIn("DUPLICATE_INVOICE", codes)
+
+        rows = [
+            {**base, "id": "c", "invoice_code": "011001", "invoice_no": "00012345"},
+            {**base, "id": "d", "invoice_code": "", "invoice_no": "00012345"},
+        ]
+        self.store._write_json(self.store.invoices_path, rows)
+        codes = {issue["code"] for issue in self.store.validate("2026-07")}
+        self.assertIn("DUPLICATE_INVOICE", codes)
+
+    def test_two_code_only_invoices_are_kept_as_distinct_records(self):
+        rows = [
+            (
+                100.0,
+                {"invoice_code": "011001", "invoice_no": "", "invoice_date": "2026-07-05",
+                 "amount": 100, "tax_amount": 0, "total_amount": 100},
+            ),
+            (
+                200.0,
+                {"invoice_code": "011001", "invoice_no": "", "invoice_date": "2026-07-06",
+                 "amount": 200, "tax_amount": 0, "total_amount": 200},
+            ),
+        ]
+        entries = []
+        for total, invoice in rows:
+            entries.append({
+                "voucher_date": invoice["invoice_date"],
+                "lines": [
+                    {"科目": "5602 管理费用", "借方": total, "摘要": "无号码票据"},
+                    {"科目": "1002 银行存款", "贷方": total, "摘要": "无号码票据"},
+                ],
+                "invoice": invoice,
+            })
+        self.store.post_invoice_vouchers(entries)
+        invoices = self.store.list_invoices()
+        self.assertEqual(len(invoices), 2)
+        self.assertEqual(len({row["id"] for row in invoices}), 2)
+        self.assertEqual({row["total_amount"] for row in invoices}, {100.0, 200.0})
+
+    def test_registered_invoice_can_be_posted_exactly_once(self):
+        registered = self.store.upsert_invoice({
+            "invoice_no": "PRE-001", "invoice_date": "2026-07-05",
+            "invoice_type": "进项", "amount": 100, "tax_amount": 0, "total_amount": 100,
+        })
+        entry = {
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 100, "摘要": "首次入账"},
+                {"科目": "1002 银行存款", "贷方": 100, "摘要": "首次入账"},
+            ],
+            "invoice": {
+                "invoice_no": "PRE-001", "invoice_date": "2026-07-05",
+                "invoice_type": "进项", "amount": 100, "tax_amount": 0, "total_amount": 100,
+            },
+        }
+        posted = self.store.post_invoice_vouchers([entry])[0]
+        self.assertEqual(posted["invoice"]["id"], registered["id"])
+        self.assertEqual(len(self.store.list_invoices()), 1)
+        with self.assertRaisesRegex(ValueError, "已经入账"):
+            self.store.post_invoice_vouchers([entry])
+
+    def test_normal_invoice_rejects_negative_or_mixed_sign_amounts(self):
+        with self.assertRaisesRegex(ValueError, "正常发票金额不能为负数"):
+            self.store.upsert_invoice({
+                "invoice_no": "NEG-001", "invoice_date": "2026-07-05",
+                "invoice_type": "销项", "document_type": "正常发票",
+                "amount": -100, "tax_amount": -1, "total_amount": -101,
+            })
+        with self.assertRaisesRegex(ValueError, "正负号必须一致"):
+            self.store.upsert_invoice({
+                "invoice_no": "MIX-001", "invoice_date": "2026-07-05",
+                "invoice_type": "销项", "document_type": "红字发票",
+                "amount": 100, "tax_amount": -1, "total_amount": 101,
+            })
+
+    def test_cross_month_duplicate_and_same_number_different_codes(self):
+        base = {
+            "amount": 100, "tax_amount": 0, "total_amount": 100,
+            "invoice_type": "销项", "document_type": "正常发票",
+        }
+        self.store._write_json(self.store.invoices_path, [
+            {**base, "id": "a", "invoice_code": "CODE-A", "invoice_no": "00012345",
+             "invoice_date": "2026-06-30"},
+            {**base, "id": "b", "invoice_code": "CODE-A", "invoice_no": "00012345",
+             "invoice_date": "2026-07-01"},
+        ])
+        self.assertIn("DUPLICATE_INVOICE", {row["code"] for row in self.store.validate("2026-06")})
+        self.assertIn("DUPLICATE_INVOICE", {row["code"] for row in self.store.validate("2026-07")})
+
+        self.store._write_json(self.store.invoices_path, [
+            {**base, "id": "blue", "invoice_code": "CODE-A", "invoice_no": "00012345",
+             "invoice_date": "2026-07-01", "document_type": "红字发票"},
+            {**base, "id": "normal", "invoice_code": "CODE-B", "invoice_no": "00012345",
+             "invoice_date": "2026-07-02", "document_type": "正常发票"},
+        ])
+        self.store.add_voucher_lines([
+            {"科目": "5001 主营业务收入", "借方": 100, "摘要": "错误借方",
+             "invoice_no": "00012345", "invoice_code": "CODE-B"},
+            {"科目": "1002 银行存款", "贷方": 100, "摘要": "错误借方",
+             "invoice_no": "00012345", "invoice_code": "CODE-B"},
+        ], voucher_date="2026-07-03")
+        codes = {row["code"] for row in self.store.validate("2026-07")}
+        self.assertIn("FORWARD_SALE_REVENUE_DEBIT", codes)
+
+        self.store._write_json(self.store.invoices_path, [
+            {**base, "id": "may", "invoice_code": "CODE-A", "invoice_no": "000999",
+             "invoice_date": "2026-05-01", "document_type": "正常发票"},
+            {**base, "id": "june", "invoice_code": "CODE-A", "invoice_no": "000999",
+             "invoice_date": "2026-06-01", "document_type": "正常发票"},
+            {**base, "id": "july", "invoice_code": "CODE-B", "invoice_no": "000999",
+             "invoice_date": "2026-07-01", "document_type": "正常发票"},
+        ])
+        self.assertIn(
+            "DUPLICATE_INVOICE",
+            {row["code"] for row in self.store.validate("2026-05")},
+        )
+        self.assertNotIn(
+            "DUPLICATE_INVOICE",
+            {row["code"] for row in self.store.validate("2026-07")},
+        )
 
     def test_configurable_tax_calculation(self):
         settings = self.store.get_settings()
@@ -291,7 +551,9 @@ class FinanceStoreTests(unittest.TestCase):
 
         preview = self.store.tax_accrual_preview("2026-09")
         self.assertFalse(preview["posted"])
-        self.assertEqual(sum(row.get("debit", 0) for row in preview["lines"]), 4)
+        # 所得税费用按累计应确认税额 5 计提；预缴 1 元只影响应付款，
+        # 不能冲回已确认的所得税费用。
+        self.assertEqual(sum(row.get("debit", 0) for row in preview["lines"]), 5)
         voucher_no = self.store.post_tax_accrual_voucher("2026-09")
         self.assertTrue(voucher_no)
         self.assertTrue(self.store.tax_accrual_preview("2026-09")["posted"])
@@ -375,6 +637,38 @@ class FinanceStoreTests(unittest.TestCase):
             self.assertEqual(len(json.load(handle)), 4)
         self.assertTrue(self.store.integrity_check()["ok"])
 
+    def test_signed_operation_log_survives_repair_restart_and_backup_validation(self):
+        audit_logger = AuditLogger(
+            self.store.data_dir / "operation_log.json",
+            default_operator="测试员",
+        )
+        self.assertTrue(
+            audit_logger.log(
+                "批量复核修改",
+                "0001；修改字段：会计科目",
+                before={"会计科目": "5602 管理费用"},
+                after={"会计科目": "1405 库存商品"},
+            )
+        )
+        self.store.ledger_path.write_text("{损坏", encoding="utf-8")
+        repaired = self.store.repair_data()
+        self.assertTrue(repaired["ok"])
+        self.assertEqual(audit_logger.verify_integrity()["status"], "valid")
+
+        backup = self.store.create_backup("审计日志备份")
+        manifest = self.store.validate_backup(backup)
+        self.assertIn("operation_log.json", manifest["files"])
+        self.store.restore_backup(backup)
+        self.assertEqual(audit_logger.verify_integrity()["status"], "valid")
+        entries = json.loads(
+            (self.store.data_dir / "operation_log.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertGreaterEqual(len(entries), 1)
+        self.assertEqual(entries[0]["action"], "批量复核修改")
+        self.assertEqual(entries[-1]["action"], "备份恢复")
+
     def test_voucher_unpost_keeps_audit_copy_and_excludes_reports(self):
         self._seed_balanced_ledger()
         before = self.store.tax_summary("2026-07")
@@ -420,7 +714,15 @@ class FinanceStoreTests(unittest.TestCase):
             self.store.set_period_status("2026-07", "已归档")
 
     def test_archived_period_blocks_financial_mutation(self):
+        settings = self.store.get_settings()
+        settings["company"].update({
+            "name": "测试科技有限公司",
+            "credit_code": "91110101MA00000001",
+            "taxpayer_type": "小规模纳税人",
+        })
+        self.store.save_settings(settings)
         self._seed_balanced_ledger()
+        close_voucher = self.store.post_profit_close_voucher("2026-07")
         self.store.set_period_status("2026-07", "已归档", "申报资料已归档")
         with self.assertRaises(ValueError):
             self.store.add_voucher_lines([
@@ -450,6 +752,10 @@ class FinanceStoreTests(unittest.TestCase):
             })
 
         self.store.reopen_archived_period("2026-07", "重新打开")
+        self.assertEqual(
+            self.store.unpost_profit_close_voucher("2026-07"),
+            close_voucher,
+        )
         self.store.delete_voucher_numbers(["202607-0001"])
         self.assertEqual(len(self.store.list_vouchers()), 2)
 
@@ -590,6 +896,7 @@ class FinanceStoreTests(unittest.TestCase):
                 "企业资料", "期初余额", "记账凭证", "银行对账", "工资社保",
                 "固定资产折旧", "现金流量分类", "损益结转",
                 "税务资格与期间", "税费计提", "试算平衡与报表勾稽",
+                "票据方向与收入合理性",
             },
         )
 
@@ -840,6 +1147,599 @@ class FinanceStoreTests(unittest.TestCase):
         current_formula = workbook["科目余额表"].cell(bank_row, 5).value
         self.assertIn('"<2026-07"', opening_formula)
         self.assertIn('"2026-07"', current_formula)
+
+    def test_invoice_voucher_checks_net_revenue_tax_and_purchase_direction(self):
+        good_sale = {
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "1002 银行存款", "借方": 101},
+                {"科目": "5001 主营业务收入", "贷方": 100},
+                {"科目": "2221 应交税费-应交增值税", "贷方": 1},
+            ],
+            "invoice": {
+                "invoice_code": "A", "invoice_no": "SALE-GOOD",
+                "invoice_date": "2026-07-05", "invoice_type": "销项",
+                "document_type": "正常发票",
+                "amount": 100, "tax_amount": 1, "total_amount": 101,
+            },
+        }
+        self.store.post_invoice_vouchers([good_sale])
+
+        swapped_tax = {
+            **good_sale,
+            "lines": [
+                {"科目": "1002 银行存款", "借方": 101},
+                {"科目": "5001 主营业务收入", "贷方": 1},
+                {"科目": "2221 应交税费-应交增值税", "贷方": 100},
+            ],
+            "invoice": {**good_sale["invoice"], "invoice_no": "SALE-SWAP"},
+        }
+        with self.assertRaisesRegex(ValueError, "收入净额"):
+            self.store.post_invoice_vouchers([swapped_tax])
+
+        missing_tax = {
+            **good_sale,
+            "lines": [
+                {"科目": "1002 银行存款", "借方": 101},
+                {"科目": "5001 主营业务收入", "贷方": 101},
+            ],
+            "invoice": {**good_sale["invoice"], "invoice_no": "SALE-NOTAX"},
+        }
+        with self.assertRaisesRegex(ValueError, "收入净额"):
+            self.store.post_invoice_vouchers([missing_tax])
+
+        red_purchase_wrong = {
+            **good_sale,
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 101},
+                {"科目": "1002 银行存款", "贷方": 101},
+            ],
+            "invoice": {
+                "invoice_code": "A", "invoice_no": "PUR-RED",
+                "invoice_date": "2026-07-05", "invoice_type": "进项",
+                "document_type": "红字发票", "original_invoice_no": "PUR-BLUE",
+                "amount": 100, "tax_amount": 1, "total_amount": 101,
+            },
+        }
+        with self.assertRaisesRegex(ValueError, "成本费用净额"):
+            self.store.post_invoice_vouchers([red_purchase_wrong])
+
+        red_sale_good = {
+            **good_sale,
+            "lines": [
+                {"科目": "1002 银行存款", "贷方": 101},
+                {"科目": "5001 主营业务收入", "借方": 100},
+                {"科目": "2221 应交税费-应交增值税", "借方": 1},
+            ],
+            "invoice": {
+                **good_sale["invoice"], "invoice_no": "SALE-RED",
+                "document_type": "红字发票", "original_invoice_no": "SALE-BLUE",
+            },
+        }
+        self.assertEqual(
+            self.store.post_invoice_vouchers([red_sale_good])[0]["invoice"]["total_amount"],
+            -101,
+        )
+
+    def test_same_batch_id_conflict_and_direct_upsert_posted_are_rejected(self):
+        def entry(invoice_no, amount):
+            return {
+                "voucher_date": "2026-07-05",
+                "lines": [
+                    {"科目": "5602 管理费用", "借方": amount},
+                    {"科目": "1002 银行存款", "贷方": amount},
+                ],
+                "invoice": {
+                    "id": "SHARED-ID", "invoice_code": "C",
+                    "invoice_no": invoice_no, "invoice_date": "2026-07-05",
+                    "invoice_type": "进项", "amount": amount,
+                    "tax_amount": 0, "total_amount": amount,
+                },
+            }
+        with self.assertRaisesRegex(ValueError, "票据身份不一致|禁止合并"):
+            self.store.post_invoice_vouchers([
+                entry("BATCH-A", 100), entry("BATCH-B", 200),
+            ])
+        self.assertEqual(self.store.list_invoices(), [])
+        self.assertEqual(self.store.list_vouchers(), [])
+
+        posted = self.store.post_invoice_vouchers([{
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 100},
+                {"科目": "1002 银行存款", "贷方": 100},
+            ],
+            "invoice": {
+                "invoice_code": "C", "invoice_no": "POSTED-1",
+                "invoice_date": "2026-07-05", "invoice_type": "进项",
+                "amount": 100, "tax_amount": 0, "total_amount": 100,
+            },
+        }])[0]["invoice"]
+        with self.assertRaisesRegex(ValueError, "已经入账，不能通过登记接口"):
+            self.store.upsert_invoice({
+                "id": posted["id"], "invoice_code": "C",
+                "invoice_no": "REPLACED", "invoice_date": "2026-07-06",
+                "invoice_type": "进项", "amount": 100,
+                "tax_amount": 0, "total_amount": 100,
+            })
+        self.assertEqual(self.store.list_invoices()[0]["invoice_no"], "POSTED-1")
+
+    def test_period_override_duplicate_voucher_no_and_standard_revenue_codes(self):
+        with self.assertRaisesRegex(ValueError, "凭证行日期必须与凭证日期一致"):
+            self.store.add_voucher_lines([
+                {"科目": "5602 管理费用", "借方": 100,
+                 "date": "2026-07-15", "period": "2026-07"},
+                {"科目": "1002 银行存款", "贷方": 100},
+            ], voucher_date="2026-08-01")
+        self.store.add_voucher_lines([
+            {"科目": "5602 管理费用", "借方": 100},
+            {"科目": "1002 银行存款", "贷方": 100},
+        ], voucher_no="DUP-1", voucher_date="2026-07-10")
+        with self.assertRaisesRegex(ValueError, "已存在，不能重复使用"):
+            self.store.add_voucher_lines([
+                {"科目": "5602 管理费用", "借方": 30},
+                {"科目": "1002 银行存款", "贷方": 30},
+            ], voucher_no="DUP-1", voucher_date="2026-07-11")
+
+        enterprise = FinanceDataStore(
+            self.root / "enterprise_standard", "enterprise", "企业会计",
+            "企业会计准则",
+        )
+        try:
+            entry = {
+                "voucher_date": "2026-07-05",
+                "lines": [
+                    {"科目": "1002 银行存款", "借方": 100},
+                    {"科目": "6001 主营业务收入", "贷方": 100},
+                ],
+                "invoice": {
+                    "invoice_code": "E", "invoice_no": "ENT-1",
+                    "invoice_date": "2026-07-05", "invoice_type": "销项",
+                    "amount": 100, "tax_amount": 0, "total_amount": 100,
+                },
+            }
+            self.assertEqual(enterprise.post_invoice_vouchers([entry])[0]["invoice"]["invoice_no"], "ENT-1")
+            wrong = {
+                **entry,
+                "lines": [
+                    {"科目": "1002 银行存款", "借方": 100},
+                    {"科目": "5001 生产成本", "贷方": 100},
+                ],
+                "invoice": {**entry["invoice"], "invoice_no": "ENT-BAD"},
+            }
+            with self.assertRaisesRegex(ValueError, "正常销项发票必须确认收入"):
+                enterprise.post_invoice_vouchers([wrong])
+        finally:
+            enterprise.close()
+
+    def test_no_number_request_is_idempotent_and_change_is_rejected(self):
+        entry = {
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 100, "摘要": "无号码费用"},
+                {"科目": "1002 银行存款", "贷方": 100, "摘要": "无号码费用"},
+            ],
+            "invoice": {
+                "invoice_code": "ONLY-CODE", "invoice_no": "",
+                "invoice_date": "2026-07-05", "invoice_type": "进项",
+                "amount": 100, "tax_amount": 0, "total_amount": 100,
+                "posting_request_id": "REQ-STABLE-1",
+            },
+        }
+        first = self.store.post_invoice_vouchers([entry])[0]
+        second = self.store.post_invoice_vouchers([entry])[0]
+        self.assertTrue(second.get("idempotent_replay"))
+        self.assertEqual(first["voucher_no"], second["voucher_no"])
+        self.assertEqual(len(self.store.list_vouchers()), 2)
+        self.assertEqual(len(self.store.list_invoices()), 1)
+        changed = {
+            **entry,
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 101, "摘要": "无号码费用"},
+                {"科目": "1002 银行存款", "贷方": 101, "摘要": "无号码费用"},
+            ],
+            "invoice": {**entry["invoice"], "amount": 101, "total_amount": 101},
+        }
+        with self.assertRaisesRegex(ValueError, "内容不一致"):
+            self.store.post_invoice_vouchers([changed])
+
+    def test_stale_close_and_unposted_repost_and_listener_failure(self):
+        self._seed_balanced_ledger()
+        close_no = self.store.post_profit_close_voucher("2026-07")
+        self.store.add_voucher_lines([
+            {"科目": "1122 应收账款", "借方": 20},
+            {"科目": "5001 主营业务收入", "贷方": 20},
+        ], voucher_date="2026-07-20")
+        preview = self.store.profit_close_preview("2026-07")
+        self.assertTrue(preview["posted"])
+        self.assertFalse(preview["complete"])
+        self.assertTrue(preview["stale"])
+        checklist = self.store.month_end_checklist("2026-07")
+        close_item = next(x for x in checklist["items"] if x["item"] == "损益结转")
+        self.assertTrue(close_item["blocking"])
+        self.assertEqual(self.store.unpost_profit_close_voucher("2026-07"), close_no)
+
+        entry = {
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 100, "摘要": "反过账重入"},
+                {"科目": "1002 银行存款", "贷方": 100, "摘要": "反过账重入"},
+            ],
+            "invoice": {
+                "invoice_code": "R", "invoice_no": "REPOST-1",
+                "invoice_date": "2026-07-05", "invoice_type": "进项",
+                "amount": 100, "tax_amount": 0, "total_amount": 100,
+            },
+        }
+        first = self.store.post_invoice_vouchers([entry])[0]
+        self.store.unpost_voucher(first["voucher_no"])
+        self.store.post_invoice_vouchers([entry])
+        codes = {row["code"] for row in self.store.validate("2026-07")}
+        self.assertNotIn("UNPOSTED_VOUCHER", codes)
+
+        def broken_listener(_names):
+            raise RuntimeError("projection unavailable")
+        self.store.set_document_listener(broken_listener)
+        third = self.store.post_invoice_vouchers([{
+            **entry,
+            "invoice": {
+                **entry["invoice"], "invoice_no": "LISTENER-1",
+                "amount": 30, "total_amount": 30,
+            },
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 30, "摘要": "监听异常"},
+                {"科目": "1002 银行存款", "贷方": 30, "摘要": "监听异常"},
+            ],
+        }])
+        self.assertEqual(third[0]["invoice"]["invoice_no"], "LISTENER-1")
+        self.assertIn("projection unavailable", self.store.last_sync_error)
+
+    def test_unposted_number_is_not_reused_and_manual_metadata_stays_strict(self):
+        first = self.store.post_invoice_vouchers([{
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 10, "摘要": "编号测试"},
+                {"科目": "1002 银行存款", "贷方": 10, "摘要": "编号测试"},
+            ],
+            "invoice": {
+                "invoice_code": "N", "invoice_no": "NUMBER-1",
+                "invoice_date": "2026-07-05", "invoice_type": "进项",
+                "amount": 10, "tax_amount": 0, "total_amount": 10,
+            },
+        }])[0]
+        self.store.unpost_voucher(first["voucher_no"])
+        following = self.store.add_voucher_lines([
+            {"科目": "5602 管理费用", "借方": 20},
+            {"科目": "1002 银行存款", "贷方": 20},
+        ], voucher_date="2026-07-05")
+        self.assertNotEqual(following[0]["voucher_no"], first["voucher_no"])
+        with self.assertRaisesRegex(ValueError, "编码与科目名称不一致"):
+            self.store.add_voucher_lines([
+                {"科目": "5602 管理费用", "subject_code": "1002", "借方": 20},
+                {"科目": "1002 银行存款", "贷方": 20},
+            ], voucher_date="2026-07-06")
+
+    def test_small_enterprise_forces_input_not_deductible_and_excludes_land_vat(self):
+        incoming = self.store.upsert_invoice({
+            "invoice_code": "V", "invoice_no": "NO-DEDUCT",
+            "invoice_date": "2026-07-05", "invoice_type": "进项",
+            "amount": 100, "tax_amount": 1, "total_amount": 101,
+            "deductible": True,
+        })
+        self.assertFalse(incoming["deductible"])
+        with self.assertRaisesRegex(ValueError, "成本费用净额"):
+            self.store.post_invoice_vouchers([{
+                "voucher_date": "2026-07-05",
+                "lines": [
+                    {"科目": "5602 管理费用", "借方": 100,
+                     "invoice_code": "V", "invoice_no": "NO-DEDUCT"},
+                    {"科目": "2221 应交税费-应交增值税", "借方": 1,
+                     "invoice_code": "V", "invoice_no": "NO-DEDUCT"},
+                    {"科目": "1002 银行存款", "贷方": 101,
+                     "invoice_code": "V", "invoice_no": "NO-DEDUCT"},
+                ],
+                "invoice": {
+                    "invoice_code": "V", "invoice_no": "NO-DEDUCT",
+                    "invoice_date": "2026-07-05", "invoice_type": "进项",
+                    "amount": 100, "tax_amount": 1, "total_amount": 101,
+                    "deductible": True,
+                },
+            }])
+        with self.assertRaisesRegex(ValueError, "增值税净额"):
+            self.store.post_invoice_vouchers([{
+                "voucher_date": "2026-07-06",
+                "lines": [
+                    {"科目": "1002 银行存款", "借方": 101},
+                    {"科目": "5001 主营业务收入", "贷方": 100},
+                    {"科目": "2221 应交税费-土地增值税", "贷方": 1},
+                ],
+                "invoice": {
+                    "invoice_code": "L", "invoice_no": "LAND-VAT",
+                    "invoice_date": "2026-07-06", "invoice_type": "销项",
+                    "amount": 100, "tax_amount": 1, "total_amount": 101,
+                },
+            }])
+
+    def test_full_voucher_replace_saves_normalized_period_and_rejects_ambiguous_multi_invoice(self):
+        self.store.replace_vouchers([
+            {
+                "id": "r1", "voucher_no": "202607-9001", "line_no": 1,
+                "date": "2026-07-10", "description": "规范期间",
+                "subject": "5602 管理费用", "debit": 30, "credit": 0,
+                "status": "已记账", "source": "manual",
+            },
+            {
+                "id": "r2", "voucher_no": "202607-9001", "line_no": 2,
+                "date": "2026-07-10", "description": "规范期间",
+                "subject": "1002 银行存款", "debit": 0, "credit": 30,
+                "status": "已记账", "source": "manual",
+            },
+        ])
+        saved = [
+            row for row in self.store.list_vouchers()
+            if row.get("voucher_no") == "202607-9001"
+        ]
+        self.assertEqual({row["period"] for row in saved}, {"2026-07"})
+
+        for number, code in (("MULTI-1", "MC1"), ("MULTI-2", "MC2")):
+            self.store.post_invoice_vouchers([{
+                "voucher_date": "2026-07-11",
+                "voucher_no": f"202607-{number[-1]}",
+                "lines": [
+                    {"科目": "5602 管理费用", "借方": 10},
+                    {"科目": "1002 银行存款", "贷方": 10},
+                ],
+                "invoice": {
+                    "invoice_code": code, "invoice_no": number,
+                    "invoice_date": "2026-07-11", "invoice_type": "进项",
+                    "amount": 10, "tax_amount": 0, "total_amount": 10,
+                },
+            }])
+        for code, number in (("MR1", "REGISTERED-1"), ("MR2", "REGISTERED-2")):
+            self.store.upsert_invoice({
+                "invoice_code": code, "invoice_no": number,
+                "invoice_date": "2026-07-12", "invoice_type": "进项",
+                "amount": 5, "tax_amount": 0, "total_amount": 5,
+            })
+        existing = self.store.list_vouchers()
+        combined_rows = existing + [
+            {
+                "id": "multi-a", "voucher_no": "202607-9999", "line_no": 1,
+                "date": "2026-07-12", "description": "多票合并",
+                "subject": "5602 管理费用", "debit": 5, "credit": 0,
+                "status": "已记账", "source": "manual",
+                "invoice_code": "MR1", "invoice_no": "REGISTERED-1",
+            },
+            {
+                "id": "multi-b", "voucher_no": "202607-9999", "line_no": 2,
+                "date": "2026-07-12", "description": "多票合并",
+                "subject": "5602 管理费用", "debit": 5, "credit": 0,
+                "status": "已记账", "source": "manual",
+                "invoice_code": "MR2", "invoice_no": "REGISTERED-2",
+            },
+            {
+                "id": "multi-c", "voucher_no": "202607-9999", "line_no": 3,
+                "date": "2026-07-12", "description": "多票合并",
+                "subject": "1002 银行存款", "debit": 0, "credit": 10,
+                "status": "已记账", "source": "manual",
+            },
+        ]
+        with self.assertRaisesRegex(ValueError, "多张发票"):
+            self.store.replace_vouchers(combined_rows)
+
+    def test_backup_restore_uses_sqlite_and_multi_instance_keeps_both_posts(self):
+        self.store.add_voucher_lines([
+            {"科目": "5602 管理费用", "借方": 10},
+            {"科目": "1002 银行存款", "贷方": 10},
+        ], voucher_date="2026-07-01")
+        backup = self.store.create_backup("stale-mirror")
+        with zipfile.ZipFile(backup) as archive:
+            contents = {name: archive.read(name) for name in archive.namelist()}
+        manifest = json.loads(contents["manifest.json"].decode("utf-8"))
+        stale_settings = json.loads(contents["settings.json"].decode("utf-8"))
+        stale_settings.setdefault("company", {})["name"] = "STALE-MIRROR-ONLY"
+        contents["settings.json"] = json.dumps(
+            stale_settings, ensure_ascii=False
+        ).encode("utf-8")
+        manifest["files"]["settings.json"] = hashlib.sha256(
+            contents["settings.json"]
+        ).hexdigest()
+        contents["manifest.json"] = json.dumps(
+            manifest, ensure_ascii=False, indent=2
+        ).encode("utf-8")
+        stale_zip = self.root / "stale-mirror.zip"
+        with zipfile.ZipFile(stale_zip, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name, data in contents.items():
+                archive.writestr(name, data)
+        self.store.restore_backup(stale_zip)
+        self.assertNotEqual(
+            self.store.get_settings()["company"].get("name"),
+            "STALE-MIRROR-ONLY",
+        )
+
+        other = FinanceDataStore(
+            self.store.data_dir, "enterprise", "小企业会计", "小企业会计准则",
+        )
+        try:
+            barrier = threading.Barrier(2)
+            errors = []
+            def post(store, no):
+                try:
+                    barrier.wait(timeout=5)
+                    store.post_invoice_vouchers([{
+                        "voucher_date": "2026-07-08",
+                        "lines": [
+                            {"科目": "5602 管理费用", "借方": 50},
+                            {"科目": "1002 银行存款", "贷方": 50},
+                        ],
+                        "invoice": {
+                            "invoice_code": "M", "invoice_no": no,
+                            "invoice_date": "2026-07-08", "invoice_type": "进项",
+                            "amount": 50, "tax_amount": 0, "total_amount": 50,
+                        },
+                    }])
+                except Exception as exc:
+                    errors.append(exc)
+            threads = [
+                threading.Thread(target=post, args=(self.store, "MULTI-A")),
+                threading.Thread(target=post, args=(other, "MULTI-B")),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertEqual(errors, [])
+            numbers = {row.get("invoice_no") for row in self.store.list_invoices()}
+            self.assertTrue({"MULTI-A", "MULTI-B"} <= numbers)
+        finally:
+            other.close()
+
+    def test_multi_instance_side_document_appends_do_not_overwrite_each_other(self):
+        other = FinanceDataStore(
+            self.store.data_dir, "enterprise", "小企业会计", "小企业会计准则",
+        )
+        try:
+            barrier = threading.Barrier(2)
+            errors = []
+
+            def add(store, marker):
+                try:
+                    barrier.wait(timeout=5)
+                    store.add_draft({
+                        "id": marker, "type": "batch",
+                        "description": f"并发草稿-{marker}",
+                    })
+                except Exception as exc:
+                    errors.append(exc)
+
+            threads = [
+                threading.Thread(target=add, args=(self.store, "DRAFT-A")),
+                threading.Thread(target=add, args=(other, "DRAFT-B")),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertEqual(errors, [])
+            ids = {row.get("id") for row in self.store.list_drafts()}
+            self.assertTrue({"DRAFT-A", "DRAFT-B"} <= ids)
+        finally:
+            other.close()
+
+    def test_posted_invoice_delete_and_partial_voucher_mutations_are_rejected(self):
+        entry = {
+            "voucher_date": "2026-07-05",
+            "lines": [
+                {"科目": "5602 管理费用", "借方": 100},
+                {"科目": "1002 银行存款", "贷方": 100},
+            ],
+            "invoice": {
+                "invoice_code": "D", "invoice_no": "POSTED-DELETE",
+                "invoice_date": "2026-07-05", "invoice_type": "进项",
+                "amount": 100, "tax_amount": 0, "total_amount": 100,
+            },
+        }
+        posted = self.store.post_invoice_vouchers([entry])[0]
+        with self.assertRaisesRegex(ValueError, "不能直接删除"):
+            self.store.delete_invoice(posted["invoice"]["id"])
+        self.assertEqual(len(self.store.list_invoices()), 1)
+
+        rows = self.store.list_vouchers(include_unposted=True)
+        with self.assertRaisesRegex(ValueError, "辅助信息"):
+            self.store.update_voucher(rows[0]["id"], {"debit": 200})
+        with self.assertRaisesRegex(ValueError, "半张凭证"):
+            self.store.delete_vouchers([rows[0]["id"]])
+        with self.assertRaisesRegex(ValueError, "不能直接删除"):
+            self.store.delete_voucher_numbers([rows[0]["voucher_no"]])
+
+        # Replace with a same-total but reversed revenue/tax split.
+        sale = {
+            "voucher_date": "2026-07-06",
+            "lines": [
+                {"科目": "1002 银行存款", "借方": 101},
+                {"科目": "5001 主营业务收入", "贷方": 100},
+                {"科目": "2221 应交税费-应交增值税", "贷方": 1},
+            ],
+            "invoice": {
+                "invoice_code": "D", "invoice_no": "SALE-REPLACE",
+                "invoice_date": "2026-07-06", "invoice_type": "销项",
+                "amount": 100, "tax_amount": 1, "total_amount": 101,
+            },
+        }
+        sale_posted = self.store.post_invoice_vouchers([sale])[0]
+        with self.assertRaisesRegex(ValueError, "收入净额"):
+            self.store.replace_voucher_group(sale_posted["voucher_no"], [
+                {"科目": "1002 银行存款", "借方": 101,
+                 "invoice_code": "D", "invoice_no": "SALE-REPLACE"},
+                {"科目": "5001 主营业务收入", "贷方": 1,
+                 "invoice_code": "D", "invoice_no": "SALE-REPLACE"},
+                {"科目": "2221 应交税费-应交增值税", "贷方": 100,
+                 "invoice_code": "D", "invoice_no": "SALE-REPLACE"},
+            ], voucher_date="2026-07-06")
+
+    def test_settings_reject_non_finite_tax_values(self):
+        for key, bad in (
+            ("average_assets", float("nan")),
+            ("stamp_duty_relief_rate", float("inf")),
+            ("vat_rate", float("nan")),
+        ):
+            settings = self.store.get_settings()
+            settings["tax"][key] = bad
+            with self.assertRaises(ValueError, msg=key):
+                self.store.save_settings(settings)
+
+    def test_depreciation_final_period_absorbs_one_cent_rounding(self):
+        self.store.upsert_fixed_asset({
+            "asset_name": "测试设备", "purchase_date": "2025-12-20",
+            "original_cost": 100, "residual_rate": 0, "useful_months": 3,
+            "depreciation_start_period": "2026-01",
+        })
+        first = self.store.depreciation_schedule("2026-01")[0]
+        second = self.store.depreciation_schedule("2026-02")[0]
+        final = self.store.depreciation_schedule("2026-03")[0]
+        self.assertEqual(first["depreciation_amount"], 33.33)
+        self.assertEqual(second["depreciation_amount"], 33.33)
+        self.assertEqual(final["depreciation_amount"], 33.34)
+        self.assertEqual(final["accumulated_depreciation"], 100.0)
+        self.assertEqual(final["net_book_value"], 0.0)
+
+    def test_invoice_registration_requires_valid_date(self):
+        for bad in ("", "2026-02-30", "not-a-date"):
+            with self.assertRaisesRegex(ValueError, "开票日期"):
+                self.store.upsert_invoice({
+                    "invoice_no": "NO-DATE-" + str(len(bad)),
+                    "invoice_date": bad,
+                    "invoice_type": "进项",
+                    "total_amount": 10,
+                })
+
+    def test_cit_prepayment_period_uses_cit_frequency_not_vat(self):
+        settings = self.store.get_settings()
+        settings["tax"]["vat_filing_frequency"] = "按月"
+        settings["tax"]["cit_filing_frequency"] = "按季"
+        self.store.save_settings(settings)
+        summary = self.store.tax_summary("2026-07")
+        cit = self.store.cit_prepayment_summary("2026-07")
+        self.assertEqual(summary["period"]["frequency"], "按月")
+        self.assertEqual(summary["cit"]["period"]["frequency"], "按季")
+        self.assertEqual(cit["period"]["frequency"], "按季")
+        self.assertEqual(cit["period"]["end_month"], "2026-09")
+
+    def test_platform_net_settlement_classifies_cash_receipt_without_review(self):
+        self.store.add_voucher_lines([
+            {"科目": "1012 其他货币资金", "借方": 5400, "摘要": "平台净额结算"},
+            {"科目": "5601 销售费用", "借方": 300, "摘要": "平台净额结算"},
+            {"科目": "5601 销售费用", "借方": 100, "摘要": "平台净额结算"},
+            {"科目": "2203 预收账款", "借方": 200, "摘要": "平台净额结算"},
+            {"科目": "5001 主营业务收入", "贷方": 5940, "摘要": "平台净额结算"},
+            {"科目": "2221 应交税费", "贷方": 60, "摘要": "平台净额结算"},
+        ], voucher_date="2026-07-24")
+        # Cash-flow entries collapse to cash lines and expose review status.
+        self.assertEqual(self.store.cash_flow_summary("2026-07")["needs_review_count"], 0)
+        summary = self.store.cash_flow_summary("2026-07")
+        self.assertGreater(
+            summary["month"]["operating_sales_receipt"], 0
+        )
 
 
 if __name__ == "__main__":

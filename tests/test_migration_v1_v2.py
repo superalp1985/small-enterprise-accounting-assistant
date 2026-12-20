@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from finance_store import FinanceDataStore
-from ledger import Ledger
+from ledger import Ledger, LedgerError
 from migrate_v1_v2 import UNPOSTED, event_type_for, main, migrate, money_minor
 
 
@@ -78,6 +78,22 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(event_type_for("invoice", []), "SALE_INVOICED")
         self.assertEqual(event_type_for("unknown_src", []), "ADJUSTMENT")
         self.assertEqual(event_type_for("", [{"subject_code": "5001"}]), "SALE_INVOICED")
+        self.assertEqual(event_type_for("batch", [
+            {"subject_code": "5001", "debit": 100, "description": "结转本月收入"},
+            {"subject_code": "3103", "credit": 100, "description": "结转本月收入"},
+        ]), "PERIOD_CLOSE")
+        self.assertEqual(event_type_for("batch", [
+            {"subject_code": "5401", "debit": 80, "description": "结转销售成本"},
+            {"subject_code": "1405", "credit": 80, "description": "结转销售成本"},
+        ]), "CUSTOM")
+        self.assertEqual(event_type_for("batch", [
+            {"subject_code": "3103", "debit": 800, "description": "结转本月管理费用"},
+            {"subject_code": "5602", "credit": 800, "description": "结转本月管理费用"},
+        ]), "PERIOD_CLOSE")
+        self.assertEqual(event_type_for("batch", [
+            {"subject_code": "5001", "debit": 1000, "description": "冲回上月错误确认收入"},
+            {"subject_code": "2203", "credit": 1000, "description": "恢复预收款"},
+        ]), "CUSTOM")
         self.assertEqual(event_type_for("", [{"subject_code": "1002"}]), "ADJUSTMENT")
 
     def test_migrate_counts_and_amounts(self):
@@ -169,7 +185,8 @@ class MigrationTests(unittest.TestCase):
             side = {r["doc_type"]: r["n"] for r in led.db.execute(
                 "SELECT doc_type, COUNT(*) n FROM documents "
                 "WHERE doc_type<>'INVOICE' GROUP BY doc_type")}
-        self.assertEqual(keys, ["INV-0001"])
+        self.assertEqual(len(keys), 1)
+        self.assertTrue(keys[0].endswith("|INV-0001"), keys)
         # 侧表（期初/税期/设置…）也要进 documents，否则投影丢数据
         self.assertEqual(side.get("OPENING_BALANCE_ROW"), 2)
         self.assertIn("SETTINGS", side)
@@ -237,6 +254,122 @@ class MigrationEdgeTests(unittest.TestCase):
         self.assertEqual(stats["skipped_unposted"], 1)
         with Ledger(self.root / "v2.db") as led:
             self.assertEqual(led.db.execute("SELECT COUNT(*) c FROM balances").fetchone()["c"], 0)
+
+    def test_strict_money_and_multi_opening_snapshot_guard(self):
+        with self.assertRaises(LedgerError):
+            money_minor("12,34")
+        self.assertEqual(money_minor("1,234.56"), 123456)
+        self.assertEqual(money_minor("0"), 0)
+
+        d = self.root / "multi-opening"
+        d.mkdir()
+        (d / "opening_balances.json").write_text(json.dumps([
+            {"period": "2026-01", "subject_code": "1002", "debit_balance": 1000,
+             "credit_balance": 0},
+            {"period": "2026-07", "subject_code": "1002", "debit_balance": 1500,
+             "credit_balance": 0},
+        ], ensure_ascii=False), encoding="utf-8")
+        (d / "ledger.json").write_text("[]", encoding="utf-8")
+        (d / "invoices.json").write_text("[]", encoding="utf-8")
+        with self.assertRaisesRegex(LedgerError, "多期期初快照"):
+            migrate(d, self.root / "multi.db")
+
+    def test_same_invoice_number_different_codes_both_preserved(self):
+        d = self.root / "same-no"
+        st = FinanceDataStore(d / "v1", "enterprise", "小企业会计", "小企业会计准则")
+        for code, amount in (("CODE-A", 100), ("CODE-B", 200)):
+            st.upsert_invoice({
+                "invoice_code": code, "invoice_no": "00012345",
+                "invoice_date": "2026-07-01", "amount": amount,
+                "tax_amount": 0, "total_amount": amount,
+                "invoice_type": "销项", "document_type": "正常发票",
+            })
+        st.close()
+        stats = migrate(d / "v1", self.root / "same-no.db", device="d")
+        self.assertEqual(stats["documents"], 2)
+        with Ledger(self.root / "same-no.db") as led:
+            rows = [dict(r) for r in led.db.execute(
+                "SELECT doc_key, facts_json FROM documents WHERE doc_type='INVOICE'"
+            )]
+        self.assertEqual(len(rows), 2)
+        codes = {json.loads(row["facts_json"])["invoice_code"] for row in rows}
+        self.assertEqual(codes, {"CODE-A", "CODE-B"})
+
+    def test_event_types_cover_purchase_bank_and_enterprise_close(self):
+        self.assertEqual(event_type_for("invoice", [
+            {"subject_code": "1405", "debit": 100},
+            {"subject_code": "2202", "credit": 100},
+        ]), "PURCHASE_INVOICED")
+        self.assertEqual(event_type_for("bank", [
+            {"subject_code": "5602", "debit": 100},
+            {"subject_code": "1002", "credit": 100},
+        ]), "BANK_PAYMENT")
+        self.assertEqual(event_type_for("batch", [
+            {"subject_code": "4103", "debit": 100, "description": "结转本年利润"},
+            {"subject_code": "6602", "credit": 100, "description": "结转管理费用"},
+        ]), "PERIOD_CLOSE")
+        self.assertEqual(event_type_for("", [
+            {"subject_code": "5001", "debit": 100, "description": "并非退货调整"},
+            {"subject_code": "1002", "credit": 100, "description": "并非退货调整"},
+        ]), "CUSTOM")
+
+    def test_partial_existing_v2_voucher_is_detected_not_skipped(self):
+        d = self.root / "partial"
+        st = FinanceDataStore(d / "v1", "enterprise", "小企业会计", "小企业会计准则")
+        st.add_voucher_lines([
+            {"subject": "1002 银行存款", "subject_code": "1002", "debit": 100},
+            {"subject": "5001 主营业务收入", "subject_code": "5001", "credit": 100},
+        ], voucher_no="PARTIAL-1", voucher_date="2026-01-05")
+        st.close()
+        target = self.root / "partial.db"
+        migrate(d / "v1", target, device="d")
+        with Ledger(target) as led:
+            pid = led.db.execute(
+                "SELECT posting_id FROM postings WHERE voucher_no='PARTIAL-1' LIMIT 1"
+            ).fetchone()["posting_id"]
+            led.db.execute("DELETE FROM postings WHERE posting_id=?", (pid,))
+            led.db.commit()
+        with self.assertRaisesRegex(LedgerError, "不完整或冲突"):
+            migrate(d / "v1", target, device="d")
+
+    def test_reordering_source_invoices_does_not_duplicate_documents(self):
+        d = self.root / "reorder"
+        st = FinanceDataStore(d / "v1", "enterprise", "小企业会计", "小企业会计准则")
+        for code, no in (("A", "001"), ("B", "002")):
+            st.upsert_invoice({
+                "invoice_code": code, "invoice_no": no,
+                "invoice_date": "2026-01-05", "amount": 100,
+                "tax_amount": 0, "total_amount": 100,
+            })
+        st.close()
+        target = self.root / "reorder.db"
+        migrate(d / "v1", target, device="d")
+        # Prepend a new invoice and verify remigration replaces, never appends stale docs.
+        import json as _json
+        inv_path = d / "v1" / "invoices.json"
+        rows = _json.loads(inv_path.read_text(encoding="utf-8"))
+        rows.insert(0, {
+            "id": "new-c", "invoice_code": "C", "invoice_no": "000",
+            "invoice_date": "2026-01-01", "amount": 50,
+            "tax_amount": 0, "total_amount": 50,
+        })
+        inv_path.write_text(_json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+        # v1 SQLite is authoritative when present, so update its document mirror too.
+        import sqlite3
+        db = sqlite3.connect(str(d / "v1" / "accounting.db"))
+        payload = _json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+        db.execute(
+            "UPDATE documents SET payload=?, checksum=? WHERE name='invoices.json'",
+            (payload, __import__("hashlib").sha256(payload.encode()).hexdigest()),
+        )
+        db.commit()
+        db.close()
+        migrate(d / "v1", target, device="d")
+        with Ledger(target) as led:
+            count = led.db.execute(
+                "SELECT COUNT(*) c FROM documents WHERE doc_type='INVOICE'"
+            ).fetchone()["c"]
+        self.assertEqual(count, 3)
 
 
 if __name__ == "__main__":

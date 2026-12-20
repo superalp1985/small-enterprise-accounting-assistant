@@ -141,6 +141,82 @@ class NaturalEntryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "没有识别到交易金额"):
             build_voucher_plan("老板买了办公用品", match("5602 管理费用-办公费"))
 
+    def test_accrual_and_payment_templates_use_correct_directions(self):
+        depreciation = build_voucher_plan(
+            "计提这个月固定资产折旧200元",
+            match("1602 累计折旧"),
+            date(2026, 7, 16),
+        )
+        self.assertEqual(depreciation["direction"], "贷方")
+        self.assertEqual(depreciation["counter_subject"], "5602 管理费用-折旧费")
+        self.assertEqual(depreciation["lines"][0]["credit"], 200)
+        self.assertEqual(depreciation["lines"][1]["debit"], 200)
+        self.assertFalse(any(
+            line["subject"].startswith("1002") for line in depreciation["lines"]
+        ))
+
+        payroll = build_voucher_plan(
+            "计提这个月员工工资8000元",
+            match("2211 应付职工薪酬"),
+            date(2026, 7, 16),
+        )
+        self.assertEqual(payroll["direction"], "贷方")
+        self.assertEqual(payroll["counter_subject"], "5602 管理费用-工资")
+        self.assertEqual(payroll["lines"][0]["credit"], 8000)
+        self.assertEqual(payroll["lines"][1]["debit"], 8000)
+
+        payable = build_voucher_plan(
+            "支付八马茶业上一批茶叶货款5万元",
+            match("2202 应付账款"),
+            date(2026, 7, 16),
+        )
+        self.assertEqual(payable["direction"], "借方")
+        self.assertEqual(payable["counter_subject"], "1002 银行存款")
+        self.assertEqual(payable["lines"][0]["debit"], 50000)
+        self.assertEqual(payable["lines"][1]["credit"], 50000)
+
+        paid_payroll = build_voucher_plan(
+            "发放本月员工工资8000元",
+            match("2211 应付职工薪酬"),
+            date(2026, 7, 16),
+        )
+        self.assertEqual(paid_payroll["direction"], "借方")
+        self.assertEqual(paid_payroll["counter_subject"], "1002 银行存款")
+
+    def test_post_plan_voucher_and_invoice_are_one_retryable_transaction(self):
+        settings = self.store.get_settings()
+        settings["company"]["name"] = "星河科技有限公司"
+        self.store.save_settings(settings)
+        plan = build_voucher_plan(
+            "7月16日软件服务收入8000元，客户未付款，发票号12345678，其中税额80元",
+            match("5001 主营业务收入"),
+            date(2026, 7, 20),
+        )
+        original_write = self.store._write_json_documents
+        calls = {"n": 0}
+
+        def fail_once(documents):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise OSError("模拟提交前磁盘失败")
+            return original_write(documents)
+
+        self.store._write_json_documents = fail_once
+        with self.assertRaises(OSError):
+            post_voucher_plan(self.store, plan)
+        self.assertEqual(self.store.list_vouchers(), [])
+        self.assertEqual(self.store.list_invoices(), [])
+
+        first = post_voucher_plan(self.store, plan)
+        replay = post_voucher_plan(self.store, plan)
+        self.assertEqual(len(first), 3)
+        self.assertEqual(
+            {row["voucher_no"] for row in replay},
+            {row["voucher_no"] for row in first},
+        )
+        self.assertEqual(len({row["voucher_no"] for row in self.store.list_vouchers()}), 1)
+        self.assertEqual(len(self.store.list_invoices()), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

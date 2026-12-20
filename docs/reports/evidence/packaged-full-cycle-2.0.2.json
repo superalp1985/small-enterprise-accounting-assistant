@@ -1,0 +1,107 @@
+{
+  "ok": true,
+  "version": "2.0.2",
+  "run_id": "run-2026-12-20-8d75664d",
+  "run_root": "E:\\AccountingDemo-小企业会计\\build\\packaged-acceptance-accept-1bd062d385f94d0c9681872d141ab660\\full-cycle-data\\run-2026-12-20-8d75664d",
+  "account_catalog_count": 66,
+  "covered_account_count": 66,
+  "missing_account_codes": [],
+  "solo_templates": [
+    "咨询与专业服务",
+    "软件与信息技术",
+    "电商与网络零售",
+    "内容创作与广告设计",
+    "本地维修与安装服务"
+  ],
+  "months_processed": 12,
+  "archived_periods": [
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10",
+    "2026-11",
+    "2026-12"
+  ],
+  "tax_accrual_periods": [
+    "2026-03",
+    "2026-06",
+    "2026-09",
+    "2026-12"
+  ],
+  "bank_match_counts": {
+    "2026-01": 2,
+    "2026-02": 2,
+    "2026-03": 2,
+    "2026-04": 2,
+    "2026-05": 2,
+    "2026-06": 2,
+    "2026-07": 2,
+    "2026-08": 2,
+    "2026-09": 2,
+    "2026-10": 2,
+    "2026-11": 2,
+    "2026-12": 2
+  },
+  "workbook": "E:\\AccountingDemo-小企业会计\\build\\packaged-acceptance-accept-1bd062d385f94d0c9681872d141ab660\\full-cycle-data\\run-2026-12-20-8d75664d\\output\\一人公司全周期全科目验收.xlsx",
+  "workbook_size": 129393,
+  "stages": [
+    {
+      "stage": "建账与资格",
+      "ok": true
+    },
+    {
+      "stage": "全66科目过账",
+      "ok": true,
+      "covered": 66,
+      "voucher_groups": 66
+    },
+    {
+      "stage": "年度业务全周期",
+      "ok": true,
+      "months": 12,
+      "period_closes": 12,
+      "tax_accrual_periods": [
+        "2026-03",
+        "2026-06",
+        "2026-09",
+        "2026-12"
+      ]
+    },
+    {
+      "stage": "全年税务准备",
+      "ok": true,
+      "iit_rows": 1,
+      "stamp_rows": 1
+    },
+    {
+      "stage": "容灾恢复",
+      "ok": true,
+      "sqlite": [
+        "ok"
+      ],
+      "journal_mode": "wal",
+      "problems": []
+    },
+    {
+      "stage": "年末报表导出",
+      "ok": true,
+      "workbook": "E:\\AccountingDemo-小企业会计\\build\\packaged-acceptance-accept-1bd062d385f94d0c9681872d141ab660\\full-cycle-data\\run-2026-12-20-8d75664d\\output\\一人公司全周期全科目验收.xlsx",
+      "sheets": 30,
+      "formula_errors": 0,
+      "inventory_cost_codes": [
+        "4001",
+        "4101",
+        "4401",
+        "4403"
+      ]
+    }
+  ],
+  "build_id": "2.0.2-16cf1d84f57f-99f8367aa122-20261220075336",
+  "acceptance_run_id": "accept-1bd062d385f94d0c9681872d141ab660"
+}

@@ -20,8 +20,16 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 GOLDEN = REPO / "docs/v2/golden/full-cycle-30表.json"
 TS_RE = re.compile(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}")
-VOLATILE_SHEETS = {"使用说明"}          # 纯说明文字，含版本/时间
+VOLATILE_SHEETS = set()                 # 30 表全部纳入；仅跳过明确标记的易变行
 VOLATILE_ROW_HINTS = ("生成时间", "导出时间", "报告生成")
+EXPECTED_SHEETS = {
+    "个税测算", "会小企01资产负债表", "会小企02利润表", "会小企03现金流量表",
+    "使用说明", "利润表辅助", "印花税准备", "发票台账", "固定资产", "增值税测算",
+    "工资社保", "年度汇算准备", "总分类账", "所得税测算", "所得税预缴", "折旧明细",
+    "报表取数底稿", "政策依据", "明细分类账", "月度总览", "期初余额",
+    "现金银行日记账", "申报校验", "科目余额表", "科目目录", "税务期间",
+    "纳税调整", "记账凭证", "资产负债辅助", "银行对账",
+}
 
 
 def _norm_cell(value, formula):
@@ -31,7 +39,8 @@ def _norm_cell(value, formula):
     if value is None and not formula:
         return None
     if isinstance(value, float):
-        return round(value, 6)
+        from decimal import Decimal
+        return format(Decimal(str(value)), "f")
     if isinstance(value, str):
         v = TS_RE.sub("<TS>", value)
         return v
@@ -123,7 +132,8 @@ def diff_snap(a: dict, b: dict, limit: int = 40):
         if sheet not in b:
             diffs.append(f"[{sheet}] 新表不在快照中")
             continue
-        ra, rb = a[sheet], b[sheet]
+        ra = [row for row in a[sheet] if not row.get("skip")]
+        rb = [row for row in b[sheet] if not row.get("skip")]
         if len(ra) != len(rb):
             diffs.append(f"[{sheet}] 行数不同 {len(ra)} → {len(rb)}")
         for x, y in zip(ra, rb):
@@ -132,6 +142,28 @@ def diff_snap(a: dict, b: dict, limit: int = 40):
                 if len(diffs) >= limit:
                     return diffs, True
     return diffs, False
+
+
+def validate_acceptance(report: dict, snap: dict) -> list[str]:
+    errors = []
+    if report.get("ok") is not True:
+        errors.append(f"全周期验收未通过：ok={report.get('ok')}")
+    if int(report.get("months_processed") or 0) != 12:
+        errors.append(f"验收月份不是12：{report.get('months_processed')}")
+    covered = int(report.get("covered_account_count") or 0)
+    catalog_size = int(report.get("account_catalog_count") or 66)
+    if covered != 66 or catalog_size != 66:
+        errors.append(f"科目覆盖不是66/66：{covered}/{catalog_size}")
+    v2 = report.get("v2") or {}
+    violations = v2.get("violations")
+    if violations:
+        errors.append(f"v2 迁移存在违例：{len(violations)}")
+    if set(snap) != EXPECTED_SHEETS or len(snap) != 30:
+        errors.append(
+            f"工作表集合不符：实际{len(snap)}，缺={sorted(EXPECTED_SHEETS-set(snap))}，"
+            f"多={sorted(set(snap)-EXPECTED_SHEETS)}"
+        )
+    return errors
 
 
 def main():
@@ -155,12 +187,16 @@ def main():
           f"sheets={len(snapshot_workbook(wb_path))}"
           + (f" | v2 路径：violations={len(v2.get('violations') or [])} "
              f"postings={v2.get('migration', {}).get('postings')}" if v2 else ""))
+    snap = snapshot_workbook(wb_path)
+    validation_errors = validate_acceptance(report, snap)
+    if validation_errors:
+        print("FAIL 全周期验收前置条件未满足：" + "；".join(validation_errors))
+        return 4
     if args.report:
         print(json.dumps({k: report[k] for k in ("ok", "months_processed", "bank_match_counts",
                                                   "tax_accrual_periods", "archived_periods") if k in report},
                          ensure_ascii=False, indent=1))
-        return 0 if report.get("ok") else 3
-    snap = snapshot_workbook(wb_path)
+        return 0
     if args.save:
         GOLDEN.parent.mkdir(parents=True, exist_ok=True)
         GOLDEN.write_text(json.dumps(snap, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")

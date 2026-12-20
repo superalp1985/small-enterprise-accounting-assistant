@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "小企业会计智能记账报税工具",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "locale": "zh-CN",
     "organization": "",
     "organizationType": "小企业"
@@ -17,7 +17,7 @@
       "modelPath": "models/qwen3.5-2b-q4km/Qwen3.5-2B-Q4_K_M.gguf",
       "host": "127.0.0.1",
       "port": 18083,
-      "contextSize": 4096,
+      "contextSize": 12288,
       "threads": 4,
       "threadsBatch": 0,
       "batchSize": 512,

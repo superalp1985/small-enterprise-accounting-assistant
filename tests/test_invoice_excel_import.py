@@ -113,6 +113,46 @@ class TaxInvoiceExcelImportTests(unittest.TestCase):
         with self.assertRaises(InvoiceExcelImportError):
             read_tax_invoice_workbook(self.path)
 
+    def test_same_invoice_number_is_retained_as_visible_duplicate(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "发票基础信息"
+        sheet.append(BASE_HEADERS)
+        row = [
+            1, "", "", "26952000003230149499", "SELLER001", "销售公司",
+            "BUYER001", "购买公司", "2026-07-29", 100, 1, 101,
+            "电子发票服务平台", "数电普通发票", "正常", "是", "正常",
+        ]
+        sheet.append(row)
+        sheet.append([2] + row[1:])
+        workbook.save(self.path)
+
+        rows = read_tax_invoice_workbook(self.path, company_tax_id="BUYER001")
+
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["status"], "待处理")
+        self.assertEqual(rows[1]["status"], "重复票据")
+        self.assertTrue(rows[1]["duplicate_invoice"])
+        self.assertTrue(rows[1]["non_postable"])
+        self.assertEqual(rows[1]["duplicate_of_row"], 2)
+        self.assertTrue(any("重复" in item for item in rows[1]["warnings"]))
+
+    def test_mixed_sign_invoice_row_is_blocked_before_absolute_conversion(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "发票基础信息"
+        sheet.append(BASE_HEADERS)
+        sheet.append([
+            1, "011001", "00022222", "", "SELLER001", "销售公司",
+            "BUYER001", "购买公司", "2026-07-29",
+            100, -1, 101, "税控系统", "增值税普通发票", "正常", "是", "正常",
+        ])
+        workbook.save(self.path)
+        rows = read_tax_invoice_workbook(self.path, company_tax_id="BUYER001")
+        self.assertTrue(rows[0]["non_postable"])
+        self.assertEqual(rows[0]["status"], "不可入账")
+        self.assertTrue(any("正负号混合" in warning for warning in rows[0]["warnings"]))
+
     def test_reads_legacy_xls_tax_export(self):
         class FakeSheet:
             def __init__(self, name, rows):
@@ -162,3 +202,88 @@ class TaxInvoiceExcelImportTests(unittest.TestCase):
         self.assertEqual(rows[0]["invoice_no"], "26952000003230149426")
         self.assertEqual(rows[0]["invoice_type"], "进项")
         self.assertEqual(rows[0]["amount"], 88.20)
+
+    def test_detail_only_sheet_aggregates_all_rows_into_one_invoice(self):
+        workbook = Workbook()
+        detail = workbook.active
+        detail.title = "信息汇总表"
+        detail.append(DETAIL_HEADERS)
+        detail.append([
+            1, "", "", "26952000003230149426", "SELLER001", "销售公司",
+            "BUYER001", "购买公司", "2026-07-29 21:38:43",
+            "*茶*茶叶礼盒", 78.05, 10.15, 88.20,
+        ])
+        detail.append([
+            2, "", "", "26952000003230149426", "SELLER001", "销售公司",
+            "BUYER001", "购买公司", "2026-07-29 21:38:43",
+            "*茶*折扣", -26.55, -3.45, -30.00,
+        ])
+        workbook.save(self.path)
+        rows = read_tax_invoice_workbook(self.path, company_tax_id="BUYER001")
+        self.assertEqual(len(rows), 1)
+        self.assertAlmostEqual(rows[0]["net_amount"], 51.50)
+        self.assertAlmostEqual(rows[0]["tax_amount"], 6.70)
+        self.assertAlmostEqual(rows[0]["amount"], 58.20)
+        self.assertIn("*茶*折扣", rows[0]["description"])
+
+    def test_bad_amount_grouping_is_rejected_not_multiplied(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "发票基础信息"
+        sheet.append(BASE_HEADERS)
+        sheet.append([
+            1, "011001", "00012345", "", "SELLER001", "销售公司",
+            "BUYER001", "购买公司", "2026-07-28",
+            "12,34", 0, "12,34", "税控系统", "增值税普通发票",
+            "正常", "是", "正常",
+        ])
+        workbook.save(self.path)
+        with self.assertRaisesRegex(ValueError, "金额格式不正确"):
+            read_tax_invoice_workbook(self.path, company_tax_id="BUYER001")
+
+    def test_explicit_zero_total_is_not_silently_derived(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "发票基础信息"
+        sheet.append(BASE_HEADERS)
+        sheet.append([
+            1, "011001", "00012345", "", "SELLER001", "销售公司",
+            "BUYER001", "购买公司", "2026-07-28",
+            100, 1, 0, "税控系统", "增值税普通发票",
+            "正常", "是", "正常",
+        ])
+        workbook.save(self.path)
+        rows = read_tax_invoice_workbook(self.path, company_tax_id="BUYER001")
+        self.assertEqual(rows[0]["amount"], 0.0)
+        self.assertTrue(rows[0]["non_postable"])
+        self.assertEqual(rows[0]["status"], "不可入账")
+
+    def test_detail_row_mixed_signs_and_identity_conflicts_are_blocked(self):
+        workbook = Workbook()
+        detail = workbook.active
+        detail.title = "信息汇总表"
+        detail.append(DETAIL_HEADERS)
+        detail.append([
+            1, "", "", "26952000003230149999", "SELLER001", "销售公司",
+            "BUYER001", "购买公司", "2026-07-29", "*茶*礼盒", 100, -1, 101,
+        ])
+        detail.append([
+            2, "", "", "26952000003230149999", "SELLER999", "另一公司",
+            "BUYER001", "购买公司", "2026-07-30", "*茶*礼盒", 100, 1, 101,
+        ])
+        base = workbook.create_sheet("发票基础信息")
+        base.append(BASE_HEADERS)
+        base.append([
+            1, "", "", "26952000003230149999", "SELLER001", "销售公司",
+            "BUYER001", "购买公司", "2026-07-29", 200, 0, 203,
+            "电子发票服务平台", "数电普通发票", "正常", "是", "正常",
+        ])
+        workbook.save(self.path)
+        rows = read_tax_invoice_workbook(self.path, company_tax_id="BUYER001")
+        self.assertTrue(rows[0]["non_postable"])
+        self.assertEqual(rows[0]["status"], "不可入账")
+        warnings = "；".join(rows[0]["warnings"])
+        self.assertIn("明细汇总", warnings)
+        self.assertIn("正负号混合", warnings)
+        self.assertIn("销方识别号与基础信息冲突", warnings)
+        self.assertIn("开票日期冲突", warnings)

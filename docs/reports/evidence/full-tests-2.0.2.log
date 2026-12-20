@@ -1,0 +1,1711 @@
+{
+ "pack": {
+  "pack_id": "pack-2026-30",
+  "version": "2026.01",
+  "issued_at": "2026-01-01",
+  "effective_from": "2026-01-01",
+  "basis": [
+   {
+    "doc_no": "财政部 税务总局公告2026年第30号",
+    "title": "财政部 税务总局公告2026年第30号",
+    "date": "2026-01-01"
+   }
+  ],
+  "rules": [
+   {
+    "rule_id": "vat-levy",
+    "kind": "TAX_RATE",
+    "body": {
+     "rate": "1/100",
+     "note": "征收率 1%（自动提取）"
+    }
+   }
+  ],
+  "note": "云端候选（cloud）",
+  "source": "cloud"
+ },
+ "errors": [],
+ "blocking_errors": [],
+ "degraded": true,
+ "source": "cloud",
+ "device": "",
+ "sha256": "b397501703da5361b8dfcab8eb1f781c355b1454897620db4440cc95e74b94a8",
+ "used": "local",
+ "candidate_id": "PC-35a043ce53fd"
+}
+{
+ "voucher_lines": 2,
+ "events": 1,
+ "vouchers": 1,
+ "postings": 2,
+ "opening_events": 0,
+ "documents": 0,
+ "side_documents": 6,
+ "rules_seeded": 4,
+ "skipped_unposted": 0,
+ "amount_minor_total": 200,
+ "source_types": {
+  "manual": 1
+ },
+ "schema_version": "2.0.0"
+}
+violations: 无
+{
+ "pack": {
+  "pack_id": "pack-2023-19",
+  "version": "2023.08",
+  "issued_at": "2023-08-02",
+  "effective_from": "2023-08-02",
+  "effective_to": "2028-01-01",
+  "basis": [
+   {
+    "doc_no": "财政部 税务总局公告2023年第19号",
+    "title": "关于增值税小规模纳税人减免增值税政策的公告",
+    "date": "2023-08-02",
+    "expires": "2027-12-31"
+   }
+  ],
+  "rules": [
+   {
+    "rule_id": "vat-levy",
+    "kind": "TAX_RATE",
+    "body": {
+     "rate": "1/100",
+     "note": "征收率 1%（自动提取）"
+    }
+   }
+  ],
+  "note": "云端候选（cloud）",
+  "source": "cloud"
+ },
+ "errors": [],
+ "blocking_errors": [],
+ "degraded": true,
+ "source": "cloud",
+ "device": "",
+ "sha256": "e96af9d29b990352ee709ff8cadf826dcb9f626830f0e5d236ced1f5e7ecd290",
+ "used": "local"
+}
+[]
+{
+ "candidate_id": "PC-338cadb95e09",
+ "pack_id": "pack-2027-q1",
+ "applied": true,
+ "by": "王先生",
+ "pack": {
+  "pack_id": "pack-2027-q1",
+  "version": "2027.1",
+  "sha256": "f06191e22d358430cb20d3b461b0e8ef8031f8e9c18e625f19bbe790719d78c0",
+  "issued_at": "2026-12-01",
+  "applied_at": "2026-12-20T15:37:36",
+  "applied_by": "王先生",
+  "notes": "",
+  "signature": "",
+  "basis_json": "[{\"date\":\"2023-08-02\",\"doc_no\":\"财政部 税务总局公告2023年第19号\",\"expires\":\"2027-12-31\",\"title\":\"小规模纳税人减免增值税\",\"url\":\"https://www.chinatax.gov.cn/\"}]",
+  "rules_json": "[{\"body\":{\"note\":\"3% 减按 1%\",\"rate\":\"1/100\"},\"effective_from\":\"2027-01-01\",\"kind\":\"TAX_RATE\",\"rule_id\":\"vat-levy\"},{\"body\":{\"rate\":\"6/100\"},\"effective_from\":\"2027-01-01\",\"kind\":\"TAX_RATE\",\"rule_id\":\"surtax-levy\"}]",
+  "effective_from": "2027-01-01",
+  "effective_to": null,
+  "status": "ACTIVE",
+  "source": "offline"
+ },
+ "rules": [
+  {
+   "rule_id": "vat-levy",
+   "kind": "vat",
+   "version": 2,
+   "effective_from": "2027-01-01",
+   "effective_to": ""
+  },
+  {
+   "rule_id": "surtax-levy",
+   "kind": "surtax",
+   "version": 2,
+   "effective_from": "2027-01-01",
+   "effective_to": ""
+  }
+ ],
+ "application_id": "PA-107782059394"
+}
+[
+ {
+  "audit_id": "PA-bf11e9f332a0",
+  "pack_id": "pack-2027-q1",
+  "action": "PROPOSE",
+  "actor": "cloud-model",
+  "at": "2026-12-20T15:37:36",
+  "detail_json": "{\"errors\":[],\"sha256\":\"f06191e22d358430cb20d3b461b0e8ef8031f8e9c18e625f19bbe790719d78c0\",\"source\":\"cloud\",\"valid\":true}",
+  "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "aaafb6bb0464c64340b3c383a99c510d33d301d88f6e80b2df3f53504c769268",
+  "detail": {
+   "errors": [],
+   "sha256": "f06191e22d358430cb20d3b461b0e8ef8031f8e9c18e625f19bbe790719d78c0",
+   "source": "cloud",
+   "valid": true
+  }
+ },
+ {
+  "audit_id": "PA-c708b67abf5b",
+  "pack_id": "pack-2027-q1",
+  "action": "IMPORT",
+  "actor": "import",
+  "at": "2026-12-20T15:37:36",
+  "detail_json": "{\"sha256\":\"f06191e22d358430cb20d3b461b0e8ef8031f8e9c18e625f19bbe790719d78c0\",\"version\":\"2027.1\"}",
+  "prev_hash": "aaafb6bb0464c64340b3c383a99c510d33d301d88f6e80b2df3f53504c769268",
+  "hash": "5754d482922bb13c7d5121f59f7cdd56c4ba949cfb79cb69f2e7b656a07956d9",
+  "detail": {
+   "sha256": "f06191e22d358430cb20d3b461b0e8ef8031f8e9c18e625f19bbe790719d78c0",
+   "version": "2027.1"
+  }
+ },
+ {
+  "audit_id": "PA-107782059394",
+  "pack_id": "pack-2027-q1",
+  "action": "APPLY",
+  "actor": "王先生",
+  "at": "2026-12-20T15:37:36",
+  "detail_json": "{\"after_packs\":[{\"effective_to\":null,\"pack_id\":\"pack-2027-q1\",\"status\":\"ACTIVE\"}],\"after_rules\":[{\"body_json\":\"{\\\"bases\\\": [\\\"vat\\\"], \\\"filing_frequency\\\": \\\"按季\\\", \\\"local_surcharge_rate\\\": 0.0, \\\"rate\\\": 0.06}\",\"effective_from\":\"2026-01-01\",\"effective_to\":\"2027-01-01\",\"kind\":\"surtax\",\"pack_id\":\"builtin-v1\",\"rule_id\":\"surtax-levy\",\"status\":\"ACTIVE\",\"version\":1},{\"body_json\":\"{\\\"bases\\\": [\\\"vat\\\"], \\\"filing_frequency\\\": \\\"按季\\\", \\\"local_surcharge_rate\\\": 0.0, \\\"rate\\\": 0.06}\",\"effective_from\":\"2027-01-01\",\"effective_to\":null,\"kind\":\"surtax\",\"pack_id\":\"pack-2027-q1\",\"rule_id\":\"surtax-levy\",\"status\":\"ACTIVE\",\"version\":2},{\"body_json\":\"{\\\"exempt_when_sales_below\\\": \\\"quarterly\\\", \\\"filing_frequency\\\": \\\"按季\\\", \\\"monthly_exemption_threshold\\\": 100000.0, \\\"quarterly_exemption_threshold\\\": 300000.0, \\\"rate\\\": 0.03}\",\"effective_from\":\"2026-01-01\",\"effective_to\":\"2027-01-01\",\"kind\":\"vat\",\"pack_id\":\"builtin-v1\",\"rule_id\":\"vat-levy\",\"status\":\"ACTIVE\",\"version\":1},{\"body_json\":\"{\\\"exempt_when_sales_below\\\": \\\"quarterly\\\", \\\"filing_frequency\\\": \\\"按季\\\", \\\"monthly_exemption_threshold\\\": 100000.0, \\\"note\\\": \\\"3% 减按 1%\\\", \\\"quarterly_exemption_threshold\\\": 300000.0, \\\"rate\\\": 0.01}\",\"effective_from\":\"2027-01-01\",\"effective_to\":null,\"kind\":\"vat\",\"pack_id\":\"pack-2027-q1\",\"rule_id\":\"vat-levy\",\"status\":\"ACTIVE\",\"version\":2}],\"before_packs\":[{\"effective_to\":null,\"pack_id\":\"pack-2027-q1\",\"status\":\"IMPORTED\"}],\"before_rules\":[{\"body_json\":\"{\\\"bases\\\": [\\\"vat\\\"], \\\"filing_frequency\\\": \\\"按季\\\", \\\"local_surcharge_rate\\\": 0.0, \\\"rate\\\": 0.06}\",\"effective_from\":\"2026-01-01\",\"effective_to\":null,\"kind\":\"surtax\",\"pack_id\":\"builtin-v1\",\"rule_id\":\"surtax-levy\",\"status\":\"ACTIVE\",\"version\":1},{\"body_json\":\"{\\\"exempt_when_sales_below\\\": \\\"quarterly\\\", \\\"filing_frequency\\\": \\\"按季\\\", \\\"monthly_exemption_threshold\\\": 100000.0, \\\"quarterly_exemption_threshold\\\": 300000.0, \\\"rate\\\": 0.03}\",\"effective_from\":\"2026-01-01\",\"effective_to\":null,\"kind\":\"vat\",\"pack_id\":\"builtin-v1\",\"rule_id\":\"vat-levy\",\"status\":\"ACTIVE\",\"version\":1}],\"candidate\":\"PC-338cadb95e09\",\"effective_from\":\"2027-01-01\",\"rules\":[{\"effective_from\":\"2027-01-01\",\"effective_to\":\"\",\"kind\":\"vat\",\"rule_id\":\"vat-levy\",\"version\":2},{\"effective_from\":\"2027-01-01\",\"effective_to\":\"\",\"kind\":\"surtax\",\"rule_id\":\"surtax-levy\",\"version\":2}],\"sha256\":\"f06191e22d358430cb20d3b461b0e8ef8031f8e9c18e625f19bbe790719d78c0\"}",
+  "prev_hash": "5754d482922bb13c7d5121f59f7cdd56c4ba949cfb79cb69f2e7b656a07956d9",
+  "hash": "86e4663e9056c51e90466519e03da2db937c917e841d1d6353c612fe0aa30a13",
+  "detail": {
+   "after_packs": [
+    {
+     "effective_to": null,
+     "pack_id": "pack-2027-q1",
+     "status": "ACTIVE"
+    }
+   ],
+   "after_rules": [
+    {
+     "body_json": "{\"bases\": [\"vat\"], \"filing_frequency\": \"按季\", \"local_surcharge_rate\": 0.0, \"rate\": 0.06}",
+     "effective_from": "2026-01-01",
+     "effective_to": "2027-01-01",
+     "kind": "surtax",
+     "pack_id": "builtin-v1",
+     "rule_id": "surtax-levy",
+     "status": "ACTIVE",
+     "version": 1
+    },
+    {
+     "body_json": "{\"bases\": [\"vat\"], \"filing_frequency\": \"按季\", \"local_surcharge_rate\": 0.0, \"rate\": 0.06}",
+     "effective_from": "2027-01-01",
+     "effective_to": null,
+     "kind": "surtax",
+     "pack_id": "pack-2027-q1",
+     "rule_id": "surtax-levy",
+     "status": "ACTIVE",
+     "version": 2
+    },
+    {
+     "body_json": "{\"exempt_when_sales_below\": \"quarterly\", \"filing_frequency\": \"按季\", \"monthly_exemption_threshold\": 100000.0, \"quarterly_exemption_threshold\": 300000.0, \"rate\": 0.03}",
+     "effective_from": "2026-01-01",
+     "effective_to": "2027-01-01",
+     "kind": "vat",
+     "pack_id": "builtin-v1",
+     "rule_id": "vat-levy",
+     "status": "ACTIVE",
+     "version": 1
+    },
+    {
+     "body_json": "{\"exempt_when_sales_below\": \"quarterly\", \"filing_frequency\": \"按季\", \"monthly_exemption_threshold\": 100000.0, \"note\": \"3% 减按 1%\", \"quarterly_exemption_threshold\": 300000.0, \"rate\": 0.01}",
+     "effective_from": "2027-01-01",
+     "effective_to": null,
+     "kind": "vat",
+     "pack_id": "pack-2027-q1",
+     "rule_id": "vat-levy",
+     "status": "ACTIVE",
+     "version": 2
+    }
+   ],
+   "before_packs": [
+    {
+     "effective_to": null,
+     "pack_id": "pack-2027-q1",
+     "status": "IMPORTED"
+    }
+   ],
+   "before_rules": [
+    {
+     "body_json": "{\"bases\": [\"vat\"], \"filing_frequency\": \"按季\", \"local_surcharge_rate\": 0.0, \"rate\": 0.06}",
+     "effective_from": "2026-01-01",
+     "effective_to": null,
+     "kind": "surtax",
+     "pack_id": "builtin-v1",
+     "rule_id": "surtax-levy",
+     "status": "ACTIVE",
+     "version": 1
+    },
+    {
+     "body_json": "{\"exempt_when_sales_below\": \"quarterly\", \"filing_frequency\": \"按季\", \"monthly_exemption_threshold\": 100000.0, \"quarterly_exemption_threshold\": 300000.0, \"rate\": 0.03}",
+     "effective_from": "2026-01-01",
+     "effective_to": null,
+     "kind": "vat",
+     "pack_id": "builtin-v1",
+     "rule_id": "vat-levy",
+     "status": "ACTIVE",
+     "version": 1
+    }
+   ],
+   "candidate": "PC-338cadb95e09",
+   "effective_from": "2027-01-01",
+   "rules": [
+    {
+     "effective_from": "2027-01-01",
+     "effective_to": "",
+     "kind": "vat",
+     "rule_id": "vat-levy",
+     "version": 2
+    },
+    {
+     "effective_from": "2027-01-01",
+     "effective_to": "",
+     "kind": "surtax",
+     "rule_id": "surtax-levy",
+     "version": 2
+    }
+   ],
+   "sha256": "f06191e22d358430cb20d3b461b0e8ef8031f8e9c18e625f19bbe790719d78c0"
+  }
+ }
+]
+{"breaks": [], "ok": true}
+[
+ {
+  "pack_id": "pack-2027-q1",
+  "version": "2027.1",
+  "status": "ACTIVE",
+  "effective_from": "2027-01-01",
+  "doc_no": "财政部 税务总局公告2023年第19号",
+  "title": "小规模纳税人减免增值税",
+  "date": "2023-08-02",
+  "expires": "2027-12-31",
+  "url": "https://www.chinatax.gov.cn/"
+ }
+]
+{
+ "rule_id": "vat-levy",
+ "version": 2,
+ "kind": "vat",
+ "effective_from": "2027-01-01",
+ "effective_to": null,
+ "status": "ACTIVE",
+ "pack_id": "pack-2027-q1",
+ "body": {
+  "exempt_when_sales_below": "quarterly",
+  "filing_frequency": "按季",
+  "monthly_exemption_threshold": 100000.0,
+  "note": "3% 减按 1%",
+  "quarterly_exemption_threshold": 300000.0,
+  "rate": 0.01
+ }
+}
+[
+ {
+  "id": "PC-338cadb95e09",
+  "pack_id": "pack-2027-q1",
+  "state": "APPLIED",
+  "diff_json": "{\"ok\": true, \"errors\": [], \"warnings\": [\"vat-levy 与现行规则不同：{\\\"exempt_when_sales_below\\\": \\\"quarterly\\\", \\\"filing_frequency\\\": \\\"按季\\\", \\\"monthly_exemption_threshold\\\": 100000.0, \\\"quarterly_exemption_threshold\\\": 300000.0, \\\"rate\\\": 0.03} → {\\\"rate\\\": \\\"1/100\\\", \\\"note\\\": \\\"3% 减按 1%\\\"}\", \"surtax-levy 与现行规则不同：{\\\"bases\\\": [\\\"vat\\\"], \\\"filing_frequency\\\": \\\"按季\\\", \\\"local_surcharge_rate\\\": 0.0, \\\"rate\\\": 0.06} → {\\\"rate\\\": \\\"3/50\\\"}\"], \"impact\": {\"affected_events\": 0, \"affected_reports\": [\"增值税测算\", \"所得税预缴\", \"所得税测算\", \"年度汇算准备\", \"申报校验\", \"政策依据\", \"月度总览\"], \"tax_base\": 0.0, \"deltas\": {\"vat\": {\"rate\": {\"old\": 0.03, \"new\": 0.01, \"delta\": -0.02, \"amount_delta\": -0.0}}, \"surtax\": {\"rate\": {\"old\": 0.06, \"new\": 0.06, \"delta\": 0.0, \"amount_delta\": 0.0}}}}}",
+  "source_refs": "[]",
+  "candidate_json": "{\"basis\":[{\"date\":\"2023-08-02\",\"doc_no\":\"财政部 税务总局公告2023年第19号\",\"expires\":\"2027-12-31\",\"title\":\"小规模纳税人减免增值税\",\"url\":\"https://www.chinatax.gov.cn/\"}],\"effective_from\":\"2027-01-01\",\"issued_at\":\"2026-12-01\",\"pack_id\":\"pack-2027-q1\",\"rules\":[{\"body\":{\"note\":\"3% 减按 1%\",\"rate\":\"1/100\"},\"effective_from\":\"2027-01-01\",\"kind\":\"TAX_RATE\",\"rule_id\":\"vat-levy\"},{\"body\":{\"rate\":\"6/100\"},\"effective_from\":\"2027-01-01\",\"kind\":\"TAX_RATE\",\"rule_id\":\"surtax-levy\"}],\"version\":\"2027.1\"}",
+  "errors_json": "[]",
+  "impact_json": "{\"affected_events\": 0, \"affected_reports\": [\"增值税测算\", \"所得税预缴\", \"所得税测算\", \"年度汇算准备\", \"申报校验\", \"政策依据\", \"月度总览\"], \"tax_base\": 0.0, \"deltas\": {\"vat\": {\"rate\": {\"old\": 0.03, \"new\": 0.01, \"delta\": -0.02, \"amount_delta\": -0.0}}, \"surtax\": {\"rate\": {\"old\": 0.06, \"new\": 0.06, \"delta\": 0.0, \"amount_delta\": 0.0}}}}",
+  "created_at": "2026-12-20T15:37:36",
+  "decided_at": "2026-12-20T15:37:36",
+  "decided_by": "王先生",
+  "reason": "确认生效",
+  "pack": {
+   "basis": [
+    {
+     "date": "2023-08-02",
+     "doc_no": "财政部 税务总局公告2023年第19号",
+     "expires": "2027-12-31",
+     "title": "小规模纳税人减免增值税",
+     "url": "https://www.chinatax.gov.cn/"
+    }
+   ],
+   "effective_from": "2027-01-01",
+   "issued_at": "2026-12-01",
+   "pack_id": "pack-2027-q1",
+   "rules": [
+    {
+     "body": {
+      "note": "3% 减按 1%",
+      "rate": "1/100"
+     },
+     "effective_from": "2027-01-01",
+     "kind": "TAX_RATE",
+     "rule_id": "vat-levy"
+    },
+    {
+     "body": {
+      "rate": "6/100"
+     },
+     "effective_from": "2027-01-01",
+     "kind": "TAX_RATE",
+     "rule_id": "surtax-levy"
+    }
+   ],
+   "version": "2027.1"
+  },
+  "errors": [],
+  "impact": {
+   "affected_events": 0,
+   "affected_reports": [
+    "增值税测算",
+    "所得税预缴",
+    "所得税测算",
+    "年度汇算准备",
+    "申报校验",
+    "政策依据",
+    "月度总览"
+   ],
+   "tax_base": 0.0,
+   "deltas": {
+    "vat": {
+     "rate": {
+      "old": 0.03,
+      "new": 0.01,
+      "delta": -0.02,
+      "amount_delta": -0.0
+     }
+    },
+    "surtax": {
+     "rate": {
+      "old": 0.06,
+      "new": 0.06,
+      "delta": 0.0,
+      "amount_delta": 0.0
+     }
+    }
+   }
+  },
+  "validation": {
+   "ok": true,
+   "errors": [],
+   "warnings": [
+    "vat-levy 与现行规则不同：{\"exempt_when_sales_below\": \"quarterly\", \"filing_frequency\": \"按季\", \"monthly_exemption_threshold\": 100000.0, \"quarterly_exemption_threshold\": 300000.0, \"rate\": 0.03} → {\"rate\": \"1/100\", \"note\": \"3% 减按 1%\"}",
+    "surtax-levy 与现行规则不同：{\"bases\": [\"vat\"], \"filing_frequency\": \"按季\", \"local_surcharge_rate\": 0.0, \"rate\": 0.06} → {\"rate\": \"3/50\"}"
+   ],
+   "impact": {
+    "affected_events": 0,
+    "affected_reports": [
+     "增值税测算",
+     "所得税预缴",
+     "所得税测算",
+     "年度汇算准备",
+     "申报校验",
+     "政策依据",
+     "月度总览"
+    ],
+    "tax_base": 0.0,
+    "deltas": {
+     "vat": {
+      "rate": {
+       "old": 0.03,
+       "new": 0.01,
+       "delta": -0.02,
+       "amount_delta": -0.0
+      }
+     },
+     "surtax": {
+      "rate": {
+       "old": 0.06,
+       "new": 0.06,
+       "delta": 0.0,
+       "amount_delta": 0.0
+      }
+     }
+    }
+   }
+  },
+  "confirmable": false
+ }
+]
+{
+ "pack_id": "pack-2027-q1",
+ "rolled_back_to": "pack-2027-q1",
+ "by": "当前用户",
+ "previous": "pack-2027-q1",
+ "undone_packs": [],
+ "rules": []
+}
+{"packs": 1, "candidates": 0, "audit": 4}
+{
+ "voucher_lines": 2,
+ "invoices": 0,
+ "payroll": 0,
+ "fixed_assets": 0,
+ "bank_txns": 0,
+ "stamp_duty": 0,
+ "tax_adjustments": 0,
+ "opening_balances": 0,
+ "tax_periods": 0,
+ "settings": 0,
+ "drafts": 0,
+ "posting_requests": 0,
+ "opening_lines_excluded": 0
+}
+{"xlsx": "D:\\Temp\\trace-n0ie5gda\\cli.xlsx", "trace_rows": 16, "period": "2026-03"}
+{"xlsx": "D:\\Temp\\trace-yrlj21n5\\cli-all.xlsx", "trace_rows": 18, "period": null}
+{"events": 3, "conflicts_open": 0, "device": "DEV-A"}
+{"bundle": "D:\\Temp\\tmpvvalp97w\\cli.zip", "bundle_id": "bundle-fb9c4b1c219b", "kind": "full", "events": 3, "files": 2}
+{
+ "bundle_id": "bundle-7a006b7eb0be",
+ "kind": "full",
+ "schema_note": "",
+ "merged": {
+  "added": 3,
+  "skipped": 0,
+  "conflicts": 0,
+  "replayed": 3,
+  "errors": []
+ },
+ "packs_imported": 0,
+ "documents": {
+  "artifacts": 0,
+  "documents": 8,
+  "updated": 0,
+  "deleted": 0,
+  "skipped": 0,
+  "conflicts": 0
+ },
+ "balances": {
+  "accounts": 5,
+  "rows": 5
+ },
+ "violations": [],
+ "conflicts_open": 0
+}
+{"ok": true, "errors": []}
+{
+ "device_id": "335ea284396a",
+ "since_seq": 0,
+ "ack_seq": 0,
+ "events": [
+  {
+   "event_id": "01MA96C0Z1TQREM69RT124P407",
+   "device_id": "CLI",
+   "seq": 1,
+   "type": "ADJUSTMENT",
+   "occurred_at": "2026-07-01",
+   "recorded_at": "2026-12-20T15:41:28",
+   "status": "POSTED",
+   "source_artifact_sha256": null,
+   "source_doc_id": null,
+   "payload_json": "{\"alloc_total_minor\":200,\"lines\":[{\"account_code\":\"5602\",\"amount_minor\":100,\"line_no\":1,\"side\":\"D\"},{\"account_code\":\"1002\",\"amount_minor\":100,\"line_no\":2,\"side\":\"C\"}]}",
+   "payload_sha256": "1deb110b2aaf852a92434176f9cdf5ebdb8abecf50286657f1cd3e94c85d7785",
+   "prev_hash": "GENESIS",
+   "hash": "0fafac1492782968d82bb7732df58785dda320a7cbed80449a208e3a68b00d20",
+   "status_revision": 0
+  }
+ ],
+ "pack_applied": []
+}
+{
+ "ack_seq": 1,
+ "requested_ack_seq": 1,
+ "added": 0,
+ "skipped": 1,
+ "conflicts": 0,
+ "errors": [],
+ "pack_applied": [],
+ "violations": []
+}
+[]
+{
+ "vat": {
+  "rule_id": "vat-levy",
+  "version": 1,
+  "skipped": false
+ },
+ "surtax": {
+  "rule_id": "surtax-levy",
+  "version": 1,
+  "skipped": false
+ },
+ "cit": {
+  "rule_id": "cit-small-micro",
+  "version": 1,
+  "skipped": false
+ },
+ "stamp_duty": {
+  "rule_id": "stamp-duty-rates",
+  "version": 1,
+  "skipped": false
+ }
+}
+{
+ "rates": {
+  "vat_rate": 0.01,
+  "vat_monthly_exemption": 100000.0,
+  "vat_quarterly_exemption": 300000.0,
+  "vat_frequency": "按季",
+  "surtax_rate": 0.06,
+  "cit_rate": 0.05,
+  "cit_taxable_threshold": 3000000.0,
+  "cit_frequency": "按季",
+  "cit_small_micro": true,
+  "sourced_from_rules": true,
+  "sources": {
+   "vat": true,
+   "surtax": true,
+   "cit": true
+  }
+ },
+ "active": [
+  {
+   "rule_id": "cit-small-micro",
+   "version": 1,
+   "kind": "cit",
+   "status": "ACTIVE",
+   "pack_id": "builtin-v1"
+  },
+  {
+   "rule_id": "stamp-duty-rates",
+   "version": 1,
+   "kind": "stamp_duty",
+   "status": "ACTIVE",
+   "pack_id": "builtin-v1"
+  },
+  {
+   "rule_id": "surtax-levy",
+   "version": 1,
+   "kind": "surtax",
+   "status": "ACTIVE",
+   "pack_id": "builtin-v1"
+  },
+  {
+   "rule_id": "vat-levy",
+   "version": 1,
+   "kind": "vat",
+   "status": "ACTIVE",
+   "pack_id": "builtin-v1"
+  }
+ ],
+ "pending": 0
+}
+{
+ "rates": {
+  "vat_rate": 0.01,
+  "vat_monthly_exemption": 100000.0,
+  "vat_quarterly_exemption": 300000.0,
+  "vat_frequency": "按季",
+  "surtax_rate": 0.06,
+  "cit_rate": 0.05,
+  "cit_taxable_threshold": 3000000.0,
+  "cit_frequency": "按季",
+  "cit_small_micro": true,
+  "sourced_from_rules": true,
+  "sources": {
+   "vat": true,
+   "surtax": true,
+   "cit": true
+  }
+ },
+ "active": [
+  {
+   "rule_id": "cit-small-micro",
+   "version": 1,
+   "kind": "cit",
+   "status": "ACTIVE",
+   "pack_id": "builtin-v1"
+  },
+  {
+   "rule_id": "stamp-duty-rates",
+   "version": 1,
+   "kind": "stamp_duty",
+   "status": "ACTIVE",
+   "pack_id": "builtin-v1"
+  },
+  {
+   "rule_id": "surtax-levy",
+   "version": 1,
+   "kind": "surtax",
+   "status": "ACTIVE",
+   "pack_id": "builtin-v1"
+  },
+  {
+   "rule_id": "vat-levy",
+   "version": 1,
+   "kind": "vat",
+   "status": "ACTIVE",
+   "pack_id": "builtin-v1"
+  }
+ ],
+ "pending": 0
+}
+{
+ "rates": {
+  "vat_rate": 0.0,
+  "vat_monthly_exemption": 0.0,
+  "vat_quarterly_exemption": 0.0,
+  "vat_frequency": "按季",
+  "surtax_rate": 0.0,
+  "cit_rate": 0.0,
+  "cit_taxable_threshold": 0.0,
+  "cit_frequency": "按季",
+  "cit_small_micro": true,
+  "sourced_from_rules": false,
+  "sources": {
+   "vat": false,
+   "surtax": false,
+   "cit": false
+  }
+ },
+ "active": [],
+ "pending": 0
+}
+
+__UNITTEST_SUMMARY__{"testsRun": 1043, "failures": 0, "errors": 0, "skipped": 0, "expectedFailures": 0, "unexpectedSuccesses": 0, "ok": true}
+
+test_default_catalog_path_prefers_meipass_bundle (test_account_catalog_edges.AccountCatalogEdgeTests.test_default_catalog_path_prefers_meipass_bundle) ... ok
+test_enrichment_handles_codes_details_and_unknown_accounts (test_account_catalog_edges.AccountCatalogEdgeTests.test_enrichment_handles_codes_details_and_unknown_accounts) ... ok
+test_semantic_payload_strips_master_fields_and_recovers_codes (test_account_catalog_edges.AccountCatalogEdgeTests.test_semantic_payload_strips_master_fields_and_recovers_codes) ... ok
+test_template_helpers_and_fallbacks (test_account_catalog_edges.AccountCatalogEdgeTests.test_template_helpers_and_fallbacks) ... ok
+test_validate_rejects_each_structural_fault (test_account_catalog_edges.AccountCatalogEdgeTests.test_validate_rejects_each_structural_fault) ... ok
+test_change_password_requires_current_password (test_auth_manager.CredentialStoreTests.test_change_password_requires_current_password) ... ok
+test_corrupted_existing_record_is_not_treated_as_first_run (test_auth_manager.CredentialStoreTests.test_corrupted_existing_record_is_not_treated_as_first_run) ... ok
+test_create_and_authenticate_without_plaintext_password (test_auth_manager.CredentialStoreTests.test_create_and_authenticate_without_plaintext_password) ... ok
+test_rejects_duplicate_account_and_weak_password (test_auth_manager.CredentialStoreTests.test_rejects_duplicate_account_and_weak_password) ... ok
+test_username_is_case_insensitive_but_preserves_display_form (test_auth_manager.CredentialStoreTests.test_username_is_case_insensitive_but_preserves_display_form) ... ok
+test_legacy_logs_are_preserved_and_anchored (test_batch_review_and_audit.AuditLoggerTests.test_legacy_logs_are_preserved_and_anchored) ... ok
+test_manual_tampering_is_detected_and_append_is_refused (test_batch_review_and_audit.AuditLoggerTests.test_manual_tampering_is_detected_and_append_is_refused) ... ok
+test_signed_log_contains_before_after_and_verifies (test_batch_review_and_audit.AuditLoggerTests.test_signed_log_contains_before_after_and_verifies) ... ok
+test_bulk_buyer_change_invalidates_prior_direction_confirmation (test_batch_review_and_audit.BatchReviewTests.test_bulk_buyer_change_invalidates_prior_direction_confirmation) ... ok
+test_bulk_invoice_type_synchronizes_direction (test_batch_review_and_audit.BatchReviewTests.test_bulk_invoice_type_synchronizes_direction) ... ok
+test_bulk_updates_change_only_checked_fields (test_batch_review_and_audit.BatchReviewTests.test_bulk_updates_change_only_checked_fields) ... ok
+test_combobox_wheel_binding_blocks_changes (test_batch_review_and_audit.BatchReviewTests.test_combobox_wheel_binding_blocks_changes) ... ok
+test_description_edit_does_not_confirm_unrelated_direction (test_batch_review_and_audit.BatchReviewTests.test_description_edit_does_not_confirm_unrelated_direction) ... ok
+test_empty_ai_result_is_cached_for_repeated_tax_category (test_batch_review_and_audit.BatchReviewTests.test_empty_ai_result_is_cached_for_repeated_tax_category) ... ok
+test_full_invoice_edit_writes_every_supported_field (test_batch_review_and_audit.BatchReviewTests.test_full_invoice_edit_writes_every_supported_field) ... ok
+test_invoice_identity_requires_invoice_number (test_batch_review_and_audit.BatchReviewTests.test_invoice_identity_requires_invoice_number) ... ok
+test_large_batch_uses_semantic_bridge_without_model_call (test_batch_review_and_audit.BatchReviewTests.test_large_batch_uses_semantic_bridge_without_model_call) ... ok
+test_noop_bulk_direction_update_is_not_manual_confirmation (test_batch_review_and_audit.BatchReviewTests.test_noop_bulk_direction_update_is_not_manual_confirmation) ... ok
+test_platform_order_uses_review_default_without_model_call (test_batch_review_and_audit.BatchReviewTests.test_platform_order_uses_review_default_without_model_call) ... ok
+test_posting_errors_reject_non_finite_tax_and_duplicate_status (test_batch_review_and_audit.BatchReviewTests.test_posting_errors_reject_non_finite_tax_and_duplicate_status) ... ok
+test_red_invoice_original_reference_survives_build (test_batch_review_and_audit.BatchReviewTests.test_red_invoice_original_reference_survives_build) ... ok
+test_sidebar_amount_edit_reconciles_net_and_builds_consistent_entry (test_batch_review_and_audit.BatchReviewTests.test_sidebar_amount_edit_reconciles_net_and_builds_consistent_entry) ... ok
+test_sidebar_does_not_reconcile_unchanged_inconsistent_triple (test_batch_review_and_audit.BatchReviewTests.test_sidebar_does_not_reconcile_unchanged_inconsistent_triple) ... ok
+test_unreconciled_original_tax_triple_is_blocked (test_batch_review_and_audit.BatchReviewTests.test_unreconciled_original_tax_triple_is_blocked) ... ok
+test_audit_chain_detects_modified_detail (test_cloud_updates.CloudUpdateTests.test_audit_chain_detects_modified_detail) ... ok
+test_candidate_cannot_be_applied_twice (test_cloud_updates.CloudUpdateTests.test_candidate_cannot_be_applied_twice) ... ok
+test_cloud_api_health_and_json_request (test_cloud_updates.CloudUpdateTests.test_cloud_api_health_and_json_request) ... ok
+test_cloud_api_http_and_content_failures_raise_cloud_errors (test_cloud_updates.CloudUpdateTests.test_cloud_api_http_and_content_failures_raise_cloud_errors) ... ok
+test_empty_and_nonobject_law_vocabulary_candidates_are_rejected (test_cloud_updates.CloudUpdateTests.test_empty_and_nonobject_law_vocabulary_candidates_are_rejected) ... ok
+test_future_policy_refreshes_on_effective_and_expiry_dates (test_cloud_updates.CloudUpdateTests.test_future_policy_refreshes_on_effective_and_expiry_dates) ... ok
+test_law_candidate_accumulates_schema_errors (test_cloud_updates.CloudUpdateTests.test_law_candidate_accumulates_schema_errors) ... ok
+test_law_candidate_applies_and_rolls_back_atomically (test_cloud_updates.CloudUpdateTests.test_law_candidate_applies_and_rolls_back_atomically) ... ok
+test_law_candidate_rejects_missing_official_evidence (test_cloud_updates.CloudUpdateTests.test_law_candidate_rejects_missing_official_evidence) ... ok
+test_law_confirm_audit_failure_rolls_back_business_and_state (test_cloud_updates.CloudUpdateTests.test_law_confirm_audit_failure_rolls_back_business_and_state) ... ok
+test_law_retire_missing_reference_is_rejected (test_cloud_updates.CloudUpdateTests.test_law_retire_missing_reference_is_rejected) ... ok
+test_law_rollback_rejects_later_version_change (test_cloud_updates.CloudUpdateTests.test_law_rollback_rejects_later_version_change) ... ok
+test_law_rolling_back_recovery_restores_applied_state (test_cloud_updates.CloudUpdateTests.test_law_rolling_back_recovery_restores_applied_state) ... ok
+test_list_all_retire_existing_law_and_rollback_order (test_cloud_updates.CloudUpdateTests.test_list_all_retire_existing_law_and_rollback_order) ... ok
+test_pending_vocab_candidate_rejects_stale_base (test_cloud_updates.CloudUpdateTests.test_pending_vocab_candidate_rejects_stale_base) ... ok
+test_policy_candidate_rejects_non_official_url_and_invalid_rules (test_cloud_updates.CloudUpdateTests.test_policy_candidate_rejects_non_official_url_and_invalid_rules) ... ok
+test_policy_cloud_prompt_requires_official_basis_url (test_cloud_updates.CloudUpdateTests.test_policy_cloud_prompt_requires_official_basis_url) ... ok
+test_policy_confirmation_rolls_back_database_and_settings_together (test_cloud_updates.CloudUpdateTests.test_policy_confirmation_rolls_back_database_and_settings_together) ... ok
+test_policy_recovery_without_finance_store_retains_sync_task (test_cloud_updates.CloudUpdateTests.test_policy_recovery_without_finance_store_retains_sync_task) ... ok
+test_policy_requires_confirmation_then_updates_rates_and_rolls_back (test_cloud_updates.CloudUpdateTests.test_policy_requires_confirmation_then_updates_rates_and_rolls_back) ... ok
+test_policy_rollback_restores_all_prior_windows_and_single_active_pack (test_cloud_updates.CloudUpdateTests.test_policy_rollback_restores_all_prior_windows_and_single_active_pack) ... ok
+test_recovery_does_not_steal_lock_from_live_confirmation (test_cloud_updates.CloudUpdateTests.test_recovery_does_not_steal_lock_from_live_confirmation) ... ok
+test_reject_get_and_state_transition_errors (test_cloud_updates.CloudUpdateTests.test_reject_get_and_state_transition_errors) ... ok
+test_reopening_bridge_alone_consumes_pending_policy_projection (test_cloud_updates.CloudUpdateTests.test_reopening_bridge_alone_consumes_pending_policy_projection) ... ok
+test_stale_law_recovery_does_not_overwrite_later_update (test_cloud_updates.CloudUpdateTests.test_stale_law_recovery_does_not_overwrite_later_update) ... ok
+test_stale_policy_applying_without_credential_returns_pending_and_preserves_fresh_work (test_cloud_updates.CloudUpdateTests.test_stale_policy_applying_without_credential_returns_pending_and_preserves_fresh_work) ... ok
+test_stale_rolling_back_recovers_policy_and_is_idempotent (test_cloud_updates.CloudUpdateTests.test_stale_rolling_back_recovers_policy_and_is_idempotent) ... ok
+test_stale_vocabulary_applying_restores_file_once (test_cloud_updates.CloudUpdateTests.test_stale_vocabulary_applying_restores_file_once) ... ok
+test_update_source_rejects_bad_upload_shapes_and_reads_pdf (test_cloud_updates.CloudUpdateTests.test_update_source_rejects_bad_upload_shapes_and_reads_pdf) ... ok
+test_uploaded_text_docx_and_xlsx_are_extracted_locally (test_cloud_updates.CloudUpdateTests.test_uploaded_text_docx_and_xlsx_are_extracted_locally) ... ok
+test_vocabulary_candidate_accumulates_schema_and_conflict_errors (test_cloud_updates.CloudUpdateTests.test_vocabulary_candidate_accumulates_schema_and_conflict_errors) ... ok
+test_vocabulary_candidate_preserves_approved_ambiguity_but_blocks_new_conflict (test_cloud_updates.CloudUpdateTests.test_vocabulary_candidate_preserves_approved_ambiguity_but_blocks_new_conflict) ... ok
+test_vocabulary_candidate_rejects_ambiguous_cross_account_term (test_cloud_updates.CloudUpdateTests.test_vocabulary_candidate_rejects_ambiguous_cross_account_term) ... ok
+test_vocabulary_candidate_updates_file_and_rolls_back (test_cloud_updates.CloudUpdateTests.test_vocabulary_candidate_updates_file_and_rolls_back) ... ok
+test_vocabulary_cloud_prompt_and_policy_api_error_path (test_cloud_updates.CloudUpdateTests.test_vocabulary_cloud_prompt_and_policy_api_error_path) ... ok
+test_vocabulary_recovery_refuses_to_overwrite_later_confirmed_update (test_cloud_updates.CloudUpdateTests.test_vocabulary_recovery_refuses_to_overwrite_later_confirmed_update) ... ok
+test_cloud_json_atomic_and_snapshot_helpers (test_coverage_edges.CoverageEdgeTests.test_cloud_json_atomic_and_snapshot_helpers) ... ok
+test_cloud_update_text_extractors_and_limits (test_coverage_edges.CoverageEdgeTests.test_cloud_update_text_extractors_and_limits) ... ok
+test_policy_cloud_http_error_is_returned_as_diagnostic (test_coverage_edges.CoverageEdgeTests.test_policy_cloud_http_error_is_returned_as_diagnostic) ... ok
+test_policy_cloud_rejects_missing_parts_and_bad_rates (test_coverage_edges.CoverageEdgeTests.test_policy_cloud_rejects_missing_parts_and_bad_rates) ... ok
+test_policy_pack_export_import_roundtrip_and_audit_limit (test_coverage_edges.CoverageEdgeTests.test_policy_pack_export_import_roundtrip_and_audit_limit) ... ok
+test_policy_pack_fraction_and_snapshot_edges (test_coverage_edges.CoverageEdgeTests.test_policy_pack_fraction_and_snapshot_edges) ... ok
+test_sync_export_missing_artifact_and_disabled_sections (test_coverage_edges.CoverageEdgeTests.test_sync_export_missing_artifact_and_disabled_sections) ... ok
+test_sync_valid_rows_and_reversal_no_rows_branches (test_coverage_edges.CoverageEdgeTests.test_sync_valid_rows_and_reversal_no_rows_branches) ... ok
+test_close_negative_branches_and_errors (test_coverage_v2_deep.EventsDepthTests.test_close_negative_branches_and_errors) ... ok
+test_coercion_json_lines_and_registration_edges (test_coverage_v2_deep.EventsDepthTests.test_coercion_json_lines_and_registration_edges) ... ok
+test_reversal_guard_paths_and_post_guards (test_coverage_v2_deep.EventsDepthTests.test_reversal_guard_paths_and_post_guards) ... ok
+test_date_helpers_money_and_migration_classifiers (test_coverage_v2_deep.LedgerAndMigrationDepthTests.test_date_helpers_money_and_migration_classifiers) ... ok
+test_ledger_duplicate_missing_and_tamper_invariants (test_coverage_v2_deep.LedgerAndMigrationDepthTests.test_ledger_duplicate_missing_and_tamper_invariants) ... ok
+test_llm_response_failures_and_cli (test_coverage_v2_deep.PolicyCloudDepthTests.test_llm_response_failures_and_cli) ... ok
+test_parser_and_rule_compiler_edge_semantics (test_coverage_v2_deep.PolicyCloudDepthTests.test_parser_and_rule_compiler_edge_semantics) ... ok
+test_parser_loose_doc_no_units_regions_and_conflicts (test_coverage_v2_deep.PolicyCloudDepthTests.test_parser_loose_doc_no_units_regions_and_conflicts) ... ok
+test_validator_and_normalizer_edge_paths (test_coverage_v2_deep.PolicyCloudDepthTests.test_validator_and_normalizer_edge_paths) ... ok
+test_direct_effective_body_guards (test_coverage_v2_deep.PolicyPackDepthTests.test_direct_effective_body_guards) ... ok
+test_store_failure_transactions_and_missing_records (test_coverage_v2_deep.PolicyPackDepthTests.test_store_failure_transactions_and_missing_records) ... ok
+test_validation_reports_all_schema_and_date_failures (test_coverage_v2_deep.PolicyPackDepthTests.test_validation_reports_all_schema_and_date_failures) ... ok
+test_projection_resilient_helpers (test_coverage_v2_deep.ProjectionAndTaxDepthTests.test_projection_resilient_helpers) ... ok
+test_tax_rule_error_and_transaction_paths (test_coverage_v2_deep.ProjectionAndTaxDepthTests.test_tax_rule_error_and_transaction_paths) ... ok
+test_payload_spec_errors_and_nonconflict_helpers (test_coverage_v2_deep.SyncPackDepthTests.test_payload_spec_errors_and_nonconflict_helpers) ... ok
+test_adjustment_prior_error (test_e2e_scenarios.ScenarioTests.test_adjustment_prior_error) ... ok
+test_advance_to_revenue (test_e2e_scenarios.ScenarioTests.test_advance_to_revenue) ... ok
+test_allocation_remainder (test_e2e_scenarios.ScenarioTests.test_allocation_remainder) ... ok
+test_capital_flow (test_e2e_scenarios.ScenarioTests.test_capital_flow) ... ok
+test_cip_to_fixed_asset (test_e2e_scenarios.ScenarioTests.test_cip_to_fixed_asset) ... ok
+test_cit_flow (test_e2e_scenarios.ScenarioTests.test_cit_flow) ... ok
+test_cross_period (test_e2e_scenarios.ScenarioTests.test_cross_period) ... ok
+test_custom_event_flow (test_e2e_scenarios.ScenarioTests.test_custom_event_flow) ... ok
+test_depreciation_then_disposal_loss (test_e2e_scenarios.ScenarioTests.test_depreciation_then_disposal_loss) ... ok
+test_duplicate_invoice_idempotent (test_e2e_scenarios.ScenarioTests.test_duplicate_invoice_idempotent) ... ok
+test_estimate_then_invoice (test_e2e_scenarios.ScenarioTests.test_estimate_then_invoice) ... ok
+test_full_reversal_then_repost (test_e2e_scenarios.ScenarioTests.test_full_reversal_then_repost) ... ok
+test_intangible_flow (test_e2e_scenarios.ScenarioTests.test_intangible_flow) ... ok
+test_inventory_count_flow (test_e2e_scenarios.ScenarioTests.test_inventory_count_flow) ... ok
+test_invoice_payment_match (test_e2e_scenarios.ScenarioTests.test_invoice_payment_match) ... ok
+test_loan_flow (test_e2e_scenarios.ScenarioTests.test_loan_flow) ... ok
+test_note_flow (test_e2e_scenarios.ScenarioTests.test_note_flow) ... ok
+test_partial_receipts (test_e2e_scenarios.ScenarioTests.test_partial_receipts) ... ok
+test_partial_reversal (test_e2e_scenarios.ScenarioTests.test_partial_reversal) ... ok
+test_payroll_flow (test_e2e_scenarios.ScenarioTests.test_payroll_flow) ... ok
+test_period_and_year_close (test_e2e_scenarios.ScenarioTests.test_period_and_year_close) ... ok
+test_platform_net_settlement (test_e2e_scenarios.ScenarioTests.test_platform_net_settlement) ... ok
+test_post_close_period_event (test_e2e_scenarios.ScenarioTests.test_post_close_period_event) ... ok
+test_prepay_then_offset (test_e2e_scenarios.ScenarioTests.test_prepay_then_offset) ... ok
+test_production_to_sale (test_e2e_scenarios.ScenarioTests.test_production_to_sale) ... ok
+test_profit_appropriation (test_e2e_scenarios.ScenarioTests.test_profit_appropriation) ... ok
+test_sales_return (test_e2e_scenarios.ScenarioTests.test_sales_return) ... ok
+test_scrap_with_salvage (test_e2e_scenarios.ScenarioTests.test_scrap_with_salvage) ... ok
+test_stamp_duty (test_e2e_scenarios.ScenarioTests.test_stamp_duty) ... ok
+test_vat_flow (test_e2e_scenarios.ScenarioTests.test_vat_flow) ... ok
+test_100_vouchers_traceable (test_e2e_scenarios.TraceabilityTests.test_100_vouchers_traceable) ... ok
+test_all_66_accounts_reachable (test_event_coverage.AccountCoverageTests.test_all_66_accounts_reachable) ... ok
+test_coverage_matrix_matches_registry (test_event_coverage.AccountCoverageTests.test_coverage_matrix_matches_registry)
+09 文档的覆盖矩阵行数 = 66，且事件码都在注册表里。 ... ok
+test_each_account_has_at_least_two_events (test_event_coverage.AccountCoverageTests.test_each_account_has_at_least_two_events) ... ok
+test_every_event_touches_known_account (test_event_coverage.AccountCoverageTests.test_every_event_touches_known_account)
+腿科目要么是真科目，要么是 account 类型的参数名（如内部划转的转出/转入账户）。 ... ok
+test_custom_persisted_and_reloadable (test_event_coverage.CustomEventTests.test_custom_persisted_and_reloadable) ... ok
+test_custom_rejects_unknown_account_and_side (test_event_coverage.CustomEventTests.test_custom_rejects_unknown_account_and_side) ... ok
+test_custom_two_bal_legs_rejected (test_event_coverage.CustomEventTests.test_custom_two_bal_legs_rejected) ... ok
+test_custom_uses_same_validator (test_event_coverage.CustomEventTests.test_custom_uses_same_validator) ... ok
+test_engine_counts (test_event_coverage.CustomEventTests.test_engine_counts) ... ok
+test_94_builtin_events (test_event_coverage.RegistryShapeTests.test_94_builtin_events) ... ok
+test_at_most_one_balancing_leg (test_event_coverage.RegistryShapeTests.test_at_most_one_balancing_leg) ... ok
+test_dynamic_kinds_known (test_event_coverage.RegistryShapeTests.test_dynamic_kinds_known) ... ok
+test_every_event_has_machine_template (test_event_coverage.RegistryShapeTests.test_every_event_has_machine_template) ... ok
+test_fallback_layer_present (test_event_coverage.RegistryShapeTests.test_fallback_layer_present) ... ok
+test_param_kinds_known (test_event_coverage.RegistryShapeTests.test_param_kinds_known) ... ok
+test_template_legs_reference_known_accounts (test_event_coverage.RegistryShapeTests.test_template_legs_reference_known_accounts) ... ok
+test_default_summary (test_event_entry.CliTests.test_default_summary) ... ok
+test_form (test_event_entry.CliTests.test_form) ... ok
+test_list (test_event_entry.CliTests.test_list) ... ok
+test_preview_and_submit (test_event_entry.CliTests.test_preview_and_submit) ... ok
+test_account_field_has_choices (test_event_entry.FieldSpecTests.test_account_field_has_choices) ... ok
+test_catalog_has_94_builtin_types (test_event_entry.FieldSpecTests.test_catalog_has_94_builtin_types) ... ok
+test_defaults_include_every_field_for_every_type (test_event_entry.FieldSpecTests.test_defaults_include_every_field_for_every_type) ... ok
+test_field_specs_of_bank_receipt (test_event_entry.FieldSpecTests.test_field_specs_of_bank_receipt) ... ok
+test_groups_include_all_17 (test_event_entry.FieldSpecTests.test_groups_include_all_17) ... ok
+test_label_fallback_to_param_name (test_event_entry.FieldSpecTests.test_label_fallback_to_param_name) ... ok
+test_money_text (test_event_entry.FieldSpecTests.test_money_text) ... ok
+test_type_info_custom (test_event_entry.FieldSpecTests.test_type_info_custom) ... ok
+test_module_constructs (test_event_entry.GuiChainTests.test_module_constructs) ... ok
+test_render_chain (test_event_entry.GuiChainTests.test_render_chain) ... ok
+test_balance_leg_flagged (test_event_entry.PreviewTests.test_balance_leg_flagged) ... ok
+test_balanced_two_legs (test_event_entry.PreviewTests.test_balanced_two_legs) ... ok
+test_invalid_params_raise (test_event_entry.PreviewTests.test_invalid_params_raise) ... ok
+test_tax_split_preview (test_event_entry.PreviewTests.test_tax_split_preview) ... ok
+test_custom_delete_and_deactivate (test_event_entry.SubmitTests.test_custom_delete_and_deactivate) ... ok
+test_custom_event_submit (test_event_entry.SubmitTests.test_custom_event_submit) ... ok
+test_differences_queue (test_event_entry.SubmitTests.test_differences_queue) ... ok
+test_recent_lists_submitted_event (test_event_entry.SubmitTests.test_recent_lists_submitted_event) ... ok
+test_submit_creates_voucher_postings_allocations (test_event_entry.SubmitTests.test_submit_creates_voucher_postings_allocations) ... ok
+test_submit_draft (test_event_entry.SubmitTests.test_submit_draft) ... ok
+test_submit_validates_first (test_event_entry.SubmitTests.test_submit_validates_first) ... ok
+test_trace_after_submit (test_event_entry.SubmitTests.test_trace_after_submit) ... ok
+test_two_submissions_get_separate_vouchers (test_event_entry.SubmitTests.test_two_submissions_get_separate_vouchers) ... ok
+test_account_choice_label_is_accepted_and_normalized (test_event_entry.ValidateTests.test_account_choice_label_is_accepted_and_normalized) ... ok
+test_additive_money_component_cannot_be_negative (test_event_entry.ValidateTests.test_additive_money_component_cannot_be_negative) ... ok
+test_bad_account (test_event_entry.ValidateTests.test_bad_account) ... ok
+test_bad_json_object (test_event_entry.ValidateTests.test_bad_json_object) ... ok
+test_bad_lines_json (test_event_entry.ValidateTests.test_bad_lines_json) ... ok
+test_bad_money (test_event_entry.ValidateTests.test_bad_money) ... ok
+test_bad_rate (test_event_entry.ValidateTests.test_bad_rate) ... ok
+test_empty_amount (test_event_entry.ValidateTests.test_empty_amount) ... ok
+test_missing_param (test_event_entry.ValidateTests.test_missing_param) ... ok
+test_optional_platform_settlement_components_may_be_zero (test_event_entry.ValidateTests.test_optional_platform_settlement_components_may_be_zero) ... ok
+test_valid (test_event_entry.ValidateTests.test_valid) ... ok
+test_zero_money_is_rejected_before_template_rendering (test_event_entry.ValidateTests.test_zero_money_is_rejected_before_template_rendering) ... ok
+test_custom_dynamic_render (test_events.EngineErrorBranchTests.test_custom_dynamic_render) ... ok
+test_custom_param_kind_and_template_lookup (test_events.EngineErrorBranchTests.test_custom_param_kind_and_template_lookup) ... ok
+test_difference_errors (test_events.EngineErrorBranchTests.test_difference_errors) ... ok
+test_lines_validation (test_events.EngineErrorBranchTests.test_lines_validation) ... ok
+test_occurred_at_required (test_events.EngineErrorBranchTests.test_occurred_at_required) ... ok
+test_qty_and_account_and_bool_coercion (test_events.EngineErrorBranchTests.test_qty_and_account_and_bool_coercion) ... ok
+test_rate_forms (test_events.EngineErrorBranchTests.test_rate_forms) ... ok
+test_unknown_dynamic_kind (test_events.EngineErrorBranchTests.test_unknown_dynamic_kind) ... ok
+test_voucher_of_unknown (test_events.EngineErrorBranchTests.test_voucher_of_unknown) ... ok
+test_zero_amount_event_rejected (test_events.EngineErrorBranchTests.test_zero_amount_event_rejected) ... ok
+test_bad_expression_rejected (test_events.EngineInvariantTests.test_bad_expression_rejected) ... ok
+test_custom_event_registration_and_post (test_events.EngineInvariantTests.test_custom_event_registration_and_post) ... ok
+test_custom_validation_rejects_bad_legs (test_events.EngineInvariantTests.test_custom_validation_rejects_bad_legs) ... ok
+test_disposal_gain_uses_primary_account (test_events.EngineInvariantTests.test_disposal_gain_uses_primary_account) ... ok
+test_disposal_loss_flips_to_alt_account (test_events.EngineInvariantTests.test_disposal_loss_flips_to_alt_account) ... ok
+test_draft_not_in_balances (test_events.EngineInvariantTests.test_draft_not_in_balances) ... ok
+test_dynamic_types (test_events.EngineInvariantTests.test_dynamic_types) ... ok
+test_float_param_rejected (test_events.EngineInvariantTests.test_float_param_rejected) ... ok
+test_invariants_after_mixed_batch (test_events.EngineInvariantTests.test_invariants_after_mixed_batch) ... ok
+test_lines_event (test_events.EngineInvariantTests.test_lines_event) ... ok
+test_lines_event_unbalanced_rejected (test_events.EngineInvariantTests.test_lines_event_unbalanced_rejected) ... ok
+test_one_cent_traceability (test_events.EngineInvariantTests.test_one_cent_traceability)
+一分钱追溯：事件 → 分摊 → 分录，金额逐腿可对齐。 ... ok
+test_opening_balance_event (test_events.EngineInvariantTests.test_opening_balance_event) ... ok
+test_period_close_then_year_close (test_events.EngineInvariantTests.test_period_close_then_year_close) ... ok
+test_platform_settlement_identity (test_events.EngineInvariantTests.test_platform_settlement_identity) ... ok
+test_reversal_halves_exactly (test_events.EngineInvariantTests.test_reversal_halves_exactly) ... ok
+test_rounding_residual_enters_differences (test_events.EngineInvariantTests.test_rounding_residual_enters_differences) ... ok
+test_tax_leg_is_balancing (test_events.EngineInvariantTests.test_tax_leg_is_balancing) ... ok
+test_voucher_numbering_is_sequential (test_events.EngineInvariantTests.test_voucher_numbering_is_sequential) ... ok
+test_negative_ADVANCE_RECEIPT (test_events.StaticEventTests.test_negative_ADVANCE_RECEIPT) ... ok
+test_negative_ADVANCE_RECOGNIZE (test_events.StaticEventTests.test_negative_ADVANCE_RECOGNIZE) ... ok
+test_negative_AMORTIZATION (test_events.StaticEventTests.test_negative_AMORTIZATION) ... ok
+test_negative_BAD_DEBT (test_events.StaticEventTests.test_negative_BAD_DEBT) ... ok
+test_negative_BANK_FEE (test_events.StaticEventTests.test_negative_BANK_FEE) ... ok
+test_negative_BANK_INTEREST (test_events.StaticEventTests.test_negative_BANK_INTEREST) ... ok
+test_negative_BANK_PAYMENT (test_events.StaticEventTests.test_negative_BANK_PAYMENT) ... ok
+test_negative_BANK_RECEIPT (test_events.StaticEventTests.test_negative_BANK_RECEIPT) ... ok
+test_negative_BANK_TRANSFER (test_events.StaticEventTests.test_negative_BANK_TRANSFER) ... ok
+test_negative_BIOLOGICAL_ASSET (test_events.StaticEventTests.test_negative_BIOLOGICAL_ASSET) ... ok
+test_negative_CAPITAL_CONTRIBUTION (test_events.StaticEventTests.test_negative_CAPITAL_CONTRIBUTION) ... ok
+test_negative_CAPITAL_REDUCTION (test_events.StaticEventTests.test_negative_CAPITAL_REDUCTION) ... ok
+test_negative_CASH_PAYMENT (test_events.StaticEventTests.test_negative_CASH_PAYMENT) ... ok
+test_negative_CASH_RECEIPT (test_events.StaticEventTests.test_negative_CASH_RECEIPT) ... ok
+test_negative_CIP_COMPLETE (test_events.StaticEventTests.test_negative_CIP_COMPLETE) ... ok
+test_negative_CIP_START (test_events.StaticEventTests.test_negative_CIP_START) ... ok
+test_negative_CIT_ANNUAL (test_events.StaticEventTests.test_negative_CIT_ANNUAL) ... ok
+test_negative_CIT_PROVISION (test_events.StaticEventTests.test_negative_CIT_PROVISION) ... ok
+test_negative_CONSIGN_PROCESSING (test_events.StaticEventTests.test_negative_CONSIGN_PROCESSING) ... ok
+test_negative_CONSTRUCTION_COST (test_events.StaticEventTests.test_negative_CONSTRUCTION_COST) ... ok
+test_negative_DEPOSIT_RECEIVED (test_events.StaticEventTests.test_negative_DEPOSIT_RECEIVED) ... ok
+test_negative_DEPOSIT_REFUND (test_events.StaticEventTests.test_negative_DEPOSIT_REFUND) ... ok
+test_negative_EMPLOYEE_ADVANCE (test_events.StaticEventTests.test_negative_EMPLOYEE_ADVANCE) ... ok
+test_negative_ENTERTAINMENT (test_events.StaticEventTests.test_negative_ENTERTAINMENT) ... ok
+test_negative_EXPENSE (test_events.StaticEventTests.test_negative_EXPENSE) ... ok
+test_negative_EXPENSE_ACCRUAL (test_events.StaticEventTests.test_negative_EXPENSE_ACCRUAL) ... ok
+test_negative_FA_DEPRECIATION (test_events.StaticEventTests.test_negative_FA_DEPRECIATION) ... ok
+test_negative_FA_DISPOSAL (test_events.StaticEventTests.test_negative_FA_DISPOSAL) ... ok
+test_negative_FA_PURCHASE (test_events.StaticEventTests.test_negative_FA_PURCHASE) ... ok
+test_negative_FA_SCRAP (test_events.StaticEventTests.test_negative_FA_SCRAP) ... ok
+test_negative_FINANCIAL_ASSET (test_events.StaticEventTests.test_negative_FINANCIAL_ASSET) ... ok
+test_negative_GOVERNMENT_GRANT (test_events.StaticEventTests.test_negative_GOVERNMENT_GRANT) ... ok
+test_negative_IA_AMORTIZATION (test_events.StaticEventTests.test_negative_IA_AMORTIZATION) ... ok
+test_negative_IA_PURCHASE (test_events.StaticEventTests.test_negative_IA_PURCHASE) ... ok
+test_negative_IIT_BUSINESS (test_events.StaticEventTests.test_negative_IIT_BUSINESS) ... ok
+test_negative_IIT_WITHHOLD (test_events.StaticEventTests.test_negative_IIT_WITHHOLD) ... ok
+test_negative_INVENTORY_COUNT (test_events.StaticEventTests.test_negative_INVENTORY_COUNT) ... ok
+test_negative_INVENTORY_IN (test_events.StaticEventTests.test_negative_INVENTORY_IN) ... ok
+test_negative_INVENTORY_LOSS (test_events.StaticEventTests.test_negative_INVENTORY_LOSS) ... ok
+test_negative_INVENTORY_OUT (test_events.StaticEventTests.test_negative_INVENTORY_OUT) ... ok
+test_negative_LOAN_DRAWDOWN (test_events.StaticEventTests.test_negative_LOAN_DRAWDOWN) ... ok
+test_negative_LOAN_INTEREST (test_events.StaticEventTests.test_negative_LOAN_INTEREST) ... ok
+test_negative_LOAN_REPAYMENT (test_events.StaticEventTests.test_negative_LOAN_REPAYMENT) ... ok
+test_negative_LOW_VALUE (test_events.StaticEventTests.test_negative_LOW_VALUE) ... ok
+test_negative_MANUFACTURING_OVERHEAD (test_events.StaticEventTests.test_negative_MANUFACTURING_OVERHEAD) ... ok
+test_negative_NOTE_DISCOUNTED (test_events.StaticEventTests.test_negative_NOTE_DISCOUNTED) ... ok
+test_negative_NOTE_ENDORSED (test_events.StaticEventTests.test_negative_NOTE_ENDORSED) ... ok
+test_negative_NOTE_HONORED (test_events.StaticEventTests.test_negative_NOTE_HONORED) ... ok
+test_negative_NOTE_PAYABLE_ISSUED (test_events.StaticEventTests.test_negative_NOTE_PAYABLE_ISSUED) ... ok
+test_negative_NOTE_PAYABLE_PAID (test_events.StaticEventTests.test_negative_NOTE_PAYABLE_PAID) ... ok
+test_negative_NOTE_RECEIVED (test_events.StaticEventTests.test_negative_NOTE_RECEIVED) ... ok
+test_negative_OTHER_BUSINESS_INCOME (test_events.StaticEventTests.test_negative_OTHER_BUSINESS_INCOME) ... ok
+test_negative_OTHER_EXPENSE (test_events.StaticEventTests.test_negative_OTHER_EXPENSE) ... ok
+test_negative_OTHER_INCOME (test_events.StaticEventTests.test_negative_OTHER_INCOME) ... ok
+test_negative_OTHER_RECEIVABLE_PAYABLE (test_events.StaticEventTests.test_negative_OTHER_RECEIVABLE_PAYABLE) ... ok
+test_negative_OTHER_TAX (test_events.StaticEventTests.test_negative_OTHER_TAX) ... ok
+test_negative_PAYROLL_ACCRUAL (test_events.StaticEventTests.test_negative_PAYROLL_ACCRUAL) ... ok
+test_negative_PAYROLL_PAYMENT (test_events.StaticEventTests.test_negative_PAYROLL_PAYMENT) ... ok
+test_negative_PETTY_CASH (test_events.StaticEventTests.test_negative_PETTY_CASH) ... ok
+test_negative_PLATFORM_FEE (test_events.StaticEventTests.test_negative_PLATFORM_FEE) ... ok
+test_negative_PLATFORM_SETTLEMENT (test_events.StaticEventTests.test_negative_PLATFORM_SETTLEMENT) ... ok
+test_negative_PREPAID_EXPENSE (test_events.StaticEventTests.test_negative_PREPAID_EXPENSE) ... ok
+test_negative_PREPAYMENT (test_events.StaticEventTests.test_negative_PREPAYMENT) ... ok
+test_negative_PREPAYMENT_OFFSET (test_events.StaticEventTests.test_negative_PREPAYMENT_OFFSET) ... ok
+test_negative_PRODUCTION_COMPLETE (test_events.StaticEventTests.test_negative_PRODUCTION_COMPLETE) ... ok
+test_negative_PRODUCTION_ISSUE (test_events.StaticEventTests.test_negative_PRODUCTION_ISSUE) ... ok
+test_negative_PROFIT_APPROPRIATION (test_events.StaticEventTests.test_negative_PROFIT_APPROPRIATION) ... ok
+test_negative_PURCHASE_ESTIMATE (test_events.StaticEventTests.test_negative_PURCHASE_ESTIMATE) ... ok
+test_negative_PURCHASE_INVOICED (test_events.StaticEventTests.test_negative_PURCHASE_INVOICED) ... ok
+test_negative_PURCHASE_PAYMENT (test_events.StaticEventTests.test_negative_PURCHASE_PAYMENT) ... ok
+test_negative_PURCHASE_RETURN (test_events.StaticEventTests.test_negative_PURCHASE_RETURN) ... ok
+test_negative_RND_EXPENSE (test_events.StaticEventTests.test_negative_RND_EXPENSE) ... ok
+test_negative_SALE_DISCOUNT (test_events.StaticEventTests.test_negative_SALE_DISCOUNT) ... ok
+test_negative_SALE_INVOICED (test_events.StaticEventTests.test_negative_SALE_INVOICED) ... ok
+test_negative_SALE_RECEIPT (test_events.StaticEventTests.test_negative_SALE_RECEIPT) ... ok
+test_negative_SALE_RETURN (test_events.StaticEventTests.test_negative_SALE_RETURN) ... ok
+test_negative_SALE_SERVICE_CONFIRM (test_events.StaticEventTests.test_negative_SALE_SERVICE_CONFIRM) ... ok
+test_negative_SALE_UNINVOICED (test_events.StaticEventTests.test_negative_SALE_UNINVOICED) ... ok
+test_negative_SEVERANCE (test_events.StaticEventTests.test_negative_SEVERANCE) ... ok
+test_negative_SHAREHOLDER_LOAN (test_events.StaticEventTests.test_negative_SHAREHOLDER_LOAN) ... ok
+test_negative_SOCIAL_INSURANCE (test_events.StaticEventTests.test_negative_SOCIAL_INSURANCE) ... ok
+test_negative_STAMP_DUTY (test_events.StaticEventTests.test_negative_STAMP_DUTY) ... ok
+test_negative_SURCHARGE (test_events.StaticEventTests.test_negative_SURCHARGE) ... ok
+test_negative_THIRD_PARTY_PAYMENT (test_events.StaticEventTests.test_negative_THIRD_PARTY_PAYMENT) ... ok
+test_negative_THIRD_PARTY_RECEIPT (test_events.StaticEventTests.test_negative_THIRD_PARTY_RECEIPT) ... ok
+test_negative_TRAVEL (test_events.StaticEventTests.test_negative_TRAVEL) ... ok
+test_negative_VAT_ACCRUAL (test_events.StaticEventTests.test_negative_VAT_ACCRUAL) ... ok
+test_negative_VAT_PAYMENT (test_events.StaticEventTests.test_negative_VAT_PAYMENT) ... ok
+test_positive_ADVANCE_RECEIPT (test_events.StaticEventTests.test_positive_ADVANCE_RECEIPT) ... ok
+test_positive_ADVANCE_RECOGNIZE (test_events.StaticEventTests.test_positive_ADVANCE_RECOGNIZE) ... ok
+test_positive_AMORTIZATION (test_events.StaticEventTests.test_positive_AMORTIZATION) ... ok
+test_positive_BAD_DEBT (test_events.StaticEventTests.test_positive_BAD_DEBT) ... ok
+test_positive_BANK_FEE (test_events.StaticEventTests.test_positive_BANK_FEE) ... ok
+test_positive_BANK_INTEREST (test_events.StaticEventTests.test_positive_BANK_INTEREST) ... ok
+test_positive_BANK_PAYMENT (test_events.StaticEventTests.test_positive_BANK_PAYMENT) ... ok
+test_positive_BANK_RECEIPT (test_events.StaticEventTests.test_positive_BANK_RECEIPT) ... ok
+test_positive_BANK_TRANSFER (test_events.StaticEventTests.test_positive_BANK_TRANSFER) ... ok
+test_positive_BIOLOGICAL_ASSET (test_events.StaticEventTests.test_positive_BIOLOGICAL_ASSET) ... ok
+test_positive_CAPITAL_CONTRIBUTION (test_events.StaticEventTests.test_positive_CAPITAL_CONTRIBUTION) ... ok
+test_positive_CAPITAL_REDUCTION (test_events.StaticEventTests.test_positive_CAPITAL_REDUCTION) ... ok
+test_positive_CASH_PAYMENT (test_events.StaticEventTests.test_positive_CASH_PAYMENT) ... ok
+test_positive_CASH_RECEIPT (test_events.StaticEventTests.test_positive_CASH_RECEIPT) ... ok
+test_positive_CIP_COMPLETE (test_events.StaticEventTests.test_positive_CIP_COMPLETE) ... ok
+test_positive_CIP_START (test_events.StaticEventTests.test_positive_CIP_START) ... ok
+test_positive_CIT_ANNUAL (test_events.StaticEventTests.test_positive_CIT_ANNUAL) ... ok
+test_positive_CIT_PROVISION (test_events.StaticEventTests.test_positive_CIT_PROVISION) ... ok
+test_positive_CONSIGN_PROCESSING (test_events.StaticEventTests.test_positive_CONSIGN_PROCESSING) ... ok
+test_positive_CONSTRUCTION_COST (test_events.StaticEventTests.test_positive_CONSTRUCTION_COST) ... ok
+test_positive_DEPOSIT_RECEIVED (test_events.StaticEventTests.test_positive_DEPOSIT_RECEIVED) ... ok
+test_positive_DEPOSIT_REFUND (test_events.StaticEventTests.test_positive_DEPOSIT_REFUND) ... ok
+test_positive_EMPLOYEE_ADVANCE (test_events.StaticEventTests.test_positive_EMPLOYEE_ADVANCE) ... ok
+test_positive_ENTERTAINMENT (test_events.StaticEventTests.test_positive_ENTERTAINMENT) ... ok
+test_positive_EXPENSE (test_events.StaticEventTests.test_positive_EXPENSE) ... ok
+test_positive_EXPENSE_ACCRUAL (test_events.StaticEventTests.test_positive_EXPENSE_ACCRUAL) ... ok
+test_positive_FA_DEPRECIATION (test_events.StaticEventTests.test_positive_FA_DEPRECIATION) ... ok
+test_positive_FA_DISPOSAL (test_events.StaticEventTests.test_positive_FA_DISPOSAL) ... ok
+test_positive_FA_PURCHASE (test_events.StaticEventTests.test_positive_FA_PURCHASE) ... ok
+test_positive_FA_SCRAP (test_events.StaticEventTests.test_positive_FA_SCRAP) ... ok
+test_positive_FINANCIAL_ASSET (test_events.StaticEventTests.test_positive_FINANCIAL_ASSET) ... ok
+test_positive_GOVERNMENT_GRANT (test_events.StaticEventTests.test_positive_GOVERNMENT_GRANT) ... ok
+test_positive_IA_AMORTIZATION (test_events.StaticEventTests.test_positive_IA_AMORTIZATION) ... ok
+test_positive_IA_PURCHASE (test_events.StaticEventTests.test_positive_IA_PURCHASE) ... ok
+test_positive_IIT_BUSINESS (test_events.StaticEventTests.test_positive_IIT_BUSINESS) ... ok
+test_positive_IIT_WITHHOLD (test_events.StaticEventTests.test_positive_IIT_WITHHOLD) ... ok
+test_positive_INVENTORY_COUNT (test_events.StaticEventTests.test_positive_INVENTORY_COUNT) ... ok
+test_positive_INVENTORY_IN (test_events.StaticEventTests.test_positive_INVENTORY_IN) ... ok
+test_positive_INVENTORY_LOSS (test_events.StaticEventTests.test_positive_INVENTORY_LOSS) ... ok
+test_positive_INVENTORY_OUT (test_events.StaticEventTests.test_positive_INVENTORY_OUT) ... ok
+test_positive_LOAN_DRAWDOWN (test_events.StaticEventTests.test_positive_LOAN_DRAWDOWN) ... ok
+test_positive_LOAN_INTEREST (test_events.StaticEventTests.test_positive_LOAN_INTEREST) ... ok
+test_positive_LOAN_REPAYMENT (test_events.StaticEventTests.test_positive_LOAN_REPAYMENT) ... ok
+test_positive_LOW_VALUE (test_events.StaticEventTests.test_positive_LOW_VALUE) ... ok
+test_positive_MANUFACTURING_OVERHEAD (test_events.StaticEventTests.test_positive_MANUFACTURING_OVERHEAD) ... ok
+test_positive_NOTE_DISCOUNTED (test_events.StaticEventTests.test_positive_NOTE_DISCOUNTED) ... ok
+test_positive_NOTE_ENDORSED (test_events.StaticEventTests.test_positive_NOTE_ENDORSED) ... ok
+test_positive_NOTE_HONORED (test_events.StaticEventTests.test_positive_NOTE_HONORED) ... ok
+test_positive_NOTE_PAYABLE_ISSUED (test_events.StaticEventTests.test_positive_NOTE_PAYABLE_ISSUED) ... ok
+test_positive_NOTE_PAYABLE_PAID (test_events.StaticEventTests.test_positive_NOTE_PAYABLE_PAID) ... ok
+test_positive_NOTE_RECEIVED (test_events.StaticEventTests.test_positive_NOTE_RECEIVED) ... ok
+test_positive_OTHER_BUSINESS_INCOME (test_events.StaticEventTests.test_positive_OTHER_BUSINESS_INCOME) ... ok
+test_positive_OTHER_EXPENSE (test_events.StaticEventTests.test_positive_OTHER_EXPENSE) ... ok
+test_positive_OTHER_INCOME (test_events.StaticEventTests.test_positive_OTHER_INCOME) ... ok
+test_positive_OTHER_RECEIVABLE_PAYABLE (test_events.StaticEventTests.test_positive_OTHER_RECEIVABLE_PAYABLE) ... ok
+test_positive_OTHER_TAX (test_events.StaticEventTests.test_positive_OTHER_TAX) ... ok
+test_positive_PAYROLL_ACCRUAL (test_events.StaticEventTests.test_positive_PAYROLL_ACCRUAL) ... ok
+test_positive_PAYROLL_PAYMENT (test_events.StaticEventTests.test_positive_PAYROLL_PAYMENT) ... ok
+test_positive_PETTY_CASH (test_events.StaticEventTests.test_positive_PETTY_CASH) ... ok
+test_positive_PLATFORM_FEE (test_events.StaticEventTests.test_positive_PLATFORM_FEE) ... ok
+test_positive_PLATFORM_SETTLEMENT (test_events.StaticEventTests.test_positive_PLATFORM_SETTLEMENT) ... ok
+test_positive_PREPAID_EXPENSE (test_events.StaticEventTests.test_positive_PREPAID_EXPENSE) ... ok
+test_positive_PREPAYMENT (test_events.StaticEventTests.test_positive_PREPAYMENT) ... ok
+test_positive_PREPAYMENT_OFFSET (test_events.StaticEventTests.test_positive_PREPAYMENT_OFFSET) ... ok
+test_positive_PRODUCTION_COMPLETE (test_events.StaticEventTests.test_positive_PRODUCTION_COMPLETE) ... ok
+test_positive_PRODUCTION_ISSUE (test_events.StaticEventTests.test_positive_PRODUCTION_ISSUE) ... ok
+test_positive_PROFIT_APPROPRIATION (test_events.StaticEventTests.test_positive_PROFIT_APPROPRIATION) ... ok
+test_positive_PURCHASE_ESTIMATE (test_events.StaticEventTests.test_positive_PURCHASE_ESTIMATE) ... ok
+test_positive_PURCHASE_INVOICED (test_events.StaticEventTests.test_positive_PURCHASE_INVOICED) ... ok
+test_positive_PURCHASE_PAYMENT (test_events.StaticEventTests.test_positive_PURCHASE_PAYMENT) ... ok
+test_positive_PURCHASE_RETURN (test_events.StaticEventTests.test_positive_PURCHASE_RETURN) ... ok
+test_positive_RND_EXPENSE (test_events.StaticEventTests.test_positive_RND_EXPENSE) ... ok
+test_positive_SALE_DISCOUNT (test_events.StaticEventTests.test_positive_SALE_DISCOUNT) ... ok
+test_positive_SALE_INVOICED (test_events.StaticEventTests.test_positive_SALE_INVOICED) ... ok
+test_positive_SALE_RECEIPT (test_events.StaticEventTests.test_positive_SALE_RECEIPT) ... ok
+test_positive_SALE_RETURN (test_events.StaticEventTests.test_positive_SALE_RETURN) ... ok
+test_positive_SALE_SERVICE_CONFIRM (test_events.StaticEventTests.test_positive_SALE_SERVICE_CONFIRM) ... ok
+test_positive_SALE_UNINVOICED (test_events.StaticEventTests.test_positive_SALE_UNINVOICED) ... ok
+test_positive_SEVERANCE (test_events.StaticEventTests.test_positive_SEVERANCE) ... ok
+test_positive_SHAREHOLDER_LOAN (test_events.StaticEventTests.test_positive_SHAREHOLDER_LOAN) ... ok
+test_positive_SOCIAL_INSURANCE (test_events.StaticEventTests.test_positive_SOCIAL_INSURANCE) ... ok
+test_positive_STAMP_DUTY (test_events.StaticEventTests.test_positive_STAMP_DUTY) ... ok
+test_positive_SURCHARGE (test_events.StaticEventTests.test_positive_SURCHARGE) ... ok
+test_positive_THIRD_PARTY_PAYMENT (test_events.StaticEventTests.test_positive_THIRD_PARTY_PAYMENT) ... ok
+test_positive_THIRD_PARTY_RECEIPT (test_events.StaticEventTests.test_positive_THIRD_PARTY_RECEIPT) ... ok
+test_positive_TRAVEL (test_events.StaticEventTests.test_positive_TRAVEL) ... ok
+test_positive_VAT_ACCRUAL (test_events.StaticEventTests.test_positive_VAT_ACCRUAL) ... ok
+test_positive_VAT_PAYMENT (test_events.StaticEventTests.test_positive_VAT_PAYMENT) ... ok
+test_account_balances_roll_forward_current_and_ytd (test_finance_store.FinanceStoreTests.test_account_balances_roll_forward_current_and_ytd) ... ok
+test_archived_period_blocks_financial_mutation (test_finance_store.FinanceStoreTests.test_archived_period_blocks_financial_mutation) ... ok
+test_backup_restore_uses_sqlite_and_multi_instance_keeps_both_posts (test_finance_store.FinanceStoreTests.test_backup_restore_uses_sqlite_and_multi_instance_keeps_both_posts) ... ok
+test_backup_validation_and_restore (test_finance_store.FinanceStoreTests.test_backup_validation_and_restore) ... ok
+test_balanced_voucher_and_atomic_json_persistence (test_finance_store.FinanceStoreTests.test_balanced_voucher_and_atomic_json_persistence) ... ok
+test_bank_import_deduplication_and_reconciliation (test_finance_store.FinanceStoreTests.test_bank_import_deduplication_and_reconciliation) ... ok
+test_batch_invoice_and_voucher_posting_is_atomic (test_finance_store.FinanceStoreTests.test_batch_invoice_and_voucher_posting_is_atomic) ... ok
+test_cash_flow_excludes_internal_cash_transfer (test_finance_store.FinanceStoreTests.test_cash_flow_excludes_internal_cash_transfer) ... ok
+test_cash_flow_manual_override_and_review_resolution (test_finance_store.FinanceStoreTests.test_cash_flow_manual_override_and_review_resolution) ... ok
+test_cit_prepayment_period_uses_cit_frequency_not_vat (test_finance_store.FinanceStoreTests.test_cit_prepayment_period_uses_cit_frequency_not_vat) ... ok
+test_company_profile_validation_and_fixed_product_scope (test_finance_store.FinanceStoreTests.test_company_profile_validation_and_fixed_product_scope) ... ok
+test_configurable_tax_calculation (test_finance_store.FinanceStoreTests.test_configurable_tax_calculation) ... ok
+test_cross_month_duplicate_and_same_number_different_codes (test_finance_store.FinanceStoreTests.test_cross_month_duplicate_and_same_number_different_codes) ... ok
+test_depreciation_final_month_rounding_and_duplicate_prevention (test_finance_store.FinanceStoreTests.test_depreciation_final_month_rounding_and_duplicate_prevention) ... ok
+test_depreciation_final_period_absorbs_one_cent_rounding (test_finance_store.FinanceStoreTests.test_depreciation_final_period_absorbs_one_cent_rounding) ... ok
+test_direction_conflict_and_forward_sale_debit_block_filing (test_finance_store.FinanceStoreTests.test_direction_conflict_and_forward_sale_debit_block_filing) ... ok
+test_export_directory_defaults_are_portable (test_finance_store.FinanceStoreTests.test_export_directory_defaults_are_portable) ... ok
+test_export_rolls_prior_activity_into_report_period_opening (test_finance_store.FinanceStoreTests.test_export_rolls_prior_activity_into_report_period_opening) ... ok
+test_full_voucher_replace_saves_normalized_period_and_rejects_ambiguous_multi_invoice (test_finance_store.FinanceStoreTests.test_full_voucher_replace_saves_normalized_period_and_rejects_ambiguous_multi_invoice) ... ok
+test_governmental_export_does_not_include_enterprise_statements (test_finance_store.FinanceStoreTests.test_governmental_export_does_not_include_enterprise_statements) ... ok
+test_invoice_number_identity_does_not_false_block_same_batch_code (test_finance_store.FinanceStoreTests.test_invoice_number_identity_does_not_false_block_same_batch_code) ... ok
+test_invoice_registration_requires_valid_date (test_finance_store.FinanceStoreTests.test_invoice_registration_requires_valid_date) ... ok
+test_invoice_voucher_checks_net_revenue_tax_and_purchase_direction (test_finance_store.FinanceStoreTests.test_invoice_voucher_checks_net_revenue_tax_and_purchase_direction) ... ok
+test_month_end_checklist_reports_readiness (test_finance_store.FinanceStoreTests.test_month_end_checklist_reports_readiness) ... ok
+test_multi_instance_side_document_appends_do_not_overwrite_each_other (test_finance_store.FinanceStoreTests.test_multi_instance_side_document_appends_do_not_overwrite_each_other) ... ok
+test_multi_sheet_export_structure_and_formulas (test_finance_store.FinanceStoreTests.test_multi_sheet_export_structure_and_formulas) ... ok
+test_multiple_drafts_are_upserted_together (test_finance_store.FinanceStoreTests.test_multiple_drafts_are_upserted_together) ... ok
+test_new_invoice_cannot_overwrite_posted_invoice_by_explicit_id (test_finance_store.FinanceStoreTests.test_new_invoice_cannot_overwrite_posted_invoice_by_explicit_id) ... ok
+test_no_number_request_is_idempotent_and_change_is_rejected (test_finance_store.FinanceStoreTests.test_no_number_request_is_idempotent_and_change_is_rejected) ... ok
+test_normal_invoice_rejects_negative_or_mixed_sign_amounts (test_finance_store.FinanceStoreTests.test_normal_invoice_rejects_negative_or_mixed_sign_amounts) ... ok
+test_opening_balance_totals_and_validation (test_finance_store.FinanceStoreTests.test_opening_balance_totals_and_validation) ... ok
+test_opening_date_and_forced_archive_balance_gate (test_finance_store.FinanceStoreTests.test_opening_date_and_forced_archive_balance_gate) ... ok
+test_payroll_voucher_is_balanced_and_not_duplicated (test_finance_store.FinanceStoreTests.test_payroll_voucher_is_balanced_and_not_duplicated) ... ok
+test_period_override_duplicate_voucher_no_and_standard_revenue_codes (test_finance_store.FinanceStoreTests.test_period_override_duplicate_voucher_no_and_standard_revenue_codes) ... ok
+test_platform_net_settlement_classifies_cash_receipt_without_review (test_finance_store.FinanceStoreTests.test_platform_net_settlement_classifies_cash_receipt_without_review) ... ok
+test_policy_presets_are_visible_editable_and_validated (test_finance_store.FinanceStoreTests.test_policy_presets_are_visible_editable_and_validated) ... ok
+test_policy_sources_are_release_managed (test_finance_store.FinanceStoreTests.test_policy_sources_are_release_managed) ... ok
+test_posted_invoice_delete_and_partial_voucher_mutations_are_rejected (test_finance_store.FinanceStoreTests.test_posted_invoice_delete_and_partial_voucher_mutations_are_rejected) ... ok
+test_profile_isolation_and_duplicate_invoice_validation (test_finance_store.FinanceStoreTests.test_profile_isolation_and_duplicate_invoice_validation) ... ok
+test_profit_close_is_reversible_and_keeps_tax_summary (test_finance_store.FinanceStoreTests.test_profit_close_is_reversible_and_keeps_tax_summary) ... ok
+test_red_unbilled_invoice_price_tax_and_quarterly_vat (test_finance_store.FinanceStoreTests.test_red_unbilled_invoice_price_tax_and_quarterly_vat) ... ok
+test_registered_invoice_can_be_posted_exactly_once (test_finance_store.FinanceStoreTests.test_registered_invoice_can_be_posted_exactly_once) ... ok
+test_same_batch_id_conflict_and_direct_upsert_posted_are_rejected (test_finance_store.FinanceStoreTests.test_same_batch_id_conflict_and_direct_upsert_posted_are_rejected) ... ok
+test_same_invoice_cannot_be_posted_twice (test_finance_store.FinanceStoreTests.test_same_invoice_cannot_be_posted_twice) ... ok
+test_settings_reject_non_finite_tax_values (test_finance_store.FinanceStoreTests.test_settings_reject_non_finite_tax_values) ... ok
+test_signed_operation_log_survives_repair_restart_and_backup_validation (test_finance_store.FinanceStoreTests.test_signed_operation_log_survives_repair_restart_and_backup_validation) ... ok
+test_small_enterprise_forces_input_not_deductible_and_excludes_land_vat (test_finance_store.FinanceStoreTests.test_small_enterprise_forces_input_not_deductible_and_excludes_land_vat) ... ok
+test_sqlite_wal_integrity_startup_backup_rotation_and_json_repair (test_finance_store.FinanceStoreTests.test_sqlite_wal_integrity_startup_backup_rotation_and_json_repair) ... ok
+test_stale_close_and_unposted_repost_and_listener_failure (test_finance_store.FinanceStoreTests.test_stale_close_and_unposted_repost_and_listener_failure) ... ok
+test_storage_rejects_invoice_voucher_direction_and_amount_mismatch (test_finance_store.FinanceStoreTests.test_storage_rejects_invoice_voucher_direction_and_amount_mismatch) ... ok
+test_tax_adjustment_iit_stamp_duty_and_tax_accrual (test_finance_store.FinanceStoreTests.test_tax_adjustment_iit_stamp_duty_and_tax_accrual) ... ok
+test_two_code_only_invoices_are_kept_as_distinct_records (test_finance_store.FinanceStoreTests.test_two_code_only_invoices_are_kept_as_distinct_records) ... ok
+test_unposted_number_is_not_reused_and_manual_metadata_stays_strict (test_finance_store.FinanceStoreTests.test_unposted_number_is_not_reused_and_manual_metadata_stays_strict) ... ok
+test_voucher_unpost_keeps_audit_copy_and_excludes_reports (test_finance_store.FinanceStoreTests.test_voucher_unpost_keeps_audit_copy_and_excludes_reports) ... ok
+test_zero_tax_exempt_invoice_keeps_zero_tax_and_total (test_finance_store.FinanceStoreTests.test_zero_tax_exempt_invoice_keeps_zero_tax_and_total) ... ok
+test_failed_acceptance_is_rejected_even_if_workbook_matches (test_gate_contracts.GoldenGateTests.test_failed_acceptance_is_rejected_even_if_workbook_matches) ... ok
+test_migration_violation_is_rejected (test_gate_contracts.GoldenGateTests.test_migration_violation_is_rejected) ... ok
+test_missing_sheet_is_rejected_even_when_snapshot_matches (test_gate_contracts.GoldenGateTests.test_missing_sheet_is_rejected_even_when_snapshot_matches) ... ok
+test_valid_acceptance_passes (test_gate_contracts.GoldenGateTests.test_valid_acceptance_passes) ... ok
+test_preview_dialog_shows_and_confirms_full_entry (test_gui_feedback_regressions.GuiFeedbackRegressionTests.test_preview_dialog_shows_and_confirms_full_entry) ... ok
+test_red_invoice_preview_shows_reversed_entry (test_gui_feedback_regressions.GuiFeedbackRegressionTests.test_red_invoice_preview_shows_reversed_entry) ... ok
+test_settings_fixed_fields_survive_gc (test_gui_feedback_regressions.GuiFeedbackRegressionTests.test_settings_fixed_fields_survive_gc) ... ok
+test_bad_amount_grouping_is_rejected_not_multiplied (test_invoice_excel_import.TaxInvoiceExcelImportTests.test_bad_amount_grouping_is_rejected_not_multiplied) ... ok
+test_detail_only_sheet_aggregates_all_rows_into_one_invoice (test_invoice_excel_import.TaxInvoiceExcelImportTests.test_detail_only_sheet_aggregates_all_rows_into_one_invoice) ... ok
+test_detail_row_mixed_signs_and_identity_conflicts_are_blocked (test_invoice_excel_import.TaxInvoiceExcelImportTests.test_detail_row_mixed_signs_and_identity_conflicts_are_blocked) ... ok
+test_explicit_zero_total_is_not_silently_derived (test_invoice_excel_import.TaxInvoiceExcelImportTests.test_explicit_zero_total_is_not_silently_derived) ... ok
+test_groups_discount_rows_and_preserves_invoice_identifiers (test_invoice_excel_import.TaxInvoiceExcelImportTests.test_groups_discount_rows_and_preserves_invoice_identifiers) ... ok
+test_mixed_sign_invoice_row_is_blocked_before_absolute_conversion (test_invoice_excel_import.TaxInvoiceExcelImportTests.test_mixed_sign_invoice_row_is_blocked_before_absolute_conversion) ... ok
+test_reads_legacy_xls_tax_export (test_invoice_excel_import.TaxInvoiceExcelImportTests.test_reads_legacy_xls_tax_export) ... ok
+test_rejects_unrelated_workbook (test_invoice_excel_import.TaxInvoiceExcelImportTests.test_rejects_unrelated_workbook) ... ok
+test_same_invoice_number_is_retained_as_visible_duplicate (test_invoice_excel_import.TaxInvoiceExcelImportTests.test_same_invoice_number_is_retained_as_visible_duplicate) ... ok
+test_company_name_fallback_catches_platform_sale_flipped_to_purchase (test_invoice_validation.InvoiceValidationTests.test_company_name_fallback_catches_platform_sale_flipped_to_purchase) ... ok
+test_company_name_fallback_still_runs_when_tax_id_is_configured (test_invoice_validation.InvoiceValidationTests.test_company_name_fallback_still_runs_when_tax_id_is_configured) ... ok
+test_company_seller_and_buyer_tax_ids_cannot_be_flipped (test_invoice_validation.InvoiceValidationTests.test_company_seller_and_buyer_tax_ids_cannot_be_flipped) ... ok
+test_normal_sale_must_be_credit_and_purchase_must_be_debit (test_invoice_validation.InvoiceValidationTests.test_normal_sale_must_be_credit_and_purchase_must_be_debit) ... ok
+test_normal_sale_requires_revenue_subject (test_invoice_validation.InvoiceValidationTests.test_normal_sale_requires_revenue_subject) ... ok
+test_persisted_direction_conflicts_are_detected (test_invoice_validation.InvoiceValidationTests.test_persisted_direction_conflicts_are_detected) ... ok
+test_purchase_cannot_be_mapped_to_revenue_subject (test_invoice_validation.InvoiceValidationTests.test_purchase_cannot_be_mapped_to_revenue_subject) ... ok
+test_revenue_cannot_be_hidden_in_counter_subject (test_invoice_validation.InvoiceValidationTests.test_revenue_cannot_be_hidden_in_counter_subject) ... ok
+test_unrelated_both_parties_requires_explicit_direction_confirmation (test_invoice_validation.InvoiceValidationTests.test_unrelated_both_parties_requires_explicit_direction_confirmation) ... ok
+test_carry_forward_across_periods (test_ledger.BalanceTests.test_carry_forward_across_periods) ... ok
+test_periods_created (test_ledger.BalanceTests.test_periods_created) ... ok
+test_rebuild_balances_math (test_ledger.BalanceTests.test_rebuild_balances_math) ... ok
+test_rebuild_idempotent (test_ledger.BalanceTests.test_rebuild_idempotent) ... ok
+test_unposted_excluded (test_ledger.BalanceTests.test_unposted_excluded) ... ok
+test_append_and_chain (test_ledger.EventTests.test_append_and_chain) ... ok
+test_conflict_same_id_different_payload (test_ledger.EventTests.test_conflict_same_id_different_payload) ... ok
+test_default_device_id_is_scoped_to_ledger_directory (test_ledger.EventTests.test_default_device_id_is_scoped_to_ledger_directory) ... ok
+test_device_id_persisted (test_ledger.EventTests.test_device_id_persisted) ... ok
+test_event_links (test_ledger.EventTests.test_event_links) ... ok
+test_event_type_registry (test_ledger.EventTests.test_event_type_registry) ... ok
+test_idempotent_same_payload (test_ledger.EventTests.test_idempotent_same_payload) ... ok
+test_seq_isolated_per_device (test_ledger.EventTests.test_seq_isolated_per_device) ... ok
+test_migration_log_write (test_ledger.MigrationLogTests.test_migration_log_write) ... ok
+test_allocation_conservation (test_ledger.PostingTests.test_allocation_conservation) ... ok
+test_allocation_float_guard (test_ledger.PostingTests.test_allocation_float_guard) ... ok
+test_allocation_mismatch (test_ledger.PostingTests.test_allocation_mismatch) ... ok
+test_event_content_and_posted_status_are_database_immutable (test_ledger.PostingTests.test_event_content_and_posted_status_are_database_immutable) ... ok
+test_float_guard (test_ledger.PostingTests.test_float_guard) ... ok
+test_nonpositive_and_side (test_ledger.PostingTests.test_nonpositive_and_side) ... ok
+test_post_event_blocks_unbalanced (test_ledger.PostingTests.test_post_event_blocks_unbalanced) ... ok
+test_post_event_ok (test_ledger.PostingTests.test_post_event_ok) ... ok
+test_post_event_rejects_missing_voucher_wrong_event_and_partial_group (test_ledger.PostingTests.test_post_event_rejects_missing_voucher_wrong_event_and_partial_group) ... ok
+test_tampered_payload_is_detected_even_when_allocation_still_balances (test_ledger.PostingTests.test_tampered_payload_is_detected_even_when_allocation_still_balances) ... ok
+test_voucher_balance_invariant (test_ledger.PostingTests.test_voucher_balance_invariant) ... ok
+test_reopen_is_idempotent (test_ledger.SchemaTests.test_reopen_is_idempotent) ... ok
+test_schema_version (test_ledger.SchemaTests.test_schema_version) ... ok
+test_tables_exist (test_ledger.SchemaTests.test_tables_exist) ... ok
+test_ulid_format_and_order (test_ledger.SchemaTests.test_ulid_format_and_order) ... ok
+test_trace_event_and_account (test_ledger.TraceTests.test_trace_event_and_account) ... ok
+test_trace_event_treats_explicit_zero_budget_as_zero (test_ledger.TraceTests.test_trace_event_treats_explicit_zero_budget_as_zero) ... ok
+test_trace_missing (test_ledger.TraceTests.test_trace_missing) ... ok
+test_trace_posting_with_allocation (test_ledger.TraceTests.test_trace_posting_with_allocation) ... ok
+test_trace_posting_without_allocation (test_ledger.TraceTests.test_trace_posting_without_allocation) ... ok
+test_complete_year_uses_all_66_accounts (test_lifecycle_acceptance.FullLifecycleAcceptanceTests.test_complete_year_uses_all_66_accounts) ... ok
+test_solo_company_templates_are_explainable_and_account_safe (test_lifecycle_acceptance.IndustryTemplateTests.test_solo_company_templates_are_explainable_and_account_safe) ... ok
+test_chat_json_transport_and_decode_errors (test_m8_scope_depth.CloudUpdateHelperDepthTests.test_chat_json_transport_and_decode_errors) ... ok
+test_dates_urls_evidence_and_vocab_snapshot_edges (test_m8_scope_depth.CloudUpdateHelperDepthTests.test_dates_urls_evidence_and_vocab_snapshot_edges) ... ok
+test_no_store_and_policy_error_paths (test_m8_scope_depth.CloudUpdateHelperDepthTests.test_no_store_and_policy_error_paths) ... ok
+test_schedule_refresh_and_pending_settings_edges (test_m8_scope_depth.CloudUpdateHelperDepthTests.test_schedule_refresh_and_pending_settings_edges) ... ok
+test_snapshot_errors_and_malformed_rule_payload (test_m8_scope_depth.CloudUpdateHelperDepthTests.test_snapshot_errors_and_malformed_rule_payload) ... ok
+test_migration_marker_detection_and_line_helpers (test_m8_scope_depth.LedgerBridgeHelperDepthTests.test_migration_marker_detection_and_line_helpers) ... ok
+test_snapshot_and_net_map_static_helpers (test_m8_scope_depth.LedgerBridgeHelperDepthTests.test_snapshot_and_net_map_static_helpers) ... ok
+test_explicit_invoice_type_is_persisted (test_manual_entry_direction.ManualEntryDirectionTests.test_explicit_invoice_type_is_persisted) ... ok
+test_cli_main (test_migration_v1_v2.MigrationEdgeTests.test_cli_main) ... ok
+test_empty_v1_dir (test_migration_v1_v2.MigrationEdgeTests.test_empty_v1_dir) ... ok
+test_event_type_for_missing_code (test_migration_v1_v2.MigrationEdgeTests.test_event_type_for_missing_code) ... ok
+test_event_types_cover_purchase_bank_and_enterprise_close (test_migration_v1_v2.MigrationEdgeTests.test_event_types_cover_purchase_bank_and_enterprise_close) ... ok
+test_invoice_without_number (test_migration_v1_v2.MigrationEdgeTests.test_invoice_without_number) ... ok
+test_money_minor_bool (test_migration_v1_v2.MigrationEdgeTests.test_money_minor_bool) ... ok
+test_partial_existing_v2_voucher_is_detected_not_skipped (test_migration_v1_v2.MigrationEdgeTests.test_partial_existing_v2_voucher_is_detected_not_skipped) ... ok
+test_reordering_source_invoices_does_not_duplicate_documents (test_migration_v1_v2.MigrationEdgeTests.test_reordering_source_invoices_does_not_duplicate_documents) ... ok
+test_same_invoice_number_different_codes_both_preserved (test_migration_v1_v2.MigrationEdgeTests.test_same_invoice_number_different_codes_both_preserved) ... ok
+test_strict_money_and_multi_opening_snapshot_guard (test_migration_v1_v2.MigrationEdgeTests.test_strict_money_and_multi_opening_snapshot_guard) ... ok
+test_unposted_only_voucher (test_migration_v1_v2.MigrationEdgeTests.test_unposted_only_voucher) ... ok
+test_documents_have_invoice_keys (test_migration_v1_v2.MigrationTests.test_documents_have_invoice_keys) ... ok
+test_event_type_mapping (test_migration_v1_v2.MigrationTests.test_event_type_mapping) ... ok
+test_event_types_registered (test_migration_v1_v2.MigrationTests.test_event_types_registered) ... ok
+test_migrate_counts_and_amounts (test_migration_v1_v2.MigrationTests.test_migrate_counts_and_amounts) ... ok
+test_migration_log_written (test_migration_v1_v2.MigrationTests.test_migration_log_written) ... ok
+test_money_minor (test_migration_v1_v2.MigrationTests.test_money_minor) ... ok
+test_remigration_into_same_ledger_is_idempotent (test_migration_v1_v2.MigrationTests.test_remigration_into_same_ledger_is_idempotent) ... ok
+test_remigration_same_totals (test_migration_v1_v2.MigrationTests.test_remigration_same_totals) ... ok
+test_source_types_recorded (test_migration_v1_v2.MigrationTests.test_source_types_recorded) ... ok
+test_unposted_excluded_from_balances (test_migration_v1_v2.MigrationTests.test_unposted_excluded_from_balances) ... ok
+test_conservation_random (test_money.AllocateTests.test_conservation_random) ... ok
+test_negative_weight_rejected (test_money.AllocateTests.test_negative_weight_rejected) ... ok
+test_no_receiver_nonzero_total (test_money.AllocateTests.test_no_receiver_nonzero_total) ... ok
+test_single_receiver (test_money.AllocateTests.test_single_receiver) ... ok
+test_tie_break_stable (test_money.AllocateTests.test_tie_break_stable) ... ok
+test_weights_order_independent_total (test_money.AllocateTests.test_weights_order_independent_total) ... ok
+test_zero_total (test_money.AllocateTests.test_zero_total) ... ok
+test_zero_weights_rejected (test_money.AllocateTests.test_zero_weights_rejected) ... ok
+test_allocate_empty_ok_when_zero (test_money.EdgeTests.test_allocate_empty_ok_when_zero) ... ok
+test_allocate_without_keys (test_money.EdgeTests.test_allocate_without_keys) ... ok
+test_exact_minor_rejects_bool_and_float (test_money.EdgeTests.test_exact_minor_rejects_bool_and_float) ... ok
+test_money_from_text_fraction_int (test_money.EdgeTests.test_money_from_text_fraction_int) ... ok
+test_money_list_helper (test_money.EdgeTests.test_money_list_helper) ... ok
+test_money_of_and_decimal (test_money.EdgeTests.test_money_of_and_decimal) ... ok
+test_money_strict_int_errors (test_money.EdgeTests.test_money_strict_int_errors) ... ok
+test_percent_scale (test_money.EdgeTests.test_percent_scale) ... ok
+test_quantize_modes_all (test_money.EdgeTests.test_quantize_modes_all) ... ok
+test_rate_bad_text (test_money.EdgeTests.test_rate_bad_text) ... ok
+test_rate_from_rate_passthrough (test_money.EdgeTests.test_rate_from_rate_passthrough) ... ok
+test_rate_zero_denominator_text (test_money.EdgeTests.test_rate_zero_denominator_text) ... ok
+test_repr (test_money.EdgeTests.test_repr) ... ok
+test_round_units_rejects_unknown_mode_and_now_text_handles_dates (test_money.EdgeTests.test_round_units_rejects_unknown_mode_and_now_text_handles_dates) ... ok
+test_strict_integer_amount_guards (test_money.EdgeTests.test_strict_integer_amount_guards) ... ok
+test_to_fraction_decimal_and_text (test_money.EdgeTests.test_to_fraction_decimal_and_text) ... ok
+test_bool_rejected (test_money.FloatGuardTests.test_bool_rejected) ... ok
+test_float_minor_rejected (test_money.FloatGuardTests.test_float_minor_rejected) ... ok
+test_float_rate_weight_rejected (test_money.FloatGuardTests.test_float_rate_weight_rejected) ... ok
+test_float_text_rejected (test_money.FloatGuardTests.test_float_text_rejected) ... ok
+test_fraction_inexact_rejected (test_money.FloatGuardTests.test_fraction_inexact_rejected) ... ok
+test_inexact_decimal_rejected (test_money.FloatGuardTests.test_inexact_decimal_rejected) ... ok
+test_arithmetic (test_money.MoneyTests.test_arithmetic) ... ok
+test_currency_guard (test_money.MoneyTests.test_currency_guard) ... ok
+test_fraction_and_decimal (test_money.MoneyTests.test_fraction_and_decimal) ... ok
+test_from_minor (test_money.MoneyTests.test_from_minor) ... ok
+test_from_text_exact (test_money.MoneyTests.test_from_text_exact) ... ok
+test_text_format (test_money.MoneyTests.test_text_format) ... ok
+test_from_text_forms (test_money.RateTests.test_from_text_forms) ... ok
+test_mul_div (test_money.RateTests.test_mul_div) ... ok
+test_percent_text (test_money.RateTests.test_percent_text) ... ok
+test_zero_denominator (test_money.RateTests.test_zero_denominator) ... ok
+test_from_json_unknown_key_ignored (test_money.RoundingEventJsonTests.test_from_json_unknown_key_ignored) ... ok
+test_occurred_at_default (test_money.RoundingEventJsonTests.test_occurred_at_default) ... ok
+test_residual_explains (test_money.RoundingEventTests.test_residual_explains) ... ok
+test_roundtrip_json (test_money.RoundingEventTests.test_roundtrip_json) ... ok
+test_scaled_by_exact (test_money.RoundingEventTests.test_scaled_by_exact) ... ok
+test_unknown_mode (test_money.RoundingEventTests.test_unknown_mode) ... ok
+test_event_records_rule (test_money.TaxSplitTests.test_event_records_rule) ... ok
+test_identity_exact (test_money.TaxSplitTests.test_identity_exact) ... ok
+test_rounding_modes (test_money.TaxSplitTests.test_rounding_modes) ... ok
+test_tax_split_rule_version (test_money.TaxSplitTests.test_tax_split_rule_version) ... ok
+test_zero_rate (test_money.TaxSplitTests.test_zero_rate) ... ok
+test_accrual_and_payment_templates_use_correct_directions (test_natural_entry.NaturalEntryTests.test_accrual_and_payment_templates_use_correct_directions) ... ok
+test_borrowing_and_repayment_use_opposite_directions (test_natural_entry.NaturalEntryTests.test_borrowing_and_repayment_use_opposite_directions) ... ok
+test_extracts_colloquial_amount_date_and_tax (test_natural_entry.NaturalEntryTests.test_extracts_colloquial_amount_date_and_tax) ... ok
+test_missing_amount_is_rejected (test_natural_entry.NaturalEntryTests.test_missing_amount_is_rejected) ... ok
+test_owner_advance_creates_expense_and_other_payable (test_natural_entry.NaturalEntryTests.test_owner_advance_creates_expense_and_other_payable) ... ok
+test_post_plan_persists_balanced_voucher_and_invoice (test_natural_entry.NaturalEntryTests.test_post_plan_persists_balanced_voucher_and_invoice) ... ok
+test_post_plan_voucher_and_invoice_are_one_retryable_transaction (test_natural_entry.NaturalEntryTests.test_post_plan_voucher_and_invoice_are_one_retryable_transaction) ... ok
+test_unbilled_and_red_revenue_create_signed_tax_records (test_natural_entry.NaturalEntryTests.test_unbilled_and_red_revenue_create_signed_tax_records) ... ok
+test_uncollected_revenue_creates_receivable (test_natural_entry.NaturalEntryTests.test_uncollected_revenue_creates_receivable) ... ok
+test_packaged_parser_contract_uses_spawn_safe_messages (test_platform_order_excel_import.PlatformOrderExcelImportTests.test_packaged_parser_contract_uses_spawn_safe_messages) ... ok
+test_platform_order_posts_to_revenue_and_pending_settlement (test_platform_order_excel_import.PlatformOrderExcelImportTests.test_platform_order_posts_to_revenue_and_pending_settlement) ... ok
+test_reads_success_and_blocks_closed_orders (test_platform_order_excel_import.PlatformOrderExcelImportTests.test_reads_success_and_blocks_closed_orders) ... ok
+test_rejects_unrelated_workbook (test_platform_order_excel_import.PlatformOrderExcelImportTests.test_rejects_unrelated_workbook) ... ok
+test_candidate_sha256_stable (test_policy_cloud.BuildCandidateTests.test_candidate_sha256_stable) ... ok
+test_cli_local_mode (test_policy_cloud.BuildCandidateTests.test_cli_local_mode) ... ok
+test_extract_json_fenced (test_policy_cloud.BuildCandidateTests.test_extract_json_fenced) ... ok
+test_extract_json_garbage (test_policy_cloud.BuildCandidateTests.test_extract_json_garbage) ... ok
+test_extract_json_plain (test_policy_cloud.BuildCandidateTests.test_extract_json_plain) ... ok
+test_llm_candidate_unreachable (test_policy_cloud.BuildCandidateTests.test_llm_candidate_unreachable) ... ok
+test_llm_pack_accepted (test_policy_cloud.BuildCandidateTests.test_llm_pack_accepted) ... ok
+test_llm_pack_rejected_falls_back (test_policy_cloud.BuildCandidateTests.test_llm_pack_rejected_falls_back) ... ok
+test_local_fallback_when_llm_down (test_policy_cloud.BuildCandidateTests.test_local_fallback_when_llm_down) ... ok
+test_local_pack_id_is_slug (test_policy_cloud.BuildCandidateTests.test_local_pack_id_is_slug) ... ok
+test_rules_do_not_invent_vat_without_a_vat_keyword (test_policy_cloud.BuildCandidateTests.test_rules_do_not_invent_vat_without_a_vat_keyword) ... ok
+test_rules_from_text_multi_tax (test_policy_cloud.BuildCandidateTests.test_rules_from_text_multi_tax) ... ok
+test_bad_date (test_policy_cloud.ParseTests.test_bad_date) ... ok
+test_cit_rate_does_not_masquerade_as_vat_rate (test_policy_cloud.ParseTests.test_cit_rate_does_not_masquerade_as_vat_rate) ... ok
+test_comma_separated_surtax_and_vat_keep_nearest_tax_owner (test_policy_cloud.ParseTests.test_comma_separated_surtax_and_vat_keep_nearest_tax_owner) ... ok
+test_date (test_policy_cloud.ParseTests.test_date) ... ok
+test_doc_no (test_policy_cloud.ParseTests.test_doc_no) ... ok
+test_empty_text (test_policy_cloud.ParseTests.test_empty_text) ... ok
+test_expires (test_policy_cloud.ParseTests.test_expires) ... ok
+test_local_degraded_pack_carries_effective_start_and_half_open_expiry (test_policy_cloud.ParseTests.test_local_degraded_pack_carries_effective_start_and_half_open_expiry) ... ok
+test_missing_doc_no (test_policy_cloud.ParseTests.test_missing_doc_no) ... ok
+test_mixed_tax_rates_are_assigned_by_clause_not_sorted_globally (test_policy_cloud.ParseTests.test_mixed_tax_rates_are_assigned_by_clause_not_sorted_globally) ... ok
+test_multi_clause_discount_and_surtax_rates_keep_correct_owners (test_policy_cloud.ParseTests.test_multi_clause_discount_and_surtax_rates_keep_correct_owners) ... ok
+test_rate_adjustment_uses_the_new_value (test_policy_cloud.ParseTests.test_rate_adjustment_uses_the_new_value) ... ok
+test_rates_are_fractions (test_policy_cloud.ParseTests.test_rates_are_fractions) ... ok
+test_tax_keyword (test_policy_cloud.ParseTests.test_tax_keyword) ... ok
+test_threshold_prefers_taxable_income_over_employee_count (test_policy_cloud.ParseTests.test_threshold_prefers_taxable_income_over_employee_count) ... ok
+test_threshold_units_are_canonicalized_to_yuan (test_policy_cloud.ParseTests.test_threshold_units_are_canonicalized_to_yuan) ... ok
+test_threshold_wan_yuan (test_policy_cloud.ParseTests.test_threshold_wan_yuan) ... ok
+test_title (test_policy_cloud.ParseTests.test_title) ... ok
+test_all_kinds_known (test_policy_cloud.ValidatorTests.test_all_kinds_known) ... ok
+test_basis_bad_date (test_policy_cloud.ValidatorTests.test_basis_bad_date) ... ok
+test_basis_bad_doc_no_format (test_policy_cloud.ValidatorTests.test_basis_bad_doc_no_format) ... ok
+test_basis_doc_no_out_of_range (test_policy_cloud.ValidatorTests.test_basis_doc_no_out_of_range) ... ok
+test_basis_expires_before_date (test_policy_cloud.ValidatorTests.test_basis_expires_before_date) ... ok
+test_basis_hallucinated_key (test_policy_cloud.ValidatorTests.test_basis_hallucinated_key) ... ok
+test_basis_missing_date (test_policy_cloud.ValidatorTests.test_basis_missing_date) ... ok
+test_basis_missing_doc_no (test_policy_cloud.ValidatorTests.test_basis_missing_doc_no) ... ok
+test_body_hallucinated_key (test_policy_cloud.ValidatorTests.test_body_hallucinated_key) ... ok
+test_doc_year_after_issued (test_policy_cloud.ValidatorTests.test_doc_year_after_issued) ... ok
+test_duplicate_rule_id (test_policy_cloud.ValidatorTests.test_duplicate_rule_id) ... ok
+test_empty_basis (test_policy_cloud.ValidatorTests.test_empty_basis) ... ok
+test_empty_body (test_policy_cloud.ValidatorTests.test_empty_body) ... ok
+test_empty_rules (test_policy_cloud.ValidatorTests.test_empty_rules) ... ok
+test_executable_threshold_rejects_missing_or_non_yuan_unit (test_policy_cloud.ValidatorTests.test_executable_threshold_rejects_missing_or_non_yuan_unit) ... ok
+test_good_pack_passes (test_policy_cloud.ValidatorTests.test_good_pack_passes) ... ok
+test_hallucinated_doc_year (test_policy_cloud.ValidatorTests.test_hallucinated_doc_year) ... ok
+test_hallucinated_pack_key (test_policy_cloud.ValidatorTests.test_hallucinated_pack_key) ... ok
+test_missing_effective_from (test_policy_cloud.ValidatorTests.test_missing_effective_from) ... ok
+test_missing_issued_at (test_policy_cloud.ValidatorTests.test_missing_issued_at) ... ok
+test_missing_pack_id (test_policy_cloud.ValidatorTests.test_missing_pack_id) ... ok
+test_missing_version (test_policy_cloud.ValidatorTests.test_missing_version) ... ok
+test_not_dict (test_policy_cloud.ValidatorTests.test_not_dict) ... ok
+test_old_doc_no_still_allowed (test_policy_cloud.ValidatorTests.test_old_doc_no_still_allowed) ... ok
+test_pack_effective_before_issued (test_policy_cloud.ValidatorTests.test_pack_effective_before_issued) ... ok
+test_policy_window_missing_expires (test_policy_cloud.ValidatorTests.test_policy_window_missing_expires) ... ok
+test_qualification_missing_applies_to (test_policy_cloud.ValidatorTests.test_qualification_missing_applies_to) ... ok
+test_rule_effective_before_issued (test_policy_cloud.ValidatorTests.test_rule_effective_before_issued) ... ok
+test_rule_hallucinated_key (test_policy_cloud.ValidatorTests.test_rule_hallucinated_key) ... ok
+test_rule_to_before_from (test_policy_cloud.ValidatorTests.test_rule_to_before_from) ... ok
+test_tax_rate_missing (test_policy_cloud.ValidatorTests.test_tax_rate_missing) ... ok
+test_tax_rate_negative (test_policy_cloud.ValidatorTests.test_tax_rate_negative) ... ok
+test_tax_rate_over_range (test_policy_cloud.ValidatorTests.test_tax_rate_over_range) ... ok
+test_tax_rate_unparsable (test_policy_cloud.ValidatorTests.test_tax_rate_unparsable) ... ok
+test_threshold_bad_unit (test_policy_cloud.ValidatorTests.test_threshold_bad_unit) ... ok
+test_threshold_missing (test_policy_cloud.ValidatorTests.test_threshold_missing) ... ok
+test_threshold_out_of_range (test_policy_cloud.ValidatorTests.test_threshold_out_of_range) ... ok
+test_unknown_kind (test_policy_cloud.ValidatorTests.test_unknown_kind) ... ok
+test_unknown_rule_id (test_policy_cloud.ValidatorTests.test_unknown_rule_id) ... ok
+test_all_kinds_accepted (test_policy_pack.PackStoreTests.test_all_kinds_accepted) ... ok
+test_apply_missing_effective_from (test_policy_pack.PackStoreTests.test_apply_missing_effective_from) ... ok
+test_apply_rolls_previous_pack (test_policy_pack.PackStoreTests.test_apply_rolls_previous_pack) ... ok
+test_apply_unknown_pack (test_policy_pack.PackStoreTests.test_apply_unknown_pack) ... ok
+test_audit_chain_break_detected (test_policy_pack.PackStoreTests.test_audit_chain_break_detected) ... ok
+test_audit_chain_complete (test_policy_pack.PackStoreTests.test_audit_chain_complete) ... ok
+test_audit_records_actor_and_detail (test_policy_pack.PackStoreTests.test_audit_records_actor_and_detail) ... ok
+test_basis_problems (test_policy_pack.PackStoreTests.test_basis_problems) ... ok
+test_basis_rows (test_policy_pack.PackStoreTests.test_basis_rows) ... ok
+test_cli (test_policy_pack.PackStoreTests.test_cli) ... ok
+test_confirm_applies_pack_and_rules (test_policy_pack.PackStoreTests.test_confirm_applies_pack_and_rules) ... ok
+test_confirm_invalid_raises (test_policy_pack.PackStoreTests.test_confirm_invalid_raises) ... ok
+test_confirm_is_all_or_nothing_when_second_rule_fails (test_policy_pack.PackStoreTests.test_confirm_is_all_or_nothing_when_second_rule_fails) ... ok
+test_confirm_twice_raises (test_policy_pack.PackStoreTests.test_confirm_twice_raises) ... ok
+test_different_pack_id_same_version_ok (test_policy_pack.PackStoreTests.test_different_pack_id_same_version_ok) ... ok
+test_duplicate_version_conflict_detected (test_policy_pack.PackStoreTests.test_duplicate_version_conflict_detected) ... ok
+test_empty_rules (test_policy_pack.PackStoreTests.test_empty_rules) ... ok
+test_exact_reverse_binds_current_pack_and_rejects_later_rule_version (test_policy_pack.PackStoreTests.test_exact_reverse_binds_current_pack_and_rejects_later_rule_version) ... ok
+test_export_roundtrip (test_policy_pack.PackStoreTests.test_export_roundtrip) ... ok
+test_export_unknown_raises (test_policy_pack.PackStoreTests.test_export_unknown_raises) ... ok
+test_impact_computes_deltas (test_policy_pack.PackStoreTests.test_impact_computes_deltas) ... ok
+test_impact_empty_ledger (test_policy_pack.PackStoreTests.test_impact_empty_ledger) ... ok
+test_import_is_idempotent_for_same_sha (test_policy_pack.PackStoreTests.test_import_is_idempotent_for_same_sha) ... ok
+test_import_pack_stores_basis_and_rules (test_policy_pack.PackStoreTests.test_import_pack_stores_basis_and_rules) ... ok
+test_import_then_apply_rechecks_rule_type_fields_and_dates (test_policy_pack.PackStoreTests.test_import_then_apply_rechecks_rule_type_fields_and_dates) ... ok
+test_missing_fields (test_policy_pack.PackStoreTests.test_missing_fields) ... ok
+test_offline_import_equals_cloud (test_policy_pack.PackStoreTests.test_offline_import_equals_cloud) ... ok
+test_propose_invalid_stays_pending_but_not_confirmable (test_policy_pack.PackStoreTests.test_propose_invalid_stays_pending_but_not_confirmable) ... ok
+test_propose_valid_is_confirmable (test_policy_pack.PackStoreTests.test_propose_valid_is_confirmable) ... ok
+test_rate_range_and_parse (test_policy_pack.PackStoreTests.test_rate_range_and_parse) ... ok
+test_reject (test_policy_pack.PackStoreTests.test_reject) ... ok
+test_reject_non_pending_raises (test_policy_pack.PackStoreTests.test_reject_non_pending_raises) ... ok
+test_replay_by_event_date (test_policy_pack.PackStoreTests.test_replay_by_event_date) ... ok
+test_rollback_restores_previous_values (test_policy_pack.PackStoreTests.test_rollback_restores_previous_values) ... ok
+test_rule_for_unknown (test_policy_pack.PackStoreTests.test_rule_for_unknown) ... ok
+test_rule_history_ordering (test_policy_pack.PackStoreTests.test_rule_history_ordering) ... ok
+test_rule_kind_binding_rejects_rate_leak_and_non_executable_combination (test_policy_pack.PackStoreTests.test_rule_kind_binding_rejects_rate_leak_and_non_executable_combination) ... ok
+test_rule_level_effective_window_is_respected (test_policy_pack.PackStoreTests.test_rule_level_effective_window_is_respected) ... ok
+test_rule_missing_id_or_kind_or_body (test_policy_pack.PackStoreTests.test_rule_missing_id_or_kind_or_body) ... ok
+test_same_pack_id_cannot_be_reused_for_different_version (test_policy_pack.PackStoreTests.test_same_pack_id_cannot_be_reused_for_different_version) ... ok
+test_same_version_different_content_rejected (test_policy_pack.PackStoreTests.test_same_version_different_content_rejected) ... ok
+test_sha256_is_canonical_and_stable (test_policy_pack.PackStoreTests.test_sha256_is_canonical_and_stable) ... ok
+test_subject_map_unknown_account (test_policy_pack.PackStoreTests.test_subject_map_unknown_account) ... ok
+test_threshold_must_be_integer_minor (test_policy_pack.PackStoreTests.test_threshold_must_be_integer_minor) ... ok
+test_threshold_policy_contract_executes_end_to_end (test_policy_pack.PackStoreTests.test_threshold_policy_contract_executes_end_to_end) ... ok
+test_two_devices_same_pack (test_policy_pack.PackStoreTests.test_two_devices_same_pack) ... ok
+test_unknown_candidate (test_policy_pack.PackStoreTests.test_unknown_candidate) ... ok
+test_valid_pack_passes (test_policy_pack.PackStoreTests.test_valid_pack_passes) ... ok
+test_validate_rejects_non_object_pack_rules_and_basis_entries (test_policy_pack.PackStoreTests.test_validate_rejects_non_object_pack_rules_and_basis_entries) ... ok
+test_vat_rate_only_update_preserves_exemption_thresholds (test_policy_pack.PackStoreTests.test_vat_rate_only_update_preserves_exemption_thresholds) ... ok
+test_warning_when_differs_from_current_rule (test_policy_pack.PackStoreTests.test_warning_when_differs_from_current_rule) ... ok
+test_all_electronic_invoice_ocr_lines_assign_parties_by_section (test_profiles_and_ocr.AccountingProfileTests.test_all_electronic_invoice_ocr_lines_assign_parties_by_section) ... ok
+test_all_electronic_invoice_text_layer_with_detached_values (test_profiles_and_ocr.AccountingProfileTests.test_all_electronic_invoice_text_layer_with_detached_values) ... ok
+test_enterprise_three_layer_rules_only_auto_post_certain_terms (test_profiles_and_ocr.AccountingProfileTests.test_enterprise_three_layer_rules_only_auto_post_certain_terms) ... ok
+test_invoice_identity_blocks_same_all_electronic_invoice_number (test_profiles_and_ocr.AccountingProfileTests.test_invoice_identity_blocks_same_all_electronic_invoice_number) ... ok
+test_pdf_invoice_extracts_text_layer_or_ocr (test_profiles_and_ocr.AccountingProfileTests.test_pdf_invoice_extracts_text_layer_or_ocr) ... ok
+test_project_uses_only_small_enterprise_rules_and_data (test_profiles_and_ocr.AccountingProfileTests.test_project_uses_only_small_enterprise_rules_and_data) ... ok
+test_rapidocr_extracts_invoice_fields (test_profiles_and_ocr.AccountingProfileTests.test_rapidocr_extracts_invoice_fields) ... ok
+test_software_subscription_routes_to_office_expense (test_profiles_and_ocr.AccountingProfileTests.test_software_subscription_routes_to_office_expense) ... ok
+test_vocab_edit_helpers_preserve_metadata_and_normalize_terms (test_profiles_and_ocr.AccountingProfileTests.test_vocab_edit_helpers_preserve_metadata_and_normalize_terms) ... ok
+test_vocab_layer_helpers_support_v1_and_v2_and_resolve_conflicts (test_profiles_and_ocr.AccountingProfileTests.test_vocab_layer_helpers_support_v1_and_v2_and_resolve_conflicts) ... ok
+test_all_66_accounts_have_fixed_semantic_regressions (test_profiles_and_ocr.SemanticRoutingTests.test_all_66_accounts_have_fixed_semantic_regressions) ... ok
+test_colloquial_layer_is_not_treated_as_a_certain_rule (test_profiles_and_ocr.SemanticRoutingTests.test_colloquial_layer_is_not_treated_as_a_certain_rule) ... ok
+test_enterprise_colloquial_business_flow_uses_full_ai_categories (test_profiles_and_ocr.SemanticRoutingTests.test_enterprise_colloquial_business_flow_uses_full_ai_categories) ... ok
+test_industry_template_and_invalid_subject_never_fallback_to_cash (test_profiles_and_ocr.SemanticRoutingTests.test_industry_template_and_invalid_subject_never_fallback_to_cash) ... ok
+test_model_malformed_json_raises_semantic_error (test_profiles_and_ocr.SemanticRoutingTests.test_model_malformed_json_raises_semantic_error) ... ok
+test_model_transport_error_is_propagated_not_disguised_as_no_match (test_profiles_and_ocr.SemanticRoutingTests.test_model_transport_error_is_propagated_not_disguised_as_no_match) ... ok
+test_platform_compound_activities_map_without_brand_only_autopost (test_profiles_and_ocr.SemanticRoutingTests.test_platform_compound_activities_map_without_brand_only_autopost) ... ok
+test_platform_net_settlement_requires_multi_subject_review (test_profiles_and_ocr.SemanticRoutingTests.test_platform_net_settlement_requires_multi_subject_review) ... ok
+test_ranked_category_prompt_fits_context_budget (test_profiles_and_ocr.SemanticRoutingTests.test_ranked_category_prompt_fits_context_budget) ... ok
+test_rule_miss_goes_directly_to_ai_with_all_categories (test_profiles_and_ocr.SemanticRoutingTests.test_rule_miss_goes_directly_to_ai_with_all_categories) ... ok
+test_export_from_projected_store (test_projection.ExportBridgeTests.test_export_from_projected_store) ... ok
+test_pack_basis_merged (test_projection.PolicyBasisProjectionTests.test_pack_basis_merged) ... ok
+test_retired_pack_still_listed (test_projection.PolicyBasisProjectionTests.test_retired_pack_still_listed) ... ok
+test_same_doc_no_deduped (test_projection.PolicyBasisProjectionTests.test_same_doc_no_deduped) ... ok
+test_without_packs_unchanged (test_projection.PolicyBasisProjectionTests.test_without_packs_unchanged) ... ok
+test_build_store_uses_enterprise_profile (test_projection.ProjectionUnitTests.test_build_store_uses_enterprise_profile) ... ok
+test_cli_writes_docs (test_projection.ProjectionUnitTests.test_cli_writes_docs) ... ok
+test_empty_ledger_projects_clean (test_projection.ProjectionUnitTests.test_empty_ledger_projects_clean) ... ok
+test_missing_v1_side_files_tolerated (test_projection.ProjectionUnitTests.test_missing_v1_side_files_tolerated)
+没有侧表文档时，投影只写空列表，不报错。 ... ok
+test_opening_derived_from_events_when_no_docs (test_projection.ProjectionUnitTests.test_opening_derived_from_events_when_no_docs) ... ok
+test_opening_event_excluded_from_journal (test_projection.ProjectionUnitTests.test_opening_event_excluded_from_journal) ... ok
+test_origin_id_preserved_else_stable_hash (test_projection.ProjectionUnitTests.test_origin_id_preserved_else_stable_hash) ... ok
+test_origin_rows_from_events_are_deterministic (test_projection.ProjectionUnitTests.test_origin_rows_from_events_are_deterministic) ... ok
+test_source_mapping (test_projection.ProjectionUnitTests.test_source_mapping) ... ok
+test_stable_id_is_deterministic_and_distinct (test_projection.ProjectionUnitTests.test_stable_id_is_deterministic_and_distinct) ... ok
+test_subject_label_preserved_and_falls_back (test_projection.ProjectionUnitTests.test_subject_label_preserved_and_falls_back) ... ok
+test_tax_period_key_and_cf_category_carried (test_projection.ProjectionUnitTests.test_tax_period_key_and_cf_category_carried) ... ok
+test_migration_kept_everything (test_projection.RoundTripTests.test_migration_kept_everything) ... ok
+test_projection_counts (test_projection.RoundTripTests.test_projection_counts) ... ok
+test_round_trip_is_deterministic (test_projection.RoundTripTests.test_round_trip_is_deterministic) ... ok
+test_sheet_set_identical (test_projection.RoundTripTests.test_sheet_set_identical) ... ok
+test_workbook_opens_with_projected_store (test_projection.RoundTripTests.test_workbook_opens_with_projected_store) ... ok
+test_zero_diff_against_golden (test_projection.RoundTripTests.test_zero_diff_against_golden) ... ok
+test_auto_number_after_explicit_gap_and_prefix_limit (test_release_accounting.FinalAuditTests.test_auto_number_after_explicit_gap_and_prefix_limit) ... ok
+test_bad_merge_releases_connection_and_does_not_acknowledge_missing_prefix (test_release_accounting.FinalAuditTests.test_bad_merge_releases_connection_and_does_not_acknowledge_missing_prefix) ... ok
+test_low_seq_missing_previous_digest_is_not_accepted (test_release_accounting.FinalAuditTests.test_low_seq_missing_previous_digest_is_not_accepted) ... ok
+test_partial_policy_schema_can_resume (test_release_accounting.FinalAuditTests.test_partial_policy_schema_can_resume) ... ok
+test_percent_and_per_mille (test_release_accounting.FinalAuditTests.test_percent_and_per_mille) ... ok
+test_posted_flags_do_not_bypass_balance_or_period_checks (test_release_accounting.FinalAuditTests.test_posted_flags_do_not_bypass_balance_or_period_checks) ... ok
+test_rereading_pending_v1_preserves_unobserved_write (test_release_accounting.FinalAuditTests.test_rereading_pending_v1_preserves_unobserved_write) ... ok
+test_same_amount_same_day_is_not_a_business_key (test_release_accounting.FinalAuditTests.test_same_amount_same_day_is_not_a_business_key) ... ok
+test_stale_pending_candidate_cannot_restore_an_old_threshold (test_release_accounting.FinalAuditTests.test_stale_pending_candidate_cannot_restore_an_old_threshold) ... ok
+test_unpost_repost_and_retry (test_release_accounting.FinalAuditTests.test_unpost_repost_and_retry) ... ok
+test_old_value_before_marker_remains_supported (test_release_cloud.FinalCloudAuditTests.test_old_value_before_marker_remains_supported) ... ok
+test_seed_cannot_bypass_existing_policy_with_long_term_rule (test_release_cloud.FinalCloudAuditTests.test_seed_cannot_bypass_existing_policy_with_long_term_rule) ... ok
+test_unrelated_unmarked_rate_blocks_adjustment_selection (test_release_cloud.FinalCloudAuditTests.test_unrelated_unmarked_rate_blocks_adjustment_selection) ... ok
+test_unrelated_updates_do_not_mutate_baseline_rule (test_release_cloud.FinalCloudAuditTests.test_unrelated_updates_do_not_mutate_baseline_rule) ... ok
+test_all_postings_traced (test_reporting.FullCycleTraceTests.test_all_postings_traced) ... ok
+test_amounts_match_balances (test_reporting.FullCycleTraceTests.test_amounts_match_balances) ... ok
+test_event_index_covers_events (test_reporting.FullCycleTraceTests.test_event_index_covers_events) ... ok
+test_memo_and_labels_present (test_reporting.FullCycleTraceTests.test_memo_and_labels_present) ... ok
+test_account_trace_event_ids (test_reporting.TracerTests.test_account_trace_event_ids) ... ok
+test_active_accounts_includes_period_accounts (test_reporting.TracerTests.test_active_accounts_includes_period_accounts) ... ok
+test_allocations_and_links_visible (test_reporting.TracerTests.test_allocations_and_links_visible) ... ok
+test_cli (test_reporting.TracerTests.test_cli) ... ok
+test_cli_all_periods (test_reporting.TracerTests.test_cli_all_periods) ... ok
+test_every_trace_row_reaches_an_event (test_reporting.TracerTests.test_every_trace_row_reaches_an_event) ... ok
+test_export_empty_ledger (test_reporting.TracerTests.test_export_empty_ledger) ... ok
+test_export_trace_workbook (test_reporting.TracerTests.test_export_trace_workbook) ... ok
+test_one_cent_trace (test_reporting.TracerTests.test_one_cent_trace) ... ok
+test_one_cent_trace_missing_raises (test_reporting.TracerTests.test_one_cent_trace_missing_raises) ... ok
+test_period_filter (test_reporting.TracerTests.test_period_filter) ... ok
+test_trace_event_chain (test_reporting.TracerTests.test_trace_event_chain) ... ok
+test_trace_event_missing_raises (test_reporting.TracerTests.test_trace_event_missing_raises) ... ok
+test_trace_rows_cover_every_posting (test_reporting.TracerTests.test_trace_rows_cover_every_posting) ... ok
+test_trace_rows_sum_to_balances (test_reporting.TracerTests.test_trace_rows_sum_to_balances) ... ok
+test_amortization_note_and_unpaid_directions_are_symmetric (test_round7_regressions.Round7NaturalEntryTests.test_amortization_note_and_unpaid_directions_are_symmetric) ... ok
+test_amounts_fail_closed_for_false_mixed_and_negative_values (test_round7_regressions.Round7NaturalEntryTests.test_amounts_fail_closed_for_false_mixed_and_negative_values) ... ok
+test_edited_plan_is_rejected_before_any_storage_call (test_round7_regressions.Round7NaturalEntryTests.test_edited_plan_is_rejected_before_any_storage_call) ... ok
+test_identical_descriptions_get_distinct_independent_request_ids (test_round7_regressions.Round7NaturalEntryTests.test_identical_descriptions_get_distinct_independent_request_ids) ... ok
+test_no_invoice_request_is_atomic_and_rejects_same_id_different_payload (test_round7_regressions.Round7NaturalEntryTests.test_no_invoice_request_is_atomic_and_rejects_same_id_different_payload) ... ok
+test_preview_and_post_use_same_tax_lines_for_ordinary_and_special_invoice (test_round7_regressions.Round7NaturalEntryTests.test_preview_and_post_use_same_tax_lines_for_ordinary_and_special_invoice) ... ok
+test_price_tax_consistency_rejects_zero_and_conflicting_labels (test_round7_regressions.Round7NaturalEntryTests.test_price_tax_consistency_rejects_zero_and_conflicting_labels) ... ok
+test_concurrent_import_never_overwrites_committed_pack (test_round7_regressions.Round7PolicyTests.test_concurrent_import_never_overwrites_committed_pack) ... ok
+test_model_dates_are_bound_to_source_and_ambiguous_regions_fail (test_round7_regressions.Round7PolicyTests.test_model_dates_are_bound_to_source_and_ambiguous_regions_fail) ... ok
+test_multilevel_exact_rollback_succeeds_and_independent_change_blocks (test_round7_regressions.Round7PolicyTests.test_multilevel_exact_rollback_succeeds_and_independent_change_blocks) ... ok
+test_public_projection_never_commits_caller_transaction (test_round7_regressions.Round7PolicyTests.test_public_projection_never_commits_caller_transaction) ... ok
+test_threshold_contract_is_strict_across_entrances (test_round7_regressions.Round7PolicyTests.test_threshold_contract_is_strict_across_entrances) ... ok
+test_bridge_forces_review_without_tag_index (test_round7_regressions.Round7SemanticTests.test_bridge_forces_review_without_tag_index) ... ok
+test_default_catalog_entry_drops_unknown_codes (test_round7_regressions.Round7SemanticTests.test_default_catalog_entry_drops_unknown_codes) ... ok
+test_hidden_detail_and_reversed_fields_are_rejected (test_round7_regressions.Round7SemanticTests.test_hidden_detail_and_reversed_fields_are_rejected) ... ok
+test_negative_disambiguation_keeps_independent_amount_business (test_round7_regressions.Round7SemanticTests.test_negative_disambiguation_keeps_independent_amount_business) ... ok
+test_only_first_match_still_blocks_multi_business_without_punctuation (test_round7_regressions.Round7SemanticTests.test_only_first_match_still_blocks_multi_business_without_punctuation) ... ok
+test_pure_retrieval_l3_and_forced_l1_are_not_posting_eligible (test_round7_regressions.Round7SemanticTests.test_pure_retrieval_l3_and_forced_l1_are_not_posting_eligible) ... ok
+test_reload_rejects_ordinary_invalidation_and_trigger_shape_change (test_round7_regressions.Round7SemanticTests.test_reload_rejects_ordinary_invalidation_and_trigger_shape_change) ... ok
+test_resume_reuses_verified_batches_and_snapshot_binds_catalog (test_round7_regressions.Round7SemanticTests.test_resume_reuses_verified_batches_and_snapshot_binds_catalog) ... ok
+test_review_status_is_an_explicit_allow_list (test_round7_regressions.Round7SemanticTests.test_review_status_is_an_explicit_allow_list) ... ok
+test_whitelisted_term_cannot_add_unapproved_route (test_round7_regressions.Round7SemanticTests.test_whitelisted_term_cannot_add_unapproved_route) ... ok
+test_chinese_decimals_mixed_currency_and_unicode_negatives (test_round8_regressions.Round8NaturalAndSubmitTests.test_chinese_decimals_mixed_currency_and_unicode_negatives) ... ok
+test_explicit_net_rejects_extra_unlabelled_settlement_amount (test_round8_regressions.Round8NaturalAndSubmitTests.test_explicit_net_rejects_extra_unlabelled_settlement_amount) ... ok
+test_non_cash_business_templates_and_tax_payment_submit (test_round8_regressions.Round8NaturalAndSubmitTests.test_non_cash_business_templates_and_tax_payment_submit) ... ok
+test_red_revenue_direction_and_invoice_type_share_the_same_words (test_round8_regressions.Round8NaturalAndSubmitTests.test_red_revenue_direction_and_invoice_type_share_the_same_words) ... ok
+test_request_namespace_is_shared_and_concurrent_retry_is_single_voucher (test_round8_regressions.Round8NaturalAndSubmitTests.test_request_namespace_is_shared_and_concurrent_retry_is_single_voucher) ... ok
+test_reversal_templates_survive_non_revenue_red_guard (test_round8_regressions.Round8NaturalAndSubmitTests.test_reversal_templates_survive_non_revenue_red_guard) ... ok
+test_submit_validates_roles_sides_and_declared_counter_subject (test_round8_regressions.Round8NaturalAndSubmitTests.test_submit_validates_roles_sides_and_declared_counter_subject) ... ok
+test_unknown_invoice_type_cannot_create_deductible_input_tax (test_round8_regressions.Round8NaturalAndSubmitTests.test_unknown_invoice_type_cannot_create_deductible_input_tax) ... ok
+test_bad_checkpoint_metadata_is_rebuilt_not_raised (test_round8_regressions.Round8SemanticTests.test_bad_checkpoint_metadata_is_rebuilt_not_raised) ... ok
+test_batch_input_identity_includes_negative_and_review_revision (test_round8_regressions.Round8SemanticTests.test_batch_input_identity_includes_negative_and_review_revision) ... ok
+test_category_metadata_survives_derived_rebuild_and_unknown_manual_routes_drop (test_round8_regressions.Round8SemanticTests.test_category_metadata_survives_derived_rebuild_and_unknown_manual_routes_drop) ... ok
+test_category_tag_edges_do_not_cross_pollinate (test_round8_regressions.Round8SemanticTests.test_category_tag_edges_do_not_cross_pollinate) ... ok
+test_equal_amount_businesses_are_review_not_compressed (test_round8_regressions.Round8SemanticTests.test_equal_amount_businesses_are_review_not_compressed) ... ok
+test_one_eligible_rule_and_bridge_results_are_not_auto_eligible (test_round8_regressions.Round8SemanticTests.test_one_eligible_rule_and_bridge_results_are_not_auto_eligible) ... ok
+test_reload_uses_new_catalog_snapshot_not_old_catalog (test_round8_regressions.Round8SemanticTests.test_reload_uses_new_catalog_snapshot_not_old_catalog) ... ok
+test_semantic_payload_keeps_explicit_null_review_status (test_round8_regressions.Round8SemanticTests.test_semantic_payload_keeps_explicit_null_review_status) ... ok
+test_protected_generated_voucher_cannot_be_rewritten_by_full_replace (test_round9_regressions.Round9LedgerRegressionTests.test_protected_generated_voucher_cannot_be_rewritten_by_full_replace) ... ok
+test_request_history_round_trips_through_migration_and_projection (test_round9_regressions.Round9LedgerRegressionTests.test_request_history_round_trips_through_migration_and_projection) ... ok
+test_reversal_uses_posted_effective_balance_and_rejects_over_reversal (test_round9_regressions.Round9LedgerRegressionTests.test_reversal_uses_posted_effective_balance_and_rejects_over_reversal) ... ok
+test_tax_union_does_not_double_count_or_mark_plain_revenue_as_special (test_round9_regressions.Round9LedgerRegressionTests.test_tax_union_does_not_double_count_or_mark_plain_revenue_as_special) ... ok
+test_correction_replay_false_retry_repairs_its_derived_postings (test_round9_regressions.Round9SyncRegressionTests.test_correction_replay_false_retry_repairs_its_derived_postings) ... ok
+test_r9_p0_01_correction_without_parent_stages_until_parent_arrives (test_round9_regressions.Round9SyncRegressionTests.test_r9_p0_01_correction_without_parent_stages_until_parent_arrives) ... ok
+test_r9_p0_02_sequence_gap_and_failed_middle_event_never_poison_ledger (test_round9_regressions.Round9SyncRegressionTests.test_r9_p0_02_sequence_gap_and_failed_middle_event_never_poison_ledger) ... ok
+test_r9_p0_03_sync_migration_log_cannot_mark_v1_as_migrated (test_round9_regressions.Round9SyncRegressionTests.test_r9_p0_03_sync_migration_log_cannot_mark_v1_as_migrated) ... ok
+test_r9_p0_04_duplicate_invoice_across_devices_conflicts_once_and_resolves (test_round9_regressions.Round9SyncRegressionTests.test_r9_p0_04_duplicate_invoice_across_devices_conflicts_once_and_resolves) ... ok
+test_resolved_payload_conflict_remote_reverses_real_local_event (test_round9_regressions.Round9SyncRegressionTests.test_resolved_payload_conflict_remote_reverses_real_local_event) ... ok
+test_backup_contains_v2_ledger_and_restore_round_trips_it (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_backup_contains_v2_ledger_and_restore_round_trips_it) ... ok
+test_batch_sources_survive_projection_for_confirmed_counter (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_batch_sources_survive_projection_for_confirmed_counter) ... ok
+test_bridge_append_group_rolls_back_all_rows_on_error (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_bridge_append_group_rolls_back_all_rows_on_error) ... ok
+test_bridge_keeps_unposted_group_draft_and_never_repaints_it_posted (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_bridge_keeps_unposted_group_draft_and_never_repaints_it_posted) ... ok
+test_cross_month_same_amount_rebuilds_old_and_new_period (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_cross_month_same_amount_rebuilds_old_and_new_period) ... ok
+test_deleting_legacy_voucher_appends_one_zeroing_adjustment (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_deleting_legacy_voucher_appends_one_zeroing_adjustment) ... ok
+test_legacy_edit_of_v2_voucher_adds_append_only_adjustment (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_legacy_edit_of_v2_voucher_adds_append_only_adjustment) ... ok
+test_legacy_voucher_is_mirrored_to_v2_without_duplicate_on_refresh (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_legacy_voucher_is_mirrored_to_v2_without_duplicate_on_refresh) ... ok
+test_metadata_only_edit_is_preserved_without_duplicate_adjustments (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_metadata_only_edit_is_preserved_without_duplicate_adjustments) ... ok
+test_money_helpers_reject_invalid_amounts_and_callback_fires (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_money_helpers_reject_invalid_amounts_and_callback_fires) ... ok
+test_natural_language_expense_is_not_recorded_as_adjustment (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_natural_language_expense_is_not_recorded_as_adjustment) ... ok
+test_opening_balance_survives_bridge_sync_and_balance_rebuild (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_opening_balance_survives_bridge_sync_and_balance_rebuild) ... ok
+test_pending_v2_sync_is_replayed_before_reopen_projection (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_pending_v2_sync_is_replayed_before_reopen_projection) ... ok
+test_repeated_sync_after_edit_does_not_duplicate_adjustments (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_repeated_sync_after_edit_does_not_duplicate_adjustments) ... ok
+test_restore_second_stage_failure_rolls_back_both_databases (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_restore_second_stage_failure_rolls_back_both_databases) ... ok
+test_side_documents_and_invoice_metadata_are_mirrored (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_side_documents_and_invoice_metadata_are_mirrored) ... ok
+test_tampered_v2_snapshot_in_backup_is_rejected (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_tampered_v2_snapshot_in_backup_is_rejected) ... ok
+test_v2_posting_is_visible_to_legacy_store_and_survives_reopen (test_runtime_ledger_bridge.RuntimeLedgerBridgeTests.test_v2_posting_is_visible_to_legacy_store_and_survives_reopen) ... ok
+test_all_negative_candidates_do_not_resurrect (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_all_negative_candidates_do_not_resurrect) ... ok
+test_ambiguous_layer2_does_not_autopost_but_exact_l1_does (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_ambiguous_layer2_does_not_autopost_but_exact_l1_does) ... ok
+test_approved_records_rejects_noncanonical_unreviewed_values (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_approved_records_rejects_noncanonical_unreviewed_values) ... ok
+test_build_seeds_preserves_unreviewed_and_source (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_build_seeds_preserves_unreviewed_and_source) ... ok
+test_category_alias_rejects_negation_and_arbitrary_extension (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_category_alias_rejects_negation_and_arbitrary_extension) ... ok
+test_disambiguation_generator_keeps_doc_and_platform_not_industry (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_disambiguation_generator_keeps_doc_and_platform_not_industry) ... ok
+test_eval_covers_every_trigger_and_labels_layers_honestly (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_eval_covers_every_trigger_and_labels_layers_honestly) ... ok
+test_eval_does_not_double_count_same_contract_or_trust_unreviewed (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_eval_does_not_double_count_same_contract_or_trust_unreviewed) ... ok
+test_exact_l1_cannot_override_shared_l2_autopick (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_exact_l1_cannot_override_shared_l2_autopick) ... ok
+test_exact_l1_rejects_shared_layer3_other_account_and_detail (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_exact_l1_rejects_shared_layer3_other_account_and_detail) ... ok
+test_forced_platform_review_does_not_depend_on_model (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_forced_platform_review_does_not_depend_on_model) ... ok
+test_forced_review_ignores_max_results_and_reports_missing_config (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_forced_review_ignores_max_results_and_reports_missing_config) ... ok
+test_forced_review_rejects_template_flag_and_whitespace_category (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_forced_review_rejects_template_flag_and_whitespace_category) ... ok
+test_full_generation_publishes_atomic_candidate_not_production (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_full_generation_publishes_atomic_candidate_not_production) ... ok
+test_gold_labels_do_not_expand_from_untrusted_record_owner (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_gold_labels_do_not_expand_from_untrusted_record_owner) ... ok
+test_health_check_rejects_existing_service_with_smaller_context (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_health_check_rejects_existing_service_with_smaller_context) ... ok
+test_hidden_detail_is_rejected_and_swapped_fields_require_review (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_hidden_detail_is_rejected_and_swapped_fields_require_review) ... ok
+test_hidden_subject_and_dropped_category_are_not_accepted (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_hidden_subject_and_dropped_category_are_not_accepted) ... ok
+test_hidden_third_review_subject_is_rejected_for_ordinary_model (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_hidden_third_review_subject_is_rejected_for_ordinary_model) ... ok
+test_independent_contracts_and_negative_context_are_reconstructible (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_independent_contracts_and_negative_context_are_reconstructible) ... ok
+test_independent_occurrence_is_not_pruned (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_independent_occurrence_is_not_pruned) ... ok
+test_match_length_dominates_layer_and_shadows_shorter_account (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_match_length_dominates_layer_and_shadows_shorter_account) ... ok
+test_missing_detail_never_resolves_to_sibling_record (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_missing_detail_never_resolves_to_sibling_record) ... ok
+test_model_request_uses_tokenizer_budget_and_fails_closed (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_model_request_uses_tokenizer_budget_and_fails_closed) ... ok
+test_multi_business_is_preserved_for_review_and_never_compressed (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_multi_business_is_preserved_for_review_and_never_compressed) ... ok
+test_multiple_review_categories_are_all_preserved_and_bank_fee_not_platform (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_multiple_review_categories_are_all_preserved_and_bank_fee_not_platform) ... ok
+test_non_best_short_word_preserves_independent_transaction (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_non_best_short_word_preserves_independent_transaction) ... ok
+test_null_model_fields_do_not_crash (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_null_model_fields_do_not_crash) ... ok
+test_parent_subject_is_not_silently_upgraded_but_forced_review_is_complete (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_parent_subject_is_not_silently_upgraded_but_forced_review_is_complete) ... ok
+test_prompt_budget_caps_giant_tags_and_user_text (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_prompt_budget_caps_giant_tags_and_user_text) ... ok
+test_regression_corpus_records_ambiguous_contracts (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_regression_corpus_records_ambiguous_contracts) ... ok
+test_relevant_category_is_first_and_prompt_numbers_are_sequential (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_relevant_category_is_first_and_prompt_numbers_are_sequential) ... ok
+test_reload_is_atomic_when_categories_are_missing_or_invalid (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_reload_is_atomic_when_categories_are_missing_or_invalid) ... ok
+test_reload_rejects_missing_vocab_or_cleared_review_tags (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_reload_rejects_missing_vocab_or_cleared_review_tags) ... ok
+test_resume_batch_validation_rejects_empty_or_changed_content (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_resume_batch_validation_rejects_empty_or_changed_content) ... ok
+test_rule_evaluator_counts_unique_inputs_and_rejects_conflicting_duplicates (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_rule_evaluator_counts_unique_inputs_and_rejects_conflicting_duplicates) ... ok
+test_semantic_bridge_preserves_manual_review_flag (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_semantic_bridge_preserves_manual_review_flag) ... ok
+test_strict_json_rejects_duplicate_keys_and_embedded_arrays (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_strict_json_rejects_duplicate_keys_and_embedded_arrays) ... ok
+test_swapped_fields_prefer_exact_detail_and_reject_ambiguous_parent (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_swapped_fields_prefer_exact_detail_and_reject_ambiguous_parent) ... ok
+test_truncated_model_json_retries_then_resolves_compact_subject (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_truncated_model_json_retries_then_resolves_compact_subject) ... ok
+test_unknown_category_and_loose_subject_guesses_are_rejected (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_unknown_category_and_loose_subject_guesses_are_rejected) ... ok
+test_unreviewed_records_never_enter_categories_index_or_quality (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_unreviewed_records_never_enter_categories_index_or_quality) ... ok
+test_wrong_code_negated_alias_and_fake_review_subject_are_rejected (test_semantic_audit_regressions.SemanticAuditRegressionTests.test_wrong_code_negated_alias_and_fake_review_subject_are_rejected) ... ok
+test_candidate_after_confirm_shows_in_summary (test_sync_module.SyncModuleLogicTests.test_candidate_after_confirm_shows_in_summary) ... ok
+test_config_value_supports_dict_and_app_config_object (test_sync_module.SyncModuleLogicTests.test_config_value_supports_dict_and_app_config_object) ... ok
+test_conflicts_and_resolve_local (test_sync_module.SyncModuleLogicTests.test_conflicts_and_resolve_local) ... ok
+test_conflicts_and_resolve_remote (test_sync_module.SyncModuleLogicTests.test_conflicts_and_resolve_remote) ... ok
+test_decide_candidate_bad_decision (test_sync_module.SyncModuleLogicTests.test_decide_candidate_bad_decision) ... ok
+test_decide_candidate_confirm (test_sync_module.SyncModuleLogicTests.test_decide_candidate_confirm) ... ok
+test_decide_candidate_reject (test_sync_module.SyncModuleLogicTests.test_decide_candidate_reject) ... ok
+test_defaults (test_sync_module.SyncModuleLogicTests.test_defaults) ... ok
+test_export_and_import_back (test_sync_module.SyncModuleLogicTests.test_export_and_import_back) ... ok
+test_export_incremental (test_sync_module.SyncModuleLogicTests.test_export_incremental) ... ok
+test_gui_class_exists (test_sync_module.SyncModuleLogicTests.test_gui_class_exists) ... ok
+test_hub_status_offline (test_sync_module.SyncModuleLogicTests.test_hub_status_offline) ... ok
+test_hub_status_online (test_sync_module.SyncModuleLogicTests.test_hub_status_online) ... ok
+test_import_back_bad_bundle_raises (test_sync_module.SyncModuleLogicTests.test_import_back_bad_bundle_raises) ... ok
+test_import_back_without_merge_documents (test_sync_module.SyncModuleLogicTests.test_import_back_without_merge_documents) ... ok
+test_ledger_path_convention (test_sync_module.SyncModuleLogicTests.test_ledger_path_convention) ... ok
+test_open_ledger_creates_file (test_sync_module.SyncModuleLogicTests.test_open_ledger_creates_file) ... ok
+test_open_ledger_migrates_empty (test_sync_module.SyncModuleLogicTests.test_open_ledger_migrates_empty) ... ok
+test_propose_candidate_local (test_sync_module.SyncModuleLogicTests.test_propose_candidate_local) ... ok
+test_pull_from_hub_offline_uses_bundle (test_sync_module.SyncModuleLogicTests.test_pull_from_hub_offline_uses_bundle) ... ok
+test_pull_from_hub_online_merges (test_sync_module.SyncModuleLogicTests.test_pull_from_hub_online_merges) ... ok
+test_push_to_hub_offline_fallback (test_sync_module.SyncModuleLogicTests.test_push_to_hub_offline_fallback) ... ok
+test_push_to_hub_offline_without_fallback_raises (test_sync_module.SyncModuleLogicTests.test_push_to_hub_offline_without_fallback_raises) ... ok
+test_push_to_hub_online (test_sync_module.SyncModuleLogicTests.test_push_to_hub_online) ... ok
+test_summary (test_sync_module.SyncModuleLogicTests.test_summary) ... ok
+test_to_text_is_json (test_sync_module.SyncModuleLogicTests.test_to_text_is_json) ... ok
+test_bundle_layout (test_sync_pack.SyncPackTests.test_bundle_layout) ... ok
+test_cli_status_and_export (test_sync_pack.SyncPackTests.test_cli_status_and_export) ... ok
+test_event_rows_incremental (test_sync_pack.SyncPackTests.test_event_rows_incremental) ... ok
+test_event_rows_sorted_and_complete (test_sync_pack.SyncPackTests.test_event_rows_sorted_and_complete) ... ok
+test_export_events_jsonl_roundtrip (test_sync_pack.SyncPackTests.test_export_events_jsonl_roundtrip) ... ok
+test_export_manifest_fields (test_sync_pack.SyncPackTests.test_export_manifest_fields) ... ok
+test_import_bad_bundle_raises (test_sync_pack.SyncPackTests.test_import_bad_bundle_raises) ... ok
+test_import_conflict_on_changed_payload (test_sync_pack.SyncPackTests.test_import_conflict_on_changed_payload) ... ok
+test_import_into_empty_ledger (test_sync_pack.SyncPackTests.test_import_into_empty_ledger) ... ok
+test_import_no_replay (test_sync_pack.SyncPackTests.test_import_no_replay) ... ok
+test_import_preserves_device_and_hash_chain (test_sync_pack.SyncPackTests.test_import_preserves_device_and_hash_chain) ... ok
+test_import_reports_invariants (test_sync_pack.SyncPackTests.test_import_reports_invariants) ... ok
+test_import_twice_idempotent (test_sync_pack.SyncPackTests.test_import_twice_idempotent) ... ok
+test_import_vouchers_and_balances_replay (test_sync_pack.SyncPackTests.test_import_vouchers_and_balances_replay) ... ok
+test_import_writes_migration_log (test_sync_pack.SyncPackTests.test_import_writes_migration_log) ... ok
+test_incremental_bundle_only_new_events (test_sync_pack.SyncPackTests.test_incremental_bundle_only_new_events) ... ok
+test_merge_documents_cli_flag (test_sync_pack.SyncPackTests.test_merge_documents_cli_flag) ... ok
+test_merge_documents_idempotent (test_sync_pack.SyncPackTests.test_merge_documents_idempotent) ... ok
+test_merge_documents_imports (test_sync_pack.SyncPackTests.test_merge_documents_imports) ... ok
+test_merge_documents_off_by_default (test_sync_pack.SyncPackTests.test_merge_documents_off_by_default) ... ok
+test_merge_documents_same_key_no_duplicate (test_sync_pack.SyncPackTests.test_merge_documents_same_key_no_duplicate) ... ok
+test_missing_bundle (test_sync_pack.SyncPackTests.test_missing_bundle) ... ok
+test_new_remote_event_with_tampered_hash_is_quarantined (test_sync_pack.SyncPackTests.test_new_remote_event_with_tampered_hash_is_quarantined) ... ok
+test_pack_carried_and_imported (test_sync_pack.SyncPackTests.test_pack_carried_and_imported) ... ok
+test_pack_conflict_different_sha (test_sync_pack.SyncPackTests.test_pack_conflict_different_sha) ... ok
+test_read_manifest_matches_file (test_sync_pack.SyncPackTests.test_read_manifest_matches_file) ... ok
+test_resolve_conflict_bad_choice (test_sync_pack.SyncPackTests.test_resolve_conflict_bad_choice) ... ok
+test_resolve_conflict_ignore (test_sync_pack.SyncPackTests.test_resolve_conflict_ignore) ... ok
+test_resolve_conflict_local (test_sync_pack.SyncPackTests.test_resolve_conflict_local) ... ok
+test_resolve_conflict_remote_replays (test_sync_pack.SyncPackTests.test_resolve_conflict_remote_replays) ... ok
+test_resolve_twice_rejected (test_sync_pack.SyncPackTests.test_resolve_twice_rejected) ... ok
+test_seq_conflict_remote_rekeys_and_imports_event (test_sync_pack.SyncPackTests.test_seq_conflict_remote_rekeys_and_imports_event) ... ok
+test_sync_ack_monotonic (test_sync_pack.SyncPackTests.test_sync_ack_monotonic) ... ok
+test_sync_incremental_no_lost_events (test_sync_pack.SyncPackTests.test_sync_incremental_no_lost_events) ... ok
+test_sync_payload_shape (test_sync_pack.SyncPackTests.test_sync_payload_shape) ... ok
+test_sync_roundtrip_idempotent (test_sync_pack.SyncPackTests.test_sync_roundtrip_idempotent) ... ok
+test_two_devices_event_union (test_sync_pack.SyncPackTests.test_two_devices_event_union) ... ok
+test_verify_clean_bundle (test_sync_pack.SyncPackTests.test_verify_clean_bundle) ... ok
+test_verify_missing_file_rejected (test_sync_pack.SyncPackTests.test_verify_missing_file_rejected) ... ok
+test_verify_tamper_one_byte_rejected (test_sync_pack.SyncPackTests.test_verify_tamper_one_byte_rejected) ... ok
+test_apply_sync_ack_checks_draft_status_and_derivations (test_sync_resolution_depth.SyncResolutionDepthTests.test_apply_sync_ack_checks_draft_status_and_derivations) ... ok
+test_apply_sync_ack_stops_on_missing_sequence (test_sync_resolution_depth.SyncResolutionDepthTests.test_apply_sync_ack_stops_on_missing_sequence) ... ok
+test_cli_read_and_sync_branches (test_sync_resolution_depth.SyncResolutionDepthTests.test_cli_read_and_sync_branches) ... ok
+test_correction_branch_resolution_adopts_remote_net_only (test_sync_resolution_depth.SyncResolutionDepthTests.test_correction_branch_resolution_adopts_remote_net_only) ... ok
+test_corrupted_existing_postings_are_not_silently_skipped (test_sync_resolution_depth.SyncResolutionDepthTests.test_corrupted_existing_postings_are_not_silently_skipped) ... ok
+test_document_merge_version_update_delete_and_conflicts (test_sync_resolution_depth.SyncResolutionDepthTests.test_document_merge_version_update_delete_and_conflicts) ... ok
+test_event_row_validation_rejects_bad_status_date_and_sequence (test_sync_resolution_depth.SyncResolutionDepthTests.test_event_row_validation_rejects_bad_status_date_and_sequence) ... ok
+test_export_with_artifacts_and_pending_pack_candidate (test_sync_resolution_depth.SyncResolutionDepthTests.test_export_with_artifacts_and_pending_pack_candidate) ... ok
+test_invalid_and_partial_correction_groups_are_quarantined (test_sync_resolution_depth.SyncResolutionDepthTests.test_invalid_and_partial_correction_groups_are_quarantined) ... ok
+test_malformed_batch_rolls_back_and_keeps_connection_usable (test_sync_resolution_depth.SyncResolutionDepthTests.test_malformed_batch_rolls_back_and_keeps_connection_usable) ... ok
+test_posting_specs_cover_template_opening_and_error (test_sync_resolution_depth.SyncResolutionDepthTests.test_posting_specs_cover_template_opening_and_error) ... ok
+test_remote_append_idempotent_summary_and_reversal_guard (test_sync_resolution_depth.SyncResolutionDepthTests.test_remote_append_idempotent_summary_and_reversal_guard) ... ok
+test_replay_event_rejects_mismatch_duplicate_and_unbalanced (test_sync_resolution_depth.SyncResolutionDepthTests.test_replay_event_rejects_mismatch_duplicate_and_unbalanced) ... ok
+test_resolve_unknown_conflict_kind_and_remote_stale_rejected (test_sync_resolution_depth.SyncResolutionDepthTests.test_resolve_unknown_conflict_kind_and_remote_stale_rejected) ... ok
+test_verify_bundle_rejects_size_extra_and_bad_signature (test_sync_resolution_depth.SyncResolutionDepthTests.test_verify_bundle_rejects_size_extra_and_bad_signature) ... ok
+test_ack_seq_monotonic (test_sync_server.SyncServerTests.test_ack_seq_monotonic) ... ok
+test_bad_json_400 (test_sync_server.SyncServerTests.test_bad_json_400) ... ok
+test_bearer_token_rejects_missing_credentials_and_accepts_token (test_sync_server.SyncServerTests.test_bearer_token_rejects_missing_credentials_and_accepts_token) ... ok
+test_bundle_export_via_http (test_sync_server.SyncServerTests.test_bundle_export_via_http) ... ok
+test_bundle_import_bad_zip_500 (test_sync_server.SyncServerTests.test_bundle_import_bad_zip_500) ... ok
+test_bundle_import_empty_400 (test_sync_server.SyncServerTests.test_bundle_import_empty_400) ... ok
+test_bundle_import_via_http (test_sync_server.SyncServerTests.test_bundle_import_via_http) ... ok
+test_candidate_confirm_apply_then_packs_route (test_sync_server.SyncServerTests.test_candidate_confirm_apply_then_packs_route) ... ok
+test_cli_main_covers_health_push_pull_bundle_and_stats (test_sync_server.SyncServerTests.test_cli_main_covers_health_push_pull_bundle_and_stats) ... ok
+test_cli_resolve_branch_and_handler_content_type_error (test_sync_server.SyncServerTests.test_cli_resolve_branch_and_handler_content_type_error) ... ok
+test_conflicts_route (test_sync_server.SyncServerTests.test_conflicts_route) ... ok
+test_docs_route (test_sync_server.SyncServerTests.test_docs_route) ... ok
+test_health (test_sync_server.SyncServerTests.test_health) ... ok
+test_health_route_alias (test_sync_server.SyncServerTests.test_health_route_alias) ... ok
+test_hub_import_merges_documents (test_sync_server.SyncServerTests.test_hub_import_merges_documents) ... ok
+test_hub_import_without_merge_keeps_documents_out (test_sync_server.SyncServerTests.test_hub_import_without_merge_keeps_documents_out) ... ok
+test_hub_stats_invariants_clean (test_sync_server.SyncServerTests.test_hub_stats_invariants_clean) ... ok
+test_hub_store_creates_parent_dir (test_sync_server.SyncServerTests.test_hub_store_creates_parent_dir) ... ok
+test_hub_touch_monotonic (test_sync_server.SyncServerTests.test_hub_touch_monotonic) ... ok
+test_missing_device_400 (test_sync_server.SyncServerTests.test_missing_device_400) ... ok
+test_non_loopback_hub_requires_explicit_token (test_sync_server.SyncServerTests.test_non_loopback_hub_requires_explicit_token) ... ok
+test_offline_pull_imports_bundle (test_sync_server.SyncServerTests.test_offline_pull_imports_bundle) ... ok
+test_offline_push_falls_back_to_bundle (test_sync_server.SyncServerTests.test_offline_push_falls_back_to_bundle) ... ok
+test_online_then_offline_same_result (test_sync_server.SyncServerTests.test_online_then_offline_same_result) ... ok
+test_policy_candidate_missing_text_400 (test_sync_server.SyncServerTests.test_policy_candidate_missing_text_400) ... ok
+test_policy_candidate_no_cloud_500 (test_sync_server.SyncServerTests.test_policy_candidate_no_cloud_500) ... ok
+test_policy_candidate_route_degraded (test_sync_server.SyncServerTests.test_policy_candidate_route_degraded) ... ok
+test_pull_and_merge_local (test_sync_server.SyncServerTests.test_pull_and_merge_local) ... ok
+test_pull_incremental (test_sync_server.SyncServerTests.test_pull_incremental) ... ok
+test_push_records_event_and_device (test_sync_server.SyncServerTests.test_push_records_event_and_device) ... ok
+test_push_twice_idempotent (test_sync_server.SyncServerTests.test_push_twice_idempotent) ... ok
+test_resolve_missing_id_400 (test_sync_server.SyncServerTests.test_resolve_missing_id_400) ... ok
+test_resolve_unknown_conflict_500 (test_sync_server.SyncServerTests.test_resolve_unknown_conflict_500) ... ok
+test_resolve_via_http (test_sync_server.SyncServerTests.test_resolve_via_http) ... ok
+test_two_devices_union_on_hub (test_sync_server.SyncServerTests.test_two_devices_union_on_hub) ... ok
+test_unknown_route_404 (test_sync_server.SyncServerTests.test_unknown_route_404) ... ok
+test_zip_bundle_from_hub_is_readable (test_sync_server.SyncServerTests.test_zip_bundle_from_hub_is_readable) ... ok
+test_explicit_zero_tax_is_preserved_when_triple_is_consistent (test_tax_engine.TaxEngineTests.test_explicit_zero_tax_is_preserved_when_triple_is_consistent) ... ok
+test_missing_tax_is_distinguished_from_explicit_zero (test_tax_engine.TaxEngineTests.test_missing_tax_is_distinguished_from_explicit_zero) ... ok
+test_money_rejects_malformed_grouping_and_huge_exponents (test_tax_engine.TaxEngineTests.test_money_rejects_malformed_grouping_and_huge_exponents) ... ok
+test_monthly_and_quarterly_period_resolution (test_tax_engine.TaxEngineTests.test_monthly_and_quarterly_period_resolution) ... ok
+test_price_tax_split_and_red_sign (test_tax_engine.TaxEngineTests.test_price_tax_split_and_red_sign) ... ok
+test_price_tax_split_rejects_invalid_rates_and_mixed_signs (test_tax_engine.TaxEngineTests.test_price_tax_split_rejects_invalid_rates_and_mixed_signs) ... ok
+test_scope_iit_and_stamp_duty (test_tax_engine.TaxEngineTests.test_scope_iit_and_stamp_duty) ... ok
+test_small_profit_cit_and_qualification_failure (test_tax_engine.TaxEngineTests.test_small_profit_cit_and_qualification_failure) ... ok
+test_vat_exemption_thresholds_and_special_invoice_sales (test_tax_engine.TaxEngineTests.test_vat_exemption_thresholds_and_special_invoice_sales) ... ok
+test_activate_missing_rule_raises (test_tax_rules.RuleStoreTests.test_activate_missing_rule_raises) ... ok
+test_active_rules_before_any_effective_date (test_tax_rules.RuleStoreTests.test_active_rules_before_any_effective_date) ... ok
+test_active_rules_date_window (test_tax_rules.RuleStoreTests.test_active_rules_date_window) ... ok
+test_backward_overlap_with_scheduled_policy_is_rejected (test_tax_rules.RuleStoreTests.test_backward_overlap_with_scheduled_policy_is_rejected) ... ok
+test_cli_seed_and_report (test_tax_rules.RuleStoreTests.test_cli_seed_and_report) ... ok
+test_cli_without_seed (test_tax_rules.RuleStoreTests.test_cli_without_seed) ... ok
+test_partial_rule_without_active_baseline_is_rejected (test_tax_rules.RuleStoreTests.test_partial_rule_without_active_baseline_is_rejected) ... ok
+test_propose_then_activate_supersedes (test_tax_rules.RuleStoreTests.test_propose_then_activate_supersedes) ... ok
+test_reject_rule (test_tax_rules.RuleStoreTests.test_reject_rule) ... ok
+test_resolve_unknown_kind (test_tax_rules.RuleStoreTests.test_resolve_unknown_kind) ... ok
+test_seed_bumps_version_on_change (test_tax_rules.RuleStoreTests.test_seed_bumps_version_on_change) ... ok
+test_seed_is_idempotent (test_tax_rules.RuleStoreTests.test_seed_is_idempotent) ... ok
+test_seed_preserves_false_qualification_and_income_limit_alias (test_tax_rules.RuleStoreTests.test_seed_preserves_false_qualification_and_income_limit_alias) ... ok
+test_seed_uses_opening_date (test_tax_rules.RuleStoreTests.test_seed_uses_opening_date) ... ok
+test_seed_with_empty_settings (test_tax_rules.RuleStoreTests.test_seed_with_empty_settings) ... ok
+test_seed_writes_four_active_rules (test_tax_rules.RuleStoreTests.test_seed_writes_four_active_rules) ... ok
+test_tax_preview_agrees_with_engine (test_tax_rules.RuleStoreTests.test_tax_preview_agrees_with_engine) ... ok
+test_tax_preview_exemption (test_tax_rules.RuleStoreTests.test_tax_preview_exemption) ... ok
+test_tax_preview_reports_rates_used (test_tax_rules.RuleStoreTests.test_tax_preview_reports_rates_used) ... ok
+test_tax_preview_uses_rule_threshold_for_cit_qualification (test_tax_rules.RuleStoreTests.test_tax_preview_uses_rule_threshold_for_cit_qualification) ... ok
+test_tax_rates_after_policy_change (test_tax_rules.RuleStoreTests.test_tax_rates_after_policy_change) ... ok
+test_tax_rates_fallback_without_rules (test_tax_rules.RuleStoreTests.test_tax_rates_fallback_without_rules) ... ok
+test_tax_rates_from_rules (test_tax_rules.RuleStoreTests.test_tax_rates_from_rules) ... ok
+
+----------------------------------------------------------------------
+Ran 1043 tests in 323.635s
+
+OK

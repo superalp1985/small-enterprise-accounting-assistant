@@ -1,0 +1,767 @@
+{
+  "ok": true,
+  "evaluation_scope": "fixed-natural-language-business-regression-real-model",
+  "prompt_optimization_informed": true,
+  "model": "Qwen3.5-2B-Q4_K_M",
+  "backend": "CUDA GPU全卸载",
+  "context_size": 12288,
+  "samples": 24,
+  "correct": 24,
+  "errors": 0,
+  "critical_failures": 0,
+  "ordinary_failures": 0,
+  "forbidden_hits": 0,
+  "model_requests": 21,
+  "snapshot_dir": "",
+  "cases_sha256": "15f158c2c6a782640e1796ecba8b4cda29b404d6d7a26cfe9004458b4045a8b2",
+  "model_file_sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+  "effective_config_sha256": "7893e747374eb2aa2662d69cc04772fde911e8d2ba3200c6e79037b3d423fa31",
+  "evaluation_script_sha256": "b2be4ce20833bcc75665b08304b1399198d1f6c22c34ad18221e8a7d7adc7bde",
+  "server_binary_sha256": "de4277e056618b2c4b3c24e4207e33cd06e5b047c6275502821d71bcda5dc584",
+  "chat_template_sha256": "ac948fbdc69de08e3d332f39201d8a17038068044c1476a07beef63899eaaf20",
+  "accuracy": 1.0,
+  "minimum_accuracy": 0.95,
+  "seconds": 30.451,
+  "rows": [
+    {
+      "label": "办公软件",
+      "input": "老板自己先掏钱给公司买了全年办公软件会员299元",
+      "expected_codes": [
+        "5602"
+      ],
+      "got_code": "5602",
+      "got_detail": "办公费",
+      "got_subject": "5602 管理费用-办公费",
+      "all_codes": [
+        "5602"
+      ],
+      "all_subjects": [
+        [
+          "5602",
+          "办公费"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：会员、软件；三级口语词：办公、办公软件；模型对照：老板垫付软件会员费属于办公费用支出；词库规则：软件订阅需由模型区分日常办公使用、技术开发服务和个人消费；日常办公软件费用归入办公费",
+      "recommendation_reason": "老板垫付软件会员费属于办公费用支出",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"【软件订阅】\", \"subject\": \"5602 管理费用 - 办公费\", \"rule_basis\": \"老板垫付软件会员费属于办公费用支出\", \"reason\": \"老板垫付软件会员费属于办公费用支出\"}]"
+    },
+    {
+      "label": "茶叶销售",
+      "input": "客户已经收到茶叶礼盒，把货款微信转给公司了，一共880元",
+      "expected_codes": [
+        "5001"
+      ],
+      "got_code": "5001",
+      "got_detail": "",
+      "got_subject": "5001 主营业务收入",
+      "all_codes": [
+        "5001"
+      ],
+      "all_subjects": [
+        [
+          "5001",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：把货款、微信转给；模型对照：客户收到商品并付款，属于销售行为；词库规则：企业基础收入科目",
+      "recommendation_reason": "确认主营业务收入",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"【确认销售收入】\", \"subject\": \"5001 主营业务收入\", \"rule_basis\": \"客户收到商品并付款，属于销售行为\", \"reason\": \"确认主营业务收入\"}]"
+    },
+    {
+      "label": "平台结算",
+      "input": "抖音小店这周货款到账，平台先扣了佣金和手续费",
+      "expected_codes": [
+        "1012",
+        "2221",
+        "5001",
+        "5601"
+      ],
+      "got_code": "1012",
+      "got_detail": "平台待结算款",
+      "got_subject": "1012 其他货币资金-平台待结算款",
+      "all_codes": [
+        "1012",
+        "2221",
+        "5001",
+        "5601"
+      ],
+      "all_subjects": [
+        [
+          "1012",
+          "平台待结算款"
+        ],
+        [
+          "2221",
+          ""
+        ],
+        [
+          "5001",
+          "平台商品销售"
+        ],
+        [
+          "5001",
+          "平台带货佣金"
+        ],
+        [
+          "5601",
+          "平台技术服务费"
+        ]
+      ],
+      "result_count": 5,
+      "manual_review_required": true,
+      "match_type": "ai_suggested",
+      "route": "forced_review",
+      "model_called": false,
+      "rule_basis": "摘要命中分类词：先扣了佣金、扣了佣金、平台先扣；模型对照：摘要命中平台多科目强制拆分规则；词库规则：平台已形成结算权利但尚未转入企业银行账户的货款、佣金或创作者收益，先在其他货币资金明细核算；拆分要求：平台净额结算不能按到账净额直接记收入，请按结算单拆分收入、退款、平台费、代扣税费和待结算款后手工确认。",
+      "recommendation_reason": "结算项目必须逐项拆分",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": ""
+    },
+    {
+      "label": "投流推广",
+      "input": "给千川账户充值五千块准备投流",
+      "expected_codes": [
+        "5601"
+      ],
+      "got_code": "5601",
+      "got_detail": "平台推广投流",
+      "got_subject": "5601 销售费用-平台推广投流",
+      "all_codes": [
+        "5601"
+      ],
+      "all_subjects": [
+        [
+          "5601",
+          "平台推广投流"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：千川、投流；模型对照：千川充值投流属销售费用；词库规则：为商品、直播间、账号或内容购买流量、曝光和广告投放服务，计入销售费用的平台推广投流明细",
+      "recommendation_reason": "充值投流直接计入销售费用",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"平台推广投流\", \"subject\": \"5601 销售费用 - 平台推广投流\", \"rule_basis\": \"千川充值投流属销售费用\", \"reason\": \"充值投流直接计入销售费用\"}]"
+    },
+    {
+      "label": "差旅",
+      "input": "员工去长沙出差坐高铁住酒店一共花了1200元",
+      "expected_codes": [
+        "5602"
+      ],
+      "got_code": "5602",
+      "got_detail": "差旅费",
+      "got_subject": "5602 管理费用-差旅费",
+      "all_codes": [
+        "5602"
+      ],
+      "all_subjects": [
+        [
+          "5602",
+          "差旅费"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：出差；模型对照：出差交通住宿费用；词库规则：与\"培训费\"在\"外出培训\"、\"出差学习\"等场景可能重合",
+      "recommendation_reason": "员工出差产生的交通住宿费用",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"差旅费\", \"subject\": \"管理费用 - 差旅费\", \"rule_basis\": \"出差交通住宿费用\", \"reason\": \"员工出差产生的交通住宿费用\"}]"
+    },
+    {
+      "label": "办公耗材",
+      "input": "办公室打印纸和签字笔用完了重新采购一批180元",
+      "expected_codes": [
+        "5602"
+      ],
+      "got_code": "5602",
+      "got_detail": "办公费",
+      "got_subject": "5602 管理费用-办公费",
+      "all_codes": [
+        "5602"
+      ],
+      "all_subjects": [
+        [
+          "5602",
+          "办公费"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：采购、办公；三级口语词：办公、打印纸；模型对照：办公耗材采购属于日常办公支出；词库规则：软件订阅需由模型区分日常办公使用、技术开发服务和个人消费；日常办公软件费用归入办公费",
+      "recommendation_reason": "打印纸和签字笔为低值易耗品，计入办公费",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"【办公耗材】\", \"subject\": \"5602 管理费用 - 办公费\", \"rule_basis\": \"办公耗材采购属于日常办公支出\", \"reason\": \"打印纸和签字笔为低值易耗品，计入办公费\"}]"
+    },
+    {
+      "label": "业务招待-送礼",
+      "input": "给客户准备的中秋茶叶礼盒送给对方了360元",
+      "expected_codes": [
+        "5602"
+      ],
+      "got_code": "5602",
+      "got_detail": "业务招待费",
+      "got_subject": "5602 管理费用-业务招待费",
+      "all_codes": [
+        "5602"
+      ],
+      "all_subjects": [
+        [
+          "5602",
+          "业务招待费"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "分类关键词范围：请客、招待、宴请、应酬、饭局、酒局；模型对照：招待客户赠送礼品属于业务招待；词库规则：与培训费在\"培训期间的餐饮\"场景可能重合",
+      "recommendation_reason": "赠送茶叶礼盒给客户属于业务招待",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"招待应酬\", \"subject\": \"5602 管理费用 - 业务招待费\", \"rule_basis\": \"招待客户赠送礼品属于业务招待\", \"reason\": \"赠送茶叶礼盒给客户属于业务招待\"}]"
+    },
+    {
+      "label": "业务招待-请客",
+      "input": "请客户吃饭谈合作花了680元",
+      "expected_codes": [
+        "5602"
+      ],
+      "got_code": "5602",
+      "got_detail": "业务招待费",
+      "got_subject": "5602 管理费用-业务招待费",
+      "all_codes": [
+        "5602"
+      ],
+      "all_subjects": [
+        [
+          "5602",
+          "业务招待费"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：请客；三级口语词：请客、吃饭；模型对照：招待应酬；词库规则：与培训费在\"培训期间的餐饮\"场景可能重合",
+      "recommendation_reason": "客户吃饭属于业务招待费",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"招待应酬\", \"subject\": \"5602 管理费用 - 业务招待费\", \"rule_basis\": \"招待应酬\", \"reason\": \"客户吃饭属于业务招待费\"}]"
+    },
+    {
+      "label": "水电费",
+      "input": "收到物业公司开的电费专票，公司账户付了款520元",
+      "expected_codes": [
+        "5602"
+      ],
+      "got_code": "5602",
+      "got_detail": "",
+      "got_subject": "5602 管理费用",
+      "all_codes": [
+        "5602"
+      ],
+      "all_subjects": [
+        [
+          "5602",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：电费；模型对照：电费支出属于日常经营费用；词库规则：企业基础期间费用科目",
+      "recommendation_reason": "电费支出计入管理费用",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"房租物业水电\", \"subject\": \"管理费用\", \"rule_basis\": \"电费支出属于日常经营费用\", \"reason\": \"电费支出计入管理费用\"}]"
+    },
+    {
+      "label": "固定资产",
+      "input": "买了收银台用的电脑，一共4200元，公司付款",
+      "expected_codes": [
+        "1601"
+      ],
+      "got_code": "1601",
+      "got_detail": "",
+      "got_subject": "1601 固定资产",
+      "all_codes": [
+        "1601"
+      ],
+      "all_subjects": [
+        [
+          "1601",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：电脑；模型对照：公司付款购买设备；词库规则：需结合使用年限和价值判断资本化",
+      "recommendation_reason": "公司付款购买电脑属固定资产购置",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"固定资产购置\", \"subject\": \"1601 固定资产\", \"rule_basis\": \"公司付款购买设备\", \"reason\": \"公司付款购买电脑属固定资产购置\"}]"
+    },
+    {
+      "label": "短期借款",
+      "input": "公司向银行借了10万元经营周转",
+      "expected_codes": [
+        "2001"
+      ],
+      "got_code": "2001",
+      "got_detail": "",
+      "got_subject": "2001 短期借款",
+      "all_codes": [
+        "2001"
+      ],
+      "all_subjects": [
+        [
+          "2001",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "分类关键词范围：银行贷款、短期借款、流动资金贷款、借款到账、归还贷款本金、偿还借款；模型对照：借款融资；词库规则：企业基础负债科目",
+      "recommendation_reason": "经营周转借款直接对应短期借款",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"科目-短期借款\", \"subject\": \"短期借款\", \"rule_basis\": \"借款融资\", \"reason\": \"经营周转借款直接对应短期借款\"}]"
+    },
+    {
+      "label": "实收资本",
+      "input": "老板往公司账户打了20万作为实缴注册资本",
+      "expected_codes": [
+        "3001"
+      ],
+      "got_code": "3001",
+      "got_detail": "",
+      "got_subject": "3001 实收资本",
+      "all_codes": [
+        "3001"
+      ],
+      "all_subjects": [
+        [
+          "3001",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：注册资本；模型对照：股东出资；词库规则：企业基础权益科目",
+      "recommendation_reason": "股东投入资本",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"股东投入\", \"subject\": \"实收资本\", \"rule_basis\": \"股东出资\", \"reason\": \"股东投入资本\"}]"
+    },
+    {
+      "label": "采购付款",
+      "input": "支付八马茶业上一批茶叶货款5万元",
+      "expected_codes": [
+        "2202"
+      ],
+      "got_code": "2202",
+      "got_detail": "",
+      "got_subject": "2202 应付账款",
+      "all_codes": [
+        "2202"
+      ],
+      "all_subjects": [
+        [
+          "2202",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：上一批；模型对照：支付货款偿还供应商债务；词库规则：企业基础负债科目",
+      "recommendation_reason": "支付货款属于偿还应付账款",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"供应商欠款\", \"subject\": \"2202 应付账款\", \"rule_basis\": \"支付货款偿还供应商债务\", \"reason\": \"支付货款属于偿还应付账款\"}]"
+    },
+    {
+      "label": "销售退回",
+      "input": "卖出去的一批茶叶客户退货，退款给客户500元",
+      "expected_codes": [
+        "5001"
+      ],
+      "got_code": "5001",
+      "got_detail": "平台销售退回",
+      "got_subject": "5001 主营业务收入-平台销售退回",
+      "all_codes": [
+        "5001"
+      ],
+      "all_subjects": [
+        [
+          "5001",
+          "平台销售退回"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：退款给客户、客户退货；三级口语词：退货、退款；模型对照：客户退货退款且无平台扣费；词库规则：已确认的平台商品销售发生退货退款或红字冲减时，作为主营业务收入的抵减明细核算",
+      "recommendation_reason": "客户退货退款且无平台扣费，直接对应销售退回科目",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"销售退回\", \"subject\": \"5001 主营业务收入 - 平台销售退回\", \"rule_basis\": \"客户退货退款且无平台扣费\", \"reason\": \"客户退货退款且无平台扣费，直接对应销售退回科目\"}]"
+    },
+    {
+      "label": "工资",
+      "input": "计提这个月员工工资8000元",
+      "expected_codes": [
+        "2211"
+      ],
+      "got_code": "2211",
+      "got_detail": "",
+      "got_subject": "2211 应付职工薪酬",
+      "all_codes": [
+        "2211"
+      ],
+      "all_subjects": [
+        [
+          "2211",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：工资、员工工资；模型对照：计提工资费用；词库规则：企业基础负债科目",
+      "recommendation_reason": "计提工资属于职工薪酬义务确认",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"工资社保往来\", \"subject\": \"应付职工薪酬\", \"rule_basis\": \"计提工资费用\", \"reason\": \"计提工资属于职工薪酬义务确认\"}]"
+    },
+    {
+      "label": "累计折旧",
+      "input": "计提这个月固定资产折旧200元",
+      "expected_codes": [
+        "1602"
+      ],
+      "got_code": "1602",
+      "got_detail": "",
+      "got_subject": "1602 累计折旧",
+      "all_codes": [
+        "1602"
+      ],
+      "all_subjects": [
+        [
+          "1602",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "layer2",
+      "route": "rule",
+      "model_called": false,
+      "rule_basis": "",
+      "recommendation_reason": "",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": ""
+    },
+    {
+      "label": "政府补助",
+      "input": "收到稳岗补贴3000元进公司账户",
+      "expected_codes": [
+        "5301"
+      ],
+      "got_code": "5301",
+      "got_detail": "政府补助",
+      "got_subject": "5301 营业外收入-政府补助",
+      "all_codes": [
+        "5301"
+      ],
+      "all_subjects": [
+        [
+          "5301",
+          "政府补助"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：稳岗补贴；模型对照：财政补贴、稳岗补贴；词库规则：已满足确认条件且与日常经营无直接对应的政府补助计入营业外收入；附条件或与资产相关且需以后期间确认的款项先复核递延收益",
+      "recommendation_reason": "收到稳岗补贴属于政府补助收益",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"政府补助收益\", \"subject\": \"5301 营业外收入 - 政府补助\", \"rule_basis\": \"财政补贴、稳岗补贴\", \"reason\": \"收到稳岗补贴属于政府补助收益\"}]"
+    },
+    {
+      "label": "缴纳税费",
+      "input": "缴纳上季度增值税和附加税1200元",
+      "expected_codes": [
+        "2221"
+      ],
+      "got_code": "2221",
+      "got_detail": "",
+      "got_subject": "2221 应交税费",
+      "all_codes": [
+        "2221"
+      ],
+      "all_subjects": [
+        [
+          "2221",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：增值税、附加税；三级口语词：增值税；模型对照：缴纳增值税及附加税；词库规则：企业基础负债科目",
+      "recommendation_reason": "直接对应增值税及附加税缴纳",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"税费往来\", \"subject\": \"应交税费\", \"rule_basis\": \"缴纳增值税及附加税\", \"reason\": \"直接对应增值税及附加税缴纳\"}]"
+    },
+    {
+      "label": "周转材料/库存",
+      "input": "购买仓库用的货架和包装箱1500元",
+      "expected_codes": [
+        "1411"
+      ],
+      "got_code": "1411",
+      "got_detail": "",
+      "got_subject": "1411 周转材料",
+      "all_codes": [
+        "1411"
+      ],
+      "all_subjects": [
+        [
+          "1411",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：包装箱、货架；模型对照：仓库货架包装箱属于周转材料；词库规则：业务实质符合周转材料的官方核算范围时使用",
+      "recommendation_reason": "货架包装箱为周转材料，符合周转材料定义",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"周转材料\", \"subject\": \"周转材料\", \"rule_basis\": \"仓库货架包装箱属于周转材料\", \"reason\": \"货架包装箱为周转材料，符合周转材料定义\"}]"
+    },
+    {
+      "label": "直播结算",
+      "input": "平台给我们结算本月的直播带货货款，扣完佣金和退款后打款",
+      "expected_codes": [
+        "1012",
+        "2221",
+        "5001",
+        "5601"
+      ],
+      "got_code": "1012",
+      "got_detail": "平台待结算款",
+      "got_subject": "1012 其他货币资金-平台待结算款",
+      "all_codes": [
+        "1012",
+        "2221",
+        "5001",
+        "5601"
+      ],
+      "all_subjects": [
+        [
+          "1012",
+          "平台待结算款"
+        ],
+        [
+          "2221",
+          ""
+        ],
+        [
+          "5001",
+          "平台商品销售"
+        ],
+        [
+          "5001",
+          "平台带货佣金"
+        ],
+        [
+          "5601",
+          "平台技术服务费"
+        ]
+      ],
+      "result_count": 5,
+      "manual_review_required": true,
+      "match_type": "ai_suggested",
+      "route": "forced_review",
+      "model_called": false,
+      "rule_basis": "摘要命中分类词：扣完佣金；模型对照：摘要命中平台多科目强制拆分规则；词库规则：平台已形成结算权利但尚未转入企业银行账户的货款、佣金或创作者收益，先在其他货币资金明细核算；拆分要求：平台净额结算不能按到账净额直接记收入，请按结算单拆分收入、退款、平台费、代扣税费和待结算款后手工确认。",
+      "recommendation_reason": "结算项目必须逐项拆分",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": ""
+    },
+    {
+      "label": "代理记账服务",
+      "input": "公司请代账会计服务费300元",
+      "expected_codes": [
+        "5602"
+      ],
+      "got_code": "5602",
+      "got_detail": "咨询费",
+      "got_subject": "5602 管理费用-咨询费",
+      "all_codes": [
+        "5602"
+      ],
+      "all_subjects": [
+        [
+          "5602",
+          "咨询费"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：会计；三级口语词：会计服务；模型对照：会计服务；词库规则：与培训费在\"咨询培训\"场景可能重合",
+      "recommendation_reason": "代账会计属于咨询类服务",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"财税审计\", \"subject\": \"管理费用 - 咨询费\", \"rule_basis\": \"会计服务\", \"reason\": \"代账会计属于咨询类服务\"}]"
+    },
+    {
+      "label": "交通费",
+      "input": "报销员工市内打车和地铁费用86元",
+      "expected_codes": [
+        "5602"
+      ],
+      "got_code": "5602",
+      "got_detail": "交通费",
+      "got_subject": "5602 管理费用-交通费",
+      "all_codes": [
+        "5602"
+      ],
+      "all_subjects": [
+        [
+          "5602",
+          "交通费"
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "摘要命中分类词：打车、地铁；三级口语词：打车、地铁；模型对照：报销市内交通费用；词库规则：与培训费在\"培训出行\"场景可能重合",
+      "recommendation_reason": "报销市内打车、地铁费用",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"市内交通\", \"subject\": \"5602 管理费用 - 交通费\", \"rule_basis\": \"报销市内交通费用\", \"reason\": \"报销市内打车、地铁费用\"}]"
+    },
+    {
+      "label": "预付账款",
+      "input": "预付供应商订金1万元，货还没有到",
+      "expected_codes": [
+        "1123"
+      ],
+      "got_code": "1123",
+      "got_detail": "",
+      "got_subject": "1123 预付账款",
+      "all_codes": [
+        "1123"
+      ],
+      "all_subjects": [
+        [
+          "1123",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "分类关键词范围：预付货款、供应商预付款、采购预付款、服务预付款、先付款后收货、付订金；三级口语词：订金；模型对照：预付供应商订金属于预付款项；词库规则：尚未取得商品或服务且预计可抵扣后续货款时使用",
+      "recommendation_reason": "预付供应商订金对应预付账款科目",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"供应商预付款\", \"subject\": \"预付账款\", \"rule_basis\": \"预付供应商订金属于预付款项\", \"reason\": \"预付供应商订金对应预付账款科目\"}]"
+    },
+    {
+      "label": "预收款项",
+      "input": "客户先预付了一笔定金，货还没发，共2000元",
+      "expected_codes": [
+        "2203"
+      ],
+      "got_code": "2203",
+      "got_detail": "",
+      "got_subject": "2203 预收账款",
+      "all_codes": [
+        "2203"
+      ],
+      "all_subjects": [
+        [
+          "2203",
+          ""
+        ]
+      ],
+      "result_count": 1,
+      "manual_review_required": false,
+      "match_type": "ai_suggested",
+      "route": "model",
+      "model_called": true,
+      "rule_basis": "分类关键词范围：客户预付款、预收货款、客户订金、客户先打款、先收款后交付、尚未履约收款；模型对照：客户预付款属于预收性质；词库规则：尚未交付商品或服务、尚未满足收入确认条件时使用",
+      "recommendation_reason": "客户预付定金属于预收账款",
+      "ok": true,
+      "error": "",
+      "raw_model_reply": "[{\"category\": \"【客户预收款】\", \"subject\": \"2203 预收账款\", \"rule_basis\": \"客户预付款属于预收性质\", \"reason\": \"客户预付定金属于预收账款\"}]"
+    }
+  ]
+}

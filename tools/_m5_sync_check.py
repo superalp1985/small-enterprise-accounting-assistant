@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import sys
 import tempfile
 import zipfile
@@ -13,9 +14,22 @@ sys.path.insert(0, str(REPO / "tests"))
 
 import sync_pack                                    # noqa: E402
 from events import EventEngine                      # noqa: E402
-from ledger import Ledger                           # noqa: E402
+from ledger import Ledger, _canonical, _event_hash  # noqa: E402
 from migrate_v1_v2 import migrate                   # noqa: E402
 from test_sync_pack import build_v1                 # noqa: E402
+
+
+def _rehash_event(target: dict) -> dict:
+    payload = json.loads(target["payload_json"])
+    target["payload_sha256"] = hashlib.sha256(
+        _canonical(payload).encode("utf-8")
+    ).hexdigest()
+    target["hash"] = _event_hash(
+        str(target["device_id"]), int(target["seq"]), str(target["type"]),
+        str(target["occurred_at"]), str(target["payload_sha256"]),
+        str(target["prev_hash"]), str(target["recorded_at"]),
+    )
+    return target
 
 
 def main() -> int:
@@ -85,7 +99,7 @@ def main() -> int:
              "params": {"date": "2026-03-01", "amount": "66.66", "note": "远端",
                         "counterparty": "戊方"},
              "legs": [], "occurred_at": "2026-03-01"}, ensure_ascii=False)
-        target["payload_sha256"] = "9" * 64
+        target = _rehash_event(target)
         mres = sync_pack.merge_events(led_a, [target], replay=False)
         if mres["conflicts"] != 1:
             failures.append("冲突未入队")

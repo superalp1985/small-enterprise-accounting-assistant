@@ -40,12 +40,43 @@ def open_ledger(store: Any, *, device: str = DEVICE,
     path.parent.mkdir(parents=True, exist_ok=True)
     led = Ledger(path, device=device)
     if migrate_if_empty and store is not None:
-        count = led.db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
-        if not count:
-            from migrate_v1_v2 import migrate
-            migrate(Path(store.data_dir), path, device=device)
-            led.close()
-            led = Ledger(path, device=device)
+        completed = led.db.execute(
+            "SELECT value FROM schema_meta "
+            "WHERE key='v1_migration_complete'"
+        ).fetchone()
+        if not completed:
+            from ledger_bridge import _has_complete_v1_migration
+            event_count = int(led.db.execute(
+                "SELECT COUNT(*) FROM events"
+            ).fetchone()[0])
+            if _has_complete_v1_migration(led) and event_count:
+                with led.db:
+                    led.db.execute(
+                        "INSERT OR REPLACE INTO schema_meta(key,value) "
+                        "VALUES('v1_migration_complete','1')"
+                    )
+            elif event_count:
+                v1_facts = bool(
+                    store.list_vouchers(include_unposted=True)
+                    or store.list_invoices()
+                    or store.list_opening_balances()
+                )
+                if v1_facts:
+                    led.close()
+                    raise ValueError(
+                        "检测到未完成首迁的V1账套与非空V2账本并存，"
+                        "系统已停止自动迁移，请先备份并核验账本"
+                    )
+                with led.db:
+                    led.db.execute(
+                        "INSERT OR REPLACE INTO schema_meta(key,value) "
+                        "VALUES('v1_migration_complete','1')"
+                    )
+            else:
+                from migrate_v1_v2 import migrate
+                led.close()
+                migrate(Path(store.data_dir), path, device=device)
+                led = Ledger(path, device=device)
     return led, path
 
 
@@ -78,6 +109,7 @@ def import_back(led: Ledger, src: Path | str, *, merge_documents: bool = True,
     return {"bundle_id": out["bundle_id"], "kind": out["kind"],
             "added": out["merged"]["added"], "skipped": out["merged"]["skipped"],
             "conflicts": out["merged"]["conflicts"],
+            "errors": list(out["merged"].get("errors") or []),
             "documents": out["documents"], "violations": out["violations"],
             "conflicts_open": out["conflicts_open"]}
 
@@ -145,6 +177,10 @@ def pull_from_hub(led: Ledger, base_url: str, bundle: Optional[Path | str] = Non
             raise
         out = sp.import_bundle(led, bundle, note="断网拉包")
         out["mode"] = "offline-bundle"
+        out["merged"] = out.get("merged") or {}
+        out["count"] = int(
+            (out.get("merged") or {}).get("added", 0)
+        )
         return out
 
 
@@ -157,29 +193,45 @@ def propose_candidate(led: Ledger, text: str, *, source: str = "cloud",
         llm = llm_candidate(text, model=model, base_url=base_url)
     result = build_candidate(text or "", llm=llm, source=source)
     store = PolicyPackStore(led)
-    cid = store.propose(result["pack"], source=source)
+    cid = store.propose(
+        result["pack"], source=source,
+        extra_errors=result.get("blocking_errors") or result.get("errors") or [],
+        refs=result.get("source_refs") or [],
+    )
     result["candidate_id"] = cid if isinstance(cid, str) else (cid or {}).get("id")
     result["errors"] = result.get("errors") or []
     return result
 
 
 def pending_candidates(led: Ledger) -> list:
-    return [dict(r) for r in led.db.execute(
-        "SELECT id, pack_id, state, created_at FROM policy_candidates"
-        " WHERE state='PENDING' ORDER BY created_at, id")]
+    return PolicyPackStore(led).candidates("PENDING")
 
 
 def decide_candidate(led: Ledger, candidate_id: str, decision: str = "CONFIRM",
-                     by: str = "当前用户", reason: str = "") -> dict:
+                     by: str = "当前用户", reason: str = "",
+                     finance_store: Any = None) -> dict:
     """人点击确认 → 生效（可回滚）；驳回 → REJECTED。"""
     store = PolicyPackStore(led)
     if decision == "CONFIRM":
-        store.confirm(candidate_id, by=by)
-        active = store.active_pack() or {}
-        pack_id = str(active.get("pack_id") or "")
+        confirmed = store.confirm(candidate_id, by=by)
+        pack_id = str(confirmed.get("pack_id") or "")
         if not pack_id:
             raise ValueError("确认后没有生效中的政策包")
-        store.apply(pack_id, by=by)
+        if finance_store is not None:
+            from cloud_updates import sync_tax_settings_projection
+            pending_row = led.db.execute(
+                "SELECT value FROM schema_meta "
+                "WHERE key='policy_settings_sync_pending'"
+            ).fetchone()
+            pending_token = str(pending_row["value"]) if pending_row else ""
+            sync_tax_settings_projection(led, finance_store)
+            if pending_token:
+                led.db.execute(
+                    "DELETE FROM schema_meta "
+                    "WHERE key='policy_settings_sync_pending' AND value=?",
+                    (pending_token,),
+                )
+            led.db.commit()
         return {"candidate_id": candidate_id, "decision": "CONFIRM",
                 "pack_id": pack_id, "by": by}
     if decision == "REJECT":
@@ -405,7 +457,8 @@ class SyncModule(tk.Frame):
         for row in pending_candidates(self.led):
             self._candidate_ids.append(row["id"])
             self.candidate_list.insert(
-                "end", f"{row['id']}  ← {row['pack_id']}  ({row['created_at']})")
+                "end", f"{row['id']}  ← {row['pack_id']}  ({row.get('created_at', '')})"
+                f"{'  不可确认：' + '；'.join(row.get('errors') or [])[:70] if row.get('errors') else ''}")
 
     def _refresh_conflicts(self):
         self.conflict_tree.delete(*self.conflict_tree.get_children())
@@ -490,6 +543,27 @@ class SyncModule(tk.Frame):
             return
         self._say(f"已迁回：新增 {out['added']} / 跳过 {out['skipped']} / "
                   f"冲突 {out['conflicts']} / 单据 {out['documents']['documents']}")
+        if (
+            out.get("errors")
+            or out.get("conflicts")
+            or out.get("conflicts_open")
+            or out.get("violations")
+        ):
+            messagebox.showwarning(
+                "迁回部分失败",
+                "存在未能重放的事件、待裁决冲突或账本校验问题，"
+                "已保留原账套投影，请先处理：\n"
+                + "\n".join(
+                    [str(item) for item in (out.get("errors") or [])[:3]]
+                    + (
+                        [f"待处理冲突 {out.get('conflicts_open')} 条"]
+                        if out.get("conflicts_open") else []
+                    )
+                    + [str(item) for item in (out.get("violations") or [])[:3]]
+                ),
+            )
+            self._refresh()
+            return
         self._publish_projection()
         self._refresh()
 
@@ -535,6 +609,27 @@ class SyncModule(tk.Frame):
         merged = out.get("merged") or {}
         self._say(f"[{out['mode']}] 拉回 {out.get('count', 0)} 条 / "
                   f"新增 {merged.get('added', 0)} / 重放 {merged.get('replayed', 0)}")
+        violations = out.get("violations") or self.led.invariants()
+        if (
+            merged.get("errors")
+            or merged.get("conflicts")
+            or out.get("conflicts_open")
+            or violations
+        ):
+            messagebox.showwarning(
+                "拉取部分失败",
+                "存在未完整接收或未能重放的事件，未覆盖本机报表：\n"
+                + "\n".join(
+                    [str(item) for item in (merged.get("errors") or [])[:3]]
+                    + [str(item) for item in violations[:3]]
+                    + (
+                        [f"待处理冲突 {merged.get('conflicts')} 条"]
+                        if merged.get("conflicts") else []
+                    )
+                ),
+            )
+            self._refresh()
+            return
         self._publish_projection()
         self._refresh()
 
@@ -577,7 +672,10 @@ class SyncModule(tk.Frame):
         if not cid or self.led is None:
             return
         try:
-            out = decide_candidate(self.led, cid, "CONFIRM", by=self.operator)
+            out = decide_candidate(
+                self.led, cid, "CONFIRM", by=self.operator,
+                finance_store=self.store,
+            )
         except Exception as exc:
             messagebox.showerror("同步", f"确认失败：{exc}")
             return
@@ -608,6 +706,19 @@ class SyncModule(tk.Frame):
             return
         self._say(f"已裁决 {cid} → {out['choice']}"
                   + ("（已重放）" if out.get("replayed") else ""))
+        violations = self.led.invariants()
+        if violations:
+            messagebox.showwarning(
+                "同步",
+                "裁决已记录，但账本不变量检查未通过，未覆盖本机报表：\n"
+                + "\n".join(violations[:3]),
+            )
+            self._refresh()
+            return
+        if sp.conflicts(self.led):
+            self._say("仍有未处理冲突，暂不覆盖本机报表")
+            self._refresh()
+            return
         self._publish_projection()
         self._refresh()
 

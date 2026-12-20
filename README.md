@@ -7,18 +7,18 @@
 <p align="center"><strong>把票据、银行流水、平台订单和一句人话，直接变成可追溯的会计事件流、凭证、报表与报税准备底稿。</strong></p>
 
 <p align="center">
-  <a href="#它能做什么"><img alt="Version" src="https://img.shields.io/badge/version-2.0.1-173B57"></a>
+  <a href="#它能做什么"><img alt="Version" src="https://img.shields.io/badge/version-2.0.2-173B57"></a>
   <a href="#事件账本引擎"><img alt="Event Types" src="https://img.shields.io/badge/events-94-21A68A"></a>
   <a href="#完整科目体系"><img alt="Accounts" src="https://img.shields.io/badge/accounts-66-225A8C"></a>
   <a href="#一次导出一套完整底稿"><img alt="Excel" src="https://img.shields.io/badge/excel-30%20sheets-E59A2F"></a>
-  <a href="#工程质量"><img alt="Tests" src="https://img.shields.io/badge/tests-760-2F855A"></a>
+  <a href="#工程质量"><img alt="Tests" src="https://img.shields.io/badge/tests-1043-2F855A"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-E06D2B"></a>
 </p>
 
 <p align="center">
-  <a href="docs/小企业会计智能记账报税工具-全周期使用教程-v2.0.1.docx">全周期使用说明书</a>
+  <a href="docs/小企业会计智能记账报税工具-全周期使用教程-v2.0.2.docx">全周期使用说明书</a>
   ·
-  <a href="docs/reports/小企业会计智能记账报税工具-2.0.1-真实业务实机验收报告.docx">真实业务实机验收报告</a>
+  <a href="docs/reports/小企业会计智能记账报税工具-2.0.2-本地自审与实测报告.docx">2.0.2 本地自审与实测报告</a>
   ·
   <a href="#快速开始">快速开始</a>
   ·
@@ -134,15 +134,15 @@ flowchart LR
 
 ### 语义路由
 
-- L1/L2/L3 三层规则语义库，到 v2 的四层词库、250 个语义类别、98 条消歧规则。
-- 2,273 条固定评测语料与至少 200 条逐科目回归语料。
+- L1 330 / L2 5,212 / L3 17,341 的四层词库、完整 66 科目目录、250 个语义类别、6,252 条精确标签索引和 109 条消歧规则。
+- 2,593 条固定回归语料（严格 2,507 + 独立歧义/负面契约 86），逐科目覆盖 66/66。
 - 明确词走确定性规则，口语、冲突词和复杂业务交给本地模型。
 - 每个模型推荐都带规则词库分类、规则依据、推荐科目和自然语言理由。
 
 ### 本地推理
 
 - Qwen3.5 2B Q4 常驻内存。
-- GPU 优先、CPU offload 回退、4K 上下文、关闭思考模式。
+- GPU 优先、CPU offload 回退、12K 上下文、思考模式关闭、候选分类按预算筛选。
 - llama.cpp 本地服务，无需把业务文本发送到云端。
 - RapidOCR + PDF 文本层双路径：电子票优先提取文本层，扫描票走 OCR。
 
@@ -186,19 +186,20 @@ sequenceDiagram
 
 | 指标 | 当前结果 |
 | --- | ---: |
-| 自动化测试 | 760 项 |
-| 自动化通过 | 759 项 |
+| 自动化测试 | 1,043 项 |
+| 自动化通过 | 1,043 项 |
+| 自动化跳过 | 0 项 |
 | 真实业务实机验收 | 9 / 9 阶段通过 |
 | M8 发布门禁 | 15 / 15 |
-| 非 GUI 覆盖率 | 88% |
-| v2 模块覆盖率 | 91% |
+| 非 GUI 分支覆盖率 | 86.12% |
+| v2 模块扩围覆盖率 | 90.06% |
 | 真实平台订单 | 1,592 行；1,271 可入账；321 拦截 |
-| 真实税务导出 | 5,827 行 XLS + 1,613 行 XLSX，稳定子进程解析 |
-| 事件账本 | 1,488 事件 / 2,991 分录 / 0 违例 / 试算差额 0.00 |
+| 真实税务导出 | 5,827 张 XLS 基础发票（6,783 行商品明细仅作汇总）+ 1,613 张 XLSX，稳定子进程解析、不重复计票 |
+| 事件账本 | 1,508 事件 / 3,042 分录 / 0 违例 / 试算差额 0.00 |
 | 30 表全周期 | 66 科目、12 个月、公式错误 0 |
-| 黄金快照 | v1 → v2 → v1′ → 30 表零差异 |
+| 黄金快照 | v1 → v2 → v1′ → 30 张表全部纳入比较，零差异 |
 
-完整数据、图表和逐页渲染报告见：[2.0.1 真实业务实机验收报告](docs/reports/小企业会计智能记账报税工具-2.0.1-真实业务实机验收报告.docx)。
+完整修复清单、本地源码自审、模型评测与压力测试结果见：[2.0.2 本地自审与实测报告](docs/reports/小企业会计智能记账报税工具-2.0.2-本地自审与实测报告.docx)；真实业务实机验收见：[2.0.1 真实业务实机验收报告](docs/reports/小企业会计智能记账报税工具-2.0.1-真实业务实机验收报告.docx)。
 
 ## 技术栈
 
@@ -212,7 +213,7 @@ sequenceDiagram
 <tr><td>会计内核</td><td>94 类事件模板、66 科目、整数分、分摊守恒、版本化规则</td></tr>
 <tr><td>语义引擎</td><td>四层词库、消歧规则、评测语料、Qwen3.5 2B Q4</td></tr>
 <tr><td>OCR</td><td>RapidOCR、PDF 文本层、税务 Excel `.xls/.xlsx/.xlsm`</td></tr>
-<tr><td>模型服务</td><td>llama.cpp、GPU 优先、CPU offload、常驻 4K 上下文</td></tr>
+<tr><td>模型服务</td><td>llama.cpp、GPU 优先、CPU offload、常驻 12K 上下文、候选分类预算裁剪</td></tr>
 <tr><td>报表</td><td>30 表工作簿、公式联动、黄金快照、逐分追溯</td></tr>
 <tr><td>同步</td><td>HTTP 同步中枢、事件并集、冲突队列、Bearer Token</td></tr>
 <tr><td>云端更新</td><td>OpenAI 兼容聊天 API、文件正文提取、强校验、候选确认、回滚审计</td></tr>
@@ -265,7 +266,7 @@ cloud_updates.py         政策/法律/词条云端候选、确认、应用、�
 migrate_v1_v2.py         v1 账套无损迁移
 modules/                 桌面业务模块
 schema/                  SQLite schema 与完整性触发器
-tests/                   760 项自动化测试
+tests/                   1,043 项自动化测试
 tools/                   黄金快照、性能基线、里程碑门禁
 scripts/                 压力审计、报告生成、事件目录与词库生成
 ```
@@ -300,7 +301,7 @@ python main.py
 ```powershell
 pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
-python scripts/run_real_acceptance.py --version 2.0.1 --json build/real-acceptance.json
+python scripts/run_real_acceptance.py --version 2.0.2 --json build/real-acceptance.json
 python scripts/run_stress_audit.py --events 10000 --json build/stress-audit.json
 python tools/perf_baseline.py --events 10000 --out build/perf-10000.json
 python tools/verify_m8.py
@@ -352,8 +353,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_windows_release.ps1
 
 ## 项目文档
 
-- [全周期使用说明书 v2.0.1](docs/小企业会计智能记账报税工具-全周期使用教程-v2.0.1.docx)
-- [真实业务实机验收报告](docs/reports/小企业会计智能记账报税工具-2.0.1-真实业务实机验收报告.docx)
+- [全周期使用说明书 v2.0.2](docs/小企业会计智能记账报税工具-全周期使用教程-v2.0.2.docx)
+- [2.0.2 本地自审与实测报告](docs/reports/小企业会计智能记账报税工具-2.0.2-本地自审与实测报告.docx)
+- [2.0.1 真实业务实机验收报告](docs/reports/小企业会计智能记账报税工具-2.0.1-真实业务实机验收报告.docx)
 - [2.0 实施计划](docs/v2/00-实施计划.md)
 - [事件数据模型](docs/v2/01-数据模型.md)
 - [金额与舍入](docs/v2/02-金额与舍入.md)
@@ -379,6 +381,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_windows_release.ps1
 详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
 
 ## 特别鸣谢
+
+特别感谢微信好友 **子非鱼** 对 v2.0.1 进行完整实机评测并提交实机故障与文档审计反馈，直接推动 2.0.2 在账务正确性、复核防呆、模型链路、词库门禁和测试口径上的系统修复。
 
 特别感谢 **A~御福茶坊**（经营八马、华祥苑等）参与真实票据、平台订单和日常记账流程测试反馈。
 

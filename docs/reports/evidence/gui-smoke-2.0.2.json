@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "settings_fixed_fields": {
+    "company.taxpayer_type": "小规模纳税人（固定）",
+    "company.currency": "人民币（固定）",
+    "accounting.standard": "小企业会计准则（固定）",
+    "accounting.fiscal_year_start": "01-01（固定）",
+    "accounting.auto_backup": "是（固定）",
+    "tax.small_low_profit": "是（固定）"
+  },
+  "preview": "销项 / 贷方 完整分录预览\n借：1012 其他货币资金  ¥101.00\n贷：5001 主营业务收入  ¥100.00\n贷：2221 应交税费-应交增值税  ¥1.00",
+  "confirmed": {
+    "subject": "5001 主营业务收入",
+    "counter_subject": "1012 其他货币资金",
+    "invoice_type": "销项",
+    "direction": "贷方",
+    "amount": 101.0,
+    "tax_amount": 1.0
+  }
+}

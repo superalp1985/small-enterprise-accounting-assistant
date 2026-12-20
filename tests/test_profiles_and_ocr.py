@@ -8,7 +8,13 @@ from pathlib import Path
 
 from main import AppConfig
 from account_catalog import SEMANTIC_FIELDS
-from model_runner import LlamaServerRunner, SemanticMatcher, format_match_details
+from model_runner import (
+    LlamaServerRunner,
+    SemanticMatcher,
+    SemanticModelError,
+    _model_usable_category,
+    format_match_details,
+)
 from modules.batch_import_module import _invoice_identity, _register_invoice_identity
 from modules.vocabulary_module import (
     find_conflicts,
@@ -41,7 +47,7 @@ class AccountingProfileTests(unittest.TestCase):
         self.assertEqual(enterprise.accounting_standards, ["小企业会计准则"])
         self.assertEqual(enterprise.primary_accounting_standard, "小企业会计准则")
         self.assertGreaterEqual(len(load_vocab(enterprise.vocab_path)), 10)
-        self.assertEqual(enterprise.model_config.context_size, 4096)
+        self.assertEqual(enterprise.model_config.context_size, 12288)
         self.assertEqual(enterprise.model_config.port, 18083)
         self.assertEqual(enterprise.model_config.max_tokens, 256)
         self.assertFalse(enterprise.model_config.reasoning)
@@ -86,17 +92,15 @@ class AccountingProfileTests(unittest.TestCase):
                         f"企业确定性规则冲突: {layer}={term}",
                     )
 
-        for category in matcher.semantic_categories["categories"].values():
+        for name, category in matcher.semantic_categories["categories"].items():
+            if not _model_usable_category(name, category):
+                continue
             for subject in category.get("subjects", []):
                 self.assertIsNotNone(
                     matcher._find_vocab_record(subject),
                     f"企业语义分类未映射到词库科目: {subject}",
                 )
 
-    @unittest.skipUnless(
-        INVOICE_FIXTURE.exists() and OCR_ADAPTER_AVAILABLE,
-        "OCR fixture or local runtime is not available",
-    )
     def test_rapidocr_extracts_invoice_fields(self):
         config = AppConfig(CONFIG_PATH, "enterprise")
         with tempfile.TemporaryDirectory(prefix="accountingdemo-ocr-") as temp_dir:
@@ -106,10 +110,6 @@ class AccountingProfileTests(unittest.TestCase):
 
         self._assert_invoice_fields(result)
 
-    @unittest.skipUnless(
-        INVOICE_PDF_FIXTURE.exists() and OCR_ADAPTER_AVAILABLE,
-        "PDF fixture or local runtime is not available",
-    )
     def test_pdf_invoice_extracts_text_layer_or_ocr(self):
         config = AppConfig(CONFIG_PATH, "enterprise")
         with tempfile.TemporaryDirectory(prefix="accountingdemo-pdf-ocr-") as temp_dir:
@@ -399,7 +399,12 @@ class SemanticRoutingTests(unittest.TestCase):
 
     def test_platform_net_settlement_requires_multi_subject_review(self):
         class NetSettlementRunner:
+            def __init__(self):
+                self.calls = 0
+                self.prompt = ""
+
             def complete(self, prompt, max_tokens=None, temperature=None):
+                self.calls += 1
                 self.prompt = prompt
                 return {
                     "text": (
@@ -422,8 +427,7 @@ class SemanticRoutingTests(unittest.TestCase):
 
         self.assertGreaterEqual(len(results), 4)
         self.assertTrue(all(row["manual_review_required"] for row in results))
-        self.assertIn("人工拆分复核：是", runner.prompt)
-        self.assertIn("不得把净到账额直接判断为收入", runner.prompt)
+        self.assertEqual(runner.calls, 0)
         self.assertTrue({"1012", "5001", "5601", "2221"} <= {
             row["record"]["subject_code"] for row in results
         })
@@ -434,7 +438,7 @@ class SemanticRoutingTests(unittest.TestCase):
                 results[0],
             )
 
-    def test_full_category_prompt_stays_compact_for_four_k_context(self):
+    def test_ranked_category_prompt_fits_context_budget(self):
         class PromptCaptureRunner:
             def complete(self, prompt, max_tokens=None, temperature=None):
                 self.prompt = prompt
@@ -458,11 +462,68 @@ class SemanticRoutingTests(unittest.TestCase):
         results = matcher.match_with_ai("蒲公英报备合作内容已经交付，收到5000元")
 
         self.assertEqual(results[0]["rule_category"], "内容商业合作")
-        categories = matcher.semantic_categories["categories"]
-        self.assertTrue(all(f"【{name}】" in runner.prompt for name in categories))
-        self.assertLess(len(runner.prompt), 12000)
+        self.assertIn("【内容商业合作】", runner.prompt)
+        self.assertNotIn("【行业模板·农林牧渔业】", runner.prompt)
+        self.assertLess(len(runner.prompt), 10500)
         self.assertIn("三级口语线索：蒲公英报备", runner.prompt)
         self.assertNotIn("三级口语线索：星图商单", runner.prompt)
+
+    def test_model_transport_error_is_propagated_not_disguised_as_no_match(self):
+        class BrokenRunner:
+            def complete(self, *_args, **_kwargs):
+                raise RuntimeError("HTTP 400 exceed_context_size_error")
+
+        config = AppConfig(CONFIG_PATH, "enterprise")
+        matcher = SemanticMatcher(
+            BrokenRunner(), config.vocab_path, config.semantic_categories_path,
+        )
+        with self.assertRaisesRegex(SemanticModelError, "本地模型查询失败"):
+            matcher.match_with_ai("老板自己垫钱买了一批说不清的办公服务")
+
+    def test_model_malformed_json_raises_semantic_error(self):
+        class BadJsonRunner:
+            def complete(self, *_args, **_kwargs):
+                return {"text": "不是JSON", "elapsed_seconds": 0.01}
+
+        config = AppConfig(CONFIG_PATH, "enterprise")
+        matcher = SemanticMatcher(
+            BadJsonRunner(), config.vocab_path, config.semantic_categories_path,
+        )
+        with self.assertRaisesRegex(SemanticModelError, "返回格式无法解析"):
+            matcher.match_with_ai("老板自己垫钱买了一批说不清的办公服务")
+
+    def test_industry_template_and_invalid_subject_never_fallback_to_cash(self):
+        class BadSubjectRunner:
+            def __init__(self, text):
+                self.text = text
+
+            def complete(self, *_args, **_kwargs):
+                return {"text": self.text, "elapsed_seconds": 0.01}
+
+        config = AppConfig(CONFIG_PATH, "enterprise")
+        template_reply = json.dumps([{
+            "category": "行业模板·农林牧渔业",
+            "subject": "1001 库存现金",
+            "rule_basis": "行业模板",
+            "reason": "错误兜底",
+        }], ensure_ascii=False)
+        matcher = SemanticMatcher(
+            BadSubjectRunner(template_reply),
+            config.vocab_path, config.semantic_categories_path,
+        )
+        self.assertEqual(matcher.match_with_ai("鱼苗采购和卖鱼收入如何记账"), [])
+
+        invalid_subject_reply = json.dumps([{
+            "category": "软件订阅",
+            "subject": "1001 库存现金",
+            "rule_basis": "买了软件",
+            "reason": "软件会员",
+        }], ensure_ascii=False)
+        matcher = SemanticMatcher(
+            BadSubjectRunner(invalid_subject_reply),
+            config.vocab_path, config.semantic_categories_path,
+        )
+        self.assertEqual(matcher.match_with_ai("给团队续费了一款办公工具"), [])
 
     def test_enterprise_colloquial_business_flow_uses_full_ai_categories(self):
         class EnterpriseRunner:
@@ -509,23 +570,37 @@ class SemanticRoutingTests(unittest.TestCase):
                 return {
                     "text": (
                         '[{"category":"AI分类","rule_basis":"摘要符合模糊关键词",'
-                        '"subject":"模型科目","reason":"模型判断"}]'
+                        '"subject":"5602 管理费用-办公费","reason":"模型判断"}]'
                     ),
                     "elapsed_seconds": 0.01,
                 }
 
         vocab = [
-            {"input": "明确规则", "subject": "规则科目"},
-            {"input": "仅供映射", "subject": "模型科目"},
+            {
+                "input": "明确规则", "subject": "5602 管理费用-差旅费",
+                "subject_code": "5602", "subject_detail": "差旅费",
+                "reviewed": True,
+            },
+            {
+                "input": "仅供映射", "subject": "5602 管理费用-办公费",
+                "subject_code": "5602", "subject_detail": "办公费",
+                "reviewed": True,
+            },
         ]
         categories = {
             "categories": {
-                "AI分类": {"tags": ["模糊关键词"], "subjects": ["模型科目"]},
-                "另一分类": {"tags": ["其他"], "subjects": ["规则科目"]},
+                "AI分类": {
+                    "tags": ["模糊关键词"],
+                    "subjects": ["5602 管理费用-办公费"],
+                },
+                "另一分类": {
+                    "tags": ["其他"],
+                    "subjects": ["5602 管理费用-差旅费"],
+                },
             },
             "tag_index": {
                 "模糊关键词": [
-                    {"category": "错误规则候选", "subjects": ["规则科目"]}
+                    {"category": "错误规则候选", "subjects": ["5602 管理费用-差旅费"]}
                 ]
             },
         }
@@ -544,7 +619,7 @@ class SemanticRoutingTests(unittest.TestCase):
             results = matcher.match("模糊关键词")
 
         self.assertEqual(results[0]["match_type"], "ai_suggested")
-        self.assertEqual(results[0]["record"]["subject"], "模型科目")
+        self.assertEqual(results[0]["record"]["subject"], "5602 管理费用-办公费")
         self.assertIn("AI分类", runner.prompt)
         self.assertIn("另一分类", runner.prompt)
         self.assertIn('"rule_basis"', runner.prompt)
@@ -568,9 +643,12 @@ class SemanticRoutingTests(unittest.TestCase):
         vocab = [
             {
                 "input": "正式科目词",
-                "subject": "规则科目",
+                "subject": "5602 管理费用-办公费",
+                "subject_code": "5602",
+                "subject_detail": "办公费",
                 "layer2": "明确同义词",
                 "layer3": "口语表达",
+                "reviewed": True,
             }
         ]
         with tempfile.TemporaryDirectory(prefix="accountingdemo-rules-") as temp_dir:
@@ -578,7 +656,12 @@ class SemanticRoutingTests(unittest.TestCase):
             vocab_path = temp_path / "vocab.json"
             categories_path = temp_path / "categories.json"
             vocab_path.write_text(json.dumps(vocab, ensure_ascii=False), encoding="utf-8")
-            categories_path.write_text('{"categories":{}}', encoding="utf-8")
+            categories_path.write_text(json.dumps({"categories": {
+                "测试分类": {
+                    "tags": ["其他"],
+                    "subjects": ["5602 管理费用-办公费"],
+                },
+            }}, ensure_ascii=False), encoding="utf-8")
             matcher = SemanticMatcher(NoopRunner(), vocab_path, categories_path)
 
             self.assertEqual(matcher.match_rules("正式科目词")[0]["match_type"], "exact")
