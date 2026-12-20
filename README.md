@@ -13,6 +13,7 @@
   <a href="#一次导出一套完整底稿"><img alt="Excel" src="https://img.shields.io/badge/excel-30%20sheets-E59A2F"></a>
   <a href="#工程质量"><img alt="Tests" src="https://img.shields.io/badge/tests-1043-2F855A"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-E06D2B"></a>
+  <a href="https://github.com/superalp1985/small-enterprise-accounting-assistant/releases/tag/v2.0.2"><img alt="Release" src="https://img.shields.io/badge/release-v2.0.2-8B5CF6"></a>
 </p>
 
 <p align="center">
@@ -20,10 +21,30 @@
   ·
   <a href="docs/reports/小企业会计智能记账报税工具-2.0.2-本地自审与实测报告.docx">2.0.2 本地自审与实测报告</a>
   ·
+  <a href="#下载-v202">下载 v2.0.2</a>
+  ·
   <a href="#快速开始">快速开始</a>
   ·
   <a href="#继续开发">继续开发</a>
 </p>
+
+---
+
+## 下载 v2.0.2
+
+**[GitHub Release v2.0.2](https://github.com/superalp1985/small-enterprise-accounting-assistant/releases/tag/v2.0.2)**
+
+| 文件 | 用途 |
+| --- | --- |
+| [Windows 完整安装包](https://github.com/superalp1985/small-enterprise-accounting-assistant/releases/download/v2.0.2/SmallEnterpriseAccounting-Setup-2.0.2.exe) | 全新安装；内置 Qwen 模型、OCR 和 Python 运行环境 |
+| [2.0.1 → 2.0.2 更新补丁](https://github.com/superalp1985/small-enterprise-accounting-assistant/releases/download/v2.0.2/SmallEnterpriseAccounting-Update-2.0.1-to-2.0.2.exe) | 已安装 2.0.1 时直接升级 |
+| [补丁 ZIP](https://github.com/superalp1985/small-enterprise-accounting-assistant/releases/download/v2.0.2/SmallEnterpriseAccounting-Update-2.0.1-to-2.0.2.zip) | 补丁安装器、SHA-256 与升级说明打包下载 |
+| [2.0.2 本地自审与实测报告](https://github.com/superalp1985/small-enterprise-accounting-assistant/releases/download/v2.0.2/SmallEnterpriseAccounting-2.0.2-Audit-Report.docx) | 1,043 项测试、M7/M8 门禁、真实模型、实机验收与 5 万事件压力结果 |
+| [全周期使用教程](https://github.com/superalp1985/small-enterprise-accounting-assistant/releases/download/v2.0.2/SmallEnterpriseAccounting-2.0.2-User-Manual.docx) | 从建账、票据导入、复核入账到月末结账、报税准备和 30 表导出 |
+
+主安装包 SHA-256：`D141AF681EFD70B996EA1CB479B0486DEB5F040D4C608D3D0936123C86D4C628`
+
+更新补丁 SHA-256：`A8917EC2F25B770CEC4B9B992604A208CDC7508BD888FF53E9AA8D75CE06C2A2`
 
 ---
 
@@ -283,7 +304,7 @@ scripts/                 压力审计、报告生成、事件目录与词库生�
 
 ### 普通用户
 
-下载 Release 中的 Windows 安装包，双击安装。安装包内置 Qwen 模型、GPU/CPU 推理组件、RapidOCR 和精简 Python 运行时。
+下载 [Windows 完整安装包 v2.0.2](https://github.com/superalp1985/small-enterprise-accounting-assistant/releases/download/v2.0.2/SmallEnterpriseAccounting-Setup-2.0.2.exe)，双击安装。安装包内置 Qwen 模型、GPU/CPU 推理组件、RapidOCR 和精简 Python 运行时。
 
 ### 源码运行
 
